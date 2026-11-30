@@ -222,7 +222,7 @@ the theme tokens.
 
 - Nothing imports them yet, deliberately. `src/test/design-libraries.test.tsx` mounts both so the
   dependency cannot rot unnoticed; if you remove the last usage, keep that test.
-- `liquid-gooey` is `0.1.0`. Its API is not settled, and it declares the `LiquidItem` type without
+- `liquid-gooey` is `0.2`. Its API is not settled, and it declares the `LiquidItem` type without
   exporting the component — use `Liquid.Item`.
 - `liquid-gooey`'s value is that the filter runs on a silhouette layer and the content stays real
   DOM. Never put content into the filtered layer; the test asserts that boundary.

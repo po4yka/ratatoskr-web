@@ -19,10 +19,10 @@ surfaces still use fixtures or remain unbuilt.
 | Font | `@fontsource-variable/geist` | Self-hosted. A Google Fonts link would be a third-party request from a self-hosted deployment |
 | Icons | `lucide-react` | The static default, imported by every generated component |
 | Animated icons | itshover via `@itshover` registry, on `motion` 13 | The exception, where motion carries meaning. ADR-0003 |
-| Design libraries | `thinking-orbs` 0.3, `liquid-gooey` 0.1 as npm packages; Canvas UI and AIcss vendored | ADR-0004. Canvas UI's licence is conditional on Ratatoskr not being sold |
+| Design libraries | `thinking-orbs` 0.3, `liquid-gooey` 0.2 as npm packages; Canvas UI and AIcss vendored | ADR-0004. Canvas UI's licence is conditional on Ratatoskr not being sold |
 | Lint | ESLint 10 with `typescript-eslint` 8 | |
-| Format | Prettier 3.9 with `prettier-plugin-tailwindcss` | Source and configuration only. Prose is hand-wrapped and Prettier would reflow every document |
-| Test | Vitest 4 with Testing Library and jsdom | |
+| Format | Prettier 3.10 with `prettier-plugin-tailwindcss` | Source and configuration only. Prose is hand-wrapped and Prettier would reflow every document |
+| Test | Vitest 5 with Testing Library and jsdom | |
 | UI audit | `@shadscan/cli` 0.17 | Deterministic check for the UI fundamentals a shadcn app should have. In the gate |
 | Agent audit | `shadcn/improve`, in `.agents/skills/` | Read-only advisor that writes plans. Not in the gate — see [Auditing](#auditing) |
 
