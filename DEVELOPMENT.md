@@ -235,6 +235,35 @@ same reason.
 Re-check when `typescript-eslint` publishes a release whose peer range admits 7.x, and raise both in
 one commit.
 
+## Dependency overrides
+
+`package.json` cannot hold comments, so the reason for each entry under `overrides` is here. Both are
+there for a security advisory against a version that `@shadscan/cli` 0.17.0 pins exactly. 0.17.0 was
+the latest release on 2026-12-01. Neither entry resolves a peer conflict.
+
+| Override | Pinned by `@shadscan/cli` 0.17.0 | Advisory |
+|---|---|---|
+| `zod` `^4.6.7` | `zod` `4.1.13` | [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), high: `zod` before 4.6.6 |
+| `cross-spawn` `^7.1.2` | `cross-spawn` `7.0.6` | [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), critical on Windows: `cross-spawn` 7.0.0 up to, not including, 7.1.0 |
+
+Without the `zod` entry, npm installs `zod` 4.1.13 for `@shadscan/cli`, and `npm audit` reports it.
+A resolve from an empty lockfile puts that version at the root of `node_modules`. The other
+dependents (`shadcn`, `@shadcn/registry`, `@modelcontextprotocol/core`,
+`@modelcontextprotocol/server`, `eslint-plugin-react-hooks` and the `zod-validation-error` peer)
+declare ranges that already admit the fixed release.
+
+The `cross-spawn` floor is 7.1.2, although the advisory in the table stops at 7.1.0. 7.1.1 fixes a
+second Windows command injection, [GHSA-w3gc-668g-rf8f](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-w3gc-668g-rf8f),
+which `npm audit` did not report on 2026-12-01. 7.1.2 repairs a regression, present since 7.1.0, in
+how Windows batch files found in `PATH` run. `eslint` and `execa` also depend on `cross-spawn`,
+through ranges that admit 7.1.2.
+
+Both packages are development dependencies, so `npm audit --omit=dev` in the gate does not see them.
+Run a plain `npm audit` to check these entries. An override forces a version that `@shadscan/cli`
+does not declare, and `npm run audit:ui` is the check that it still runs. When a `@shadscan/cli`
+release no longer pins an affected version, remove that entry, regenerate the lockfile and run
+`npm audit`.
+
 ## Code size limits
 
 `eslint.config.js` carries them, at severity `error` and not `warn`: `npm run lint` is a bare
