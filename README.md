@@ -6,8 +6,9 @@ Threads sources, ChatGPT and Claude exports, Git Vault snapshots, and the operat
 them.
 
 > **Status:** active development. The typed Edge gateway, authenticated shell, capability gating,
-> fixture-backed archive views, owner-only operational inspectors, public status page, and
-> Playwright accessibility suite are in the tree. `docs/IMPLEMENTATION_PLAN.md` distinguishes live
+> fixture-backed archive views, capture with operation tracking, notes and site administration
+> views, owner-only operational inspectors, public status page, and Playwright accessibility suite
+> are in the tree. `docs/IMPLEMENTATION_PLAN.md` distinguishes live
 > API integrations from fixture-backed slices and unbuilt work.
 
 > [!IMPORTANT]
@@ -22,8 +23,7 @@ them.
 > Only the repository owner changes this status.
 
 This repository reuses the `ratatoskr-web` name from the retired client of the first Ratatoskr
-generation. It shares no history and no code with it. The retired client is a local read-only
-archive in `ratatoskr-workspace` and has no Git remote.
+generation. It shares no history and no code with it. The archive of the retired client was deleted.
 
 ## Role in Ratatoskr
 
@@ -69,24 +69,26 @@ response.
 - Multi-tenant administration. The deployment target is one machine and one household.
 - A public content site. Every view except the status page is behind authentication.
 
-## Proposed repository structure
+## Repository structure
 
 ```text
 ratatoskr-web/
 ├── src/
-│   ├── app/          # entrypoint, providers, router, error boundaries
-│   ├── api/          # generated contract types, fetch gateway, streaming, query keys
-│   ├── auth/         # session boot, refresh, device and provider account state
-│   ├── features/     # search, reader, collections, github, vault, operations, settings, ops
-│   ├── components/   # shell, navigation, shared composition
-│   └── lib/          # runtime configuration, query client, storage, errors
+│   ├── app/           # router, navigation registry, gated routes, error boundary
+│   ├── api/           # generated contract types, fetch gateway, query keys
+│   ├── auth/          # session boot, credential custody, the auth provider
+│   ├── capabilities/  # capability discovery and the gating rule
+│   ├── features/      # one directory per surface, such as search, reader, notes and sites
+│   ├── components/    # shell, wrappers, and the vendored UI directories
+│   └── lib/           # the class-name helper
+├── openapi/           # the pinned Platform contract and its digest lock
+├── scripts/           # contract check, AIcss installer, mock Platform
 ├── e2e/
-├── docs/
-└── tooling/
+└── docs/
 ```
 
-The repository follows this shape today. Feature directories own their routes, states, and tests;
-generated UI and API files stay behind their documented boundaries.
+Feature directories own their states and tests; generated UI and API files stay behind their
+documented boundaries.
 
 [`DESIGN.md`](DESIGN.md) is the authority on the visual identity — palette, type scale, shape,
 surfaces — and its values are tokens in `src/index.css`.
@@ -95,7 +97,8 @@ The framework, build tool, component base, and icon policy are decided and recor
 [ADR-0001](docs/adr/0001-framework-and-build.md),
 [ADR-0002](docs/adr/0002-shadcn-base-ui.md) and
 [ADR-0003](docs/adr/0003-icons.md). `DEVELOPMENT.md` carries the version table and the command
-list.
+list, and [`docs/UI_COMPONENTS.md`](docs/UI_COMPONENTS.md) the rules for components, icons, licences,
+design skills and audits.
 
 ## Contract-generated API client
 
@@ -107,8 +110,8 @@ file is a build failure rather than a runtime surprise.
 ratatoskr-contracts  ->  pinned digest  ->  generated types  ->  typed fetch gateway
 ```
 
-This is what makes `ws drift` meaningful for a client: a contract change that this repository has not
-regenerated against is visible in the workspace before it is visible to a user.
+The workspace plans a `ws drift` view over the same digest, so that a contract change that this
+repository has not regenerated against is visible there before it is visible to a user.
 
 ## Capability-driven rendering
 
@@ -152,12 +155,14 @@ elapsed time, and it never reports success it has not been told about.
 - the presented credential is held in `sessionStorage` per
   [ADR-0006](docs/adr/0006-credential-custody.md) and discarded on sign-out or refusal;
 - refresh is answered by one provider implementation behind the gateway's single-flight
-  coordinator; in this contract version it truthfully reports that no mechanism exists;
+  coordinator; the presented-credential provider always reports a rejection, because the pinned
+  contract only rotates device sessions (`POST /v1/sessions/refresh`);
 - sign-out always confirms first, runs through the provider's revoke operation once, and claims
-  only what the client performs — server-side revocation arrives with a Platform endpoint for it;
+  only what the client performs. It discards the local credential and does not yet call the
+  revocation routes that the pinned contract declares;
 - provider tokens are never delivered to the browser at all;
-- every session and paired device will be listed and individually revocable from settings (item
-  11).
+- `/sessions` lists every session and ends the `site_owner` sessions. Ending the other sessions, and
+  a list of paired devices, are not built.
 
 ## Truthfulness invariants
 
@@ -187,18 +192,22 @@ density are requirements rather than polish:
 1. ~~Scaffold the project, lint, typecheck, test, build, and `ci.yml`.~~ Done.
 2. ~~Generate the API client from the pinned contract and fail the build on drift.~~ Done.
 3. ~~Implement session boot, refresh, protected shell, and sign-out.~~ Done: boot gate, protected
-   shell with lazy routes, presented-credential sign-in, sign-out, unauthorized surface. The
-   credentials-mint, refresh, and revocation endpoints this needs from Platform are recorded as a
-   workspace-changeset prerequisite.
-4. Implement search and the article reader against a local Platform.
-5. Add collections and tags.
-6. Add operation tracking with streaming and a polling fallback.
-7. Add the GitHub catalog and Git Vault views, including restore verification evidence.
-8. Add social and AI-archive browsing with truthful provenance.
-9. Add settings: devices, sessions, provider accounts, and revocation.
+   shell with lazy routes, presented-credential sign-in, sign-out, unauthorized surface. Refresh and
+   server-side revocation at sign-out are not wired to the contract yet.
+4. Implement search and the article reader against a local Platform. The views exist and render
+   fixtures.
+5. Add collections and tags. The views exist and render fixtures.
+6. ~~Add operation tracking with streaming and a polling fallback.~~ Done, with capture by URL.
+7. Add the GitHub catalog and Git Vault views, including restore verification evidence. The views
+   exist and render fixtures.
+8. Add social and AI-archive browsing with truthful provenance. The views exist and render fixtures.
+9. Add settings: devices, sessions, provider accounts, and revocation. The session list is live and
+   ends site sessions; the provider connections render fixtures, and devices are not built.
 10. Add operational views, the public status page, accessibility hardening, and workspace
     integration. The browser surfaces and repository tests are implemented; the workspace changeset
     owns the composed-profile smoke and compatible repository pins.
+11. ~~Add the Obsidian vault views and the site administration views, with the consent page of a site
+    sign-in.~~ Done against the mock Platform. Some notes routes are not in the pinned contract yet.
 
 ## Workspace integration
 

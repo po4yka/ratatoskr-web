@@ -4,13 +4,16 @@
    TypeScript 6, Vite 8, Tailwind 4, shadcn/ui on Base UI, ESLint, Prettier, Vitest. CSP is not
    set yet: it belongs with the first served page, not with the build.
 2. ~~Generate API types from the pinned contract and fail the build on drift.~~ Done. Types are generated from a digest-pinned copy of the platform contract, and `api:check` fails the gate when the pin or the generated output drifts.
-3. Build the fetch gateway: refresh, retry, error normalization, and query keys.
-4. Implement session boot, the protected shell, sign-out, and the unauthorized state.
+3. ~~Build the fetch gateway: refresh, retry, error normalization, and query keys.~~ Done.
+4. ~~Implement session boot, the protected shell, sign-out, and the unauthorized state.~~ Done with a
+   presented credential. The pinned contract now declares session refresh and revocation routes;
+   `src/auth/provider.ts` does not call them yet.
 5. ~~Implement capability discovery and the gating rules that follow from it.~~ Done. The client
    reads `/v1/capabilities` for authenticated sessions, refreshes on reconnect, and gates
    navigation and routes through one typed rule; an absent capability renders an explained absence,
    a failed read its own retryable state.
-6. Implement search and the article reader with provenance and warnings.
+6. ~~Implement search and the article reader with provenance and warnings.~~ Done as a fixture-backed
+   first slice. The views do not call `/v1/library/search` yet.
 7. ~~Add collections and tags.~~ Done as a fixture-backed first slice: the
    protected collections list/detail and tags routes support curation flows,
    optimistic rollback, merge review, and URL-addressable tag filtering.
@@ -19,7 +22,8 @@
    their capability names, so the client does not invent either. Nested and
    smart collections, public links, and collaborators remain deferred
    server-side follow-ups.
-8. Add capture by URL and operation tracking with streaming and polling recovery.
+8. ~~Add capture by URL and operation tracking with streaming and polling recovery.~~ Done against
+   `/v1/captures` and `/v1/operations`.
 9. ~~Add the GitHub catalog and Git Vault views, including restore verification evidence.~~ Done as a
    fixture-backed first slice: capability-gated GitHub connection/catalog/detail views and Git Vault
    mirror, snapshot, manifest-digest, and restore-drill evidence views are available. Integration is
@@ -35,7 +39,8 @@
     fixture disconnects. Local-backup status follows explicit evidence rather
     than authorization. Integration remains pending on Edge projections,
     capability names, OAuth/disconnect semantics, and pagination.
-11. Add settings: sessions, devices, provider accounts, and revocation.
+11. Add settings: sessions, devices, provider accounts, and revocation. Started: `/sessions` lists the
+    sessions and ends the `site_owner` ones. Ending other sessions and the device list are not built.
 12. ~~Add operational views, the public status page, accessibility hardening, and workspace
     integration.~~ The public `/status` route consumes the anonymous sanitized status endpoint.
     Owner-gated inspectors expose operations, schedules, and the audit trail with explicit loading,
@@ -47,6 +52,8 @@
     digest/RSS, signals, and chat-agent surfaces have no assigned subsystem; EN/RU needs a shared
     localization framework; the command palette and global agent dock remain unimplemented. These
     are not implied by the operational routes shipped here.
+13. ~~Add the Obsidian vault views and the site administration views.~~ Done against the mock Platform
+    and the workspace changes that own them. Some notes routes are not in the pinned contract yet.
 
 Definition of Done: the client reaches only the Edge API; generated types match the pinned contract;
 capability gating is server-driven; every added view has its loading, empty, partial, error,

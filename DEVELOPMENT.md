@@ -1,7 +1,7 @@
 # Developing Ratatoskr Web
 
 > Status: Browser client under active implementation
-> Last reviewed: 2026-08-27
+> Last reviewed: 2026-12-23
 
 The client has a typed Edge gateway, authenticated route shell, capability-driven views, a public
 status route, and browser end-to-end coverage. The implementation plan records which archive
@@ -12,17 +12,17 @@ surfaces still use fixtures or remain unbuilt.
 | Part | Choice | Why it is this one |
 |---|---|---|
 | Language | TypeScript 6.0.3 | Not 7.0.2. See [The TypeScript ceiling](#the-typescript-ceiling) |
-| UI | React 19.2 | |
-| Components | shadcn/ui 4.18 on the Base UI base | ADR-0002 |
-| Build | Vite 8.2 | |
+| UI | React 19.3 | |
+| Components | shadcn/ui on the Base UI base, CLI 4.24 | ADR-0002 |
+| Build | Vite 8.4 | |
 | Styling | Tailwind CSS 4.3, via `@tailwindcss/vite` | No `tailwind.config.js`; the theme lives in `src/index.css` under `@theme inline` |
 | Font | `@fontsource-variable/geist` | Self-hosted. A Google Fonts link would be a third-party request from a self-hosted deployment |
 | Icons | `lucide-react` | The static default, imported by every generated component |
-| Animated icons | itshover via `@itshover` registry, on `motion` 13 | The exception, where motion carries meaning. ADR-0003 |
+| Animated icons | itshover via `@itshover` registry, on `motion` 15 | The exception, where motion carries meaning. ADR-0003 |
 | Design libraries | `thinking-orbs` 0.3, `liquid-gooey` 0.2 as npm packages; Canvas UI and AIcss vendored | ADR-0004. Canvas UI's licence is conditional on Ratatoskr not being sold |
 | Lint | ESLint 10 with `typescript-eslint` 8 | |
 | Format | Prettier 3.10 with `prettier-plugin-tailwindcss` | Source and configuration only. Prose is hand-wrapped and Prettier would reflow every document |
-| Test | Vitest 5 with Testing Library and jsdom | |
+| Test | Vitest 5 with Testing Library and jsdom; Playwright with axe-core for the browser | |
 | UI audit | `@shadscan/cli` 0.17 | Deterministic check for the UI fundamentals a shadcn app should have. In the gate |
 | Agent audit | `shadcn/improve`, in `.agents/skills/` | Read-only advisor that writes plans. Not in the gate — see [Auditing](#auditing) |
 
@@ -84,19 +84,21 @@ It reads the tree and reports missing UI fundamentals: error states without a wi
 document metadata, missing keyboard entry points, contrast and pointer-target risks. CI runs it with
 `--fail-under 79`.
 
-**That number is a ratchet, not a target.** It is the score this tree already has. The step fails on a
-regression, not on the views that do not exist yet. When the score legitimately moves, move the number
-in the same commit and say which finding changed. The move from 69 to 79 came with session boot:
-`async-action-pending-state` (the sign-in action names its pending state conventionally and disables
-its trigger), `validation-wired-to-form` (native validation runs instead of being suppressed),
-`personal-data-autocomplete-present` (the credential field declares its autocomplete purpose), and
-`theme-provider-mounted-in-shell` restored after the provider briefly left the composition root.
+**That number is a ratchet, not a target.** It follows the score that the tree has reached, which
+was 80 on 2026-12-23. The step fails on a regression, not on the views that do not exist yet. When
+the score legitimately moves, move the number in the same commit and say which finding changed. The
+move from 69 to 79 came with session boot: `async-action-pending-state` (the sign-in action names
+its pending state conventionally and disables its trigger), `validation-wired-to-form` (native
+validation runs instead of being suppressed), `personal-data-autocomplete-present` (the credential
+field declares its autocomplete purpose), and `theme-provider-mounted-in-shell` restored after the
+provider briefly left the composition root.
 
 Two things it reports today are deliberate, and neither is a defect to fix:
 
 - **`toast-provider-*` and `command-menu-*`** — waived until there is a user action to report and a
   search to open. shadscan's own remediation says not to mount unused infrastructure for the score,
-  and that advice is correct here. Revisit at implementation-plan steps 6 and 8.
+  and that advice is correct here. Revisit when an action needs transient feedback, or when the
+  client has enough destinations to search.
 - **`social-preview-present`** — waived permanently. Every route except `/status` is behind
   authentication; there is no link preview to build, and an `og:image` is one more thing a third
   party gets to fetch. `index.html` says so in a comment and `public/robots.txt` says the same to
@@ -125,10 +127,11 @@ in both themes and at desktop and 320-pixel widths.
 Ten are installed, all MIT, pinned in `skills-lock.json`: six on design and motion from
 [emilkowalski/skills](https://github.com/emilkowalski/skills), two on engineering from
 [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), `stop-slop` for prose, and
-`improve`. `AGENTS.md` lists what each is for, which ones were rejected and why, and the rule that
-this repository's own constraints win when a skill disagrees.
+`improve`. [docs/UI_COMPONENTS.md](docs/UI_COMPONENTS.md#project-skills) lists what each is for, which
+ones were rejected and why, and the rule that this repository's own constraints win when a skill
+disagrees.
 
-Three worth knowing before the first view: `animate` for building motion in the order the decisions
+Three worth knowing before you build a view: `animate` for building motion in the order the decisions
 matter, `apple-design` §15 for typography on the reader view, and `frontend-ui-engineering` for the
 loading, empty and error states this repository requires with every view rather than after it.
 
@@ -169,7 +172,7 @@ The `@itshover` registry is already in `components.json`, so the namespaced form
 
 Render it through `AnimatedIcon`, never directly — the generated component drops every prop except
 `size`, `color`, `strokeWidth` and `className`, so accessibility attributes cannot reach it.
-`AGENTS.md` has the rules and ADR-0003 has the reasoning.
+[docs/UI_COMPONENTS.md](docs/UI_COMPONENTS.md#icons) has the rules and ADR-0003 has the reasoning.
 
 Reduced motion is handled in two places and neither is optional:
 
@@ -190,8 +193,9 @@ that follow the same never-hand-edit rule as `src/components/ui/`. `src/componen
 records what is vendored and under which licence.
 
 Every AIcss component is rendered through `AicssBlock`: they ship without reduced-motion handling and
-without live-region semantics, and `src/components/aicss-block.tsx` supplies both. `AGENTS.md` has
-the rules and ADR-0004 the reasoning.
+without live-region semantics, and `src/components/aicss-block.tsx` supplies both.
+[docs/UI_COMPONENTS.md](docs/UI_COMPONENTS.md#design-libraries) has the rules and ADR-0004 the
+reasoning.
 
 One condition worth knowing before you extend the Canvas UI directory: it is MIT + Commons Clause,
 vendored on the basis that Ratatoskr is not sold and not offered as a paid service. That is a fact
@@ -221,11 +225,11 @@ everywhere a person actually writes a component.
 
 ## The TypeScript ceiling
 
-The repository is on TypeScript 6.0.3 while 7.0.2 is the latest release. This is deliberate and
-measured, not neglect:
+The repository is on TypeScript 6.0.3 while 7.1.2 is the latest release (2026-12-23). This is
+deliberate and measured, not neglect:
 
 ```
-typescript-eslint@8.67.0  peerDependencies.typescript  >=4.8.4 <6.1.0
+typescript-eslint@8.77.0  peerDependencies.typescript  >=4.8.4 <6.1.0
 ```
 
 No published `typescript-eslint` supports TypeScript 7. Taking 7 means giving up type-aware linting,
@@ -283,7 +287,7 @@ raising a number here: a raised number applies to code nobody has written yet.
 
 ## Workflow
 
-1. Build the fetch gateway, refresh, and error normalization once, before the second view.
+1. Keep the fetch gateway, refresh, and error normalization in the one place that has them.
 2. Generate API types from the pinned contract; a drift fails the build.
 3. Build loading, empty, error, partial, and unauthorized states with every view, not after it.
 4. Query by role and accessible name in tests. A control that exists only as a styled `div` passes a

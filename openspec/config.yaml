@@ -6,9 +6,9 @@ references:
 context: |
   `ratatoskr-web` — The browser client. It is the surface on which a user reads, searches, organises and operates their own archive, and the operations that produced it.
 
-  Stack: TypeScript, Vite, React 19, Tailwind, shadcn/Base UI.
+  Stack: TypeScript, Vite, React 19, React Router, Tailwind, shadcn/ui on Base UI.
 
-  Tests: Vitest with jsdom and Testing Library. Tests live beside the code as src/**/*.test.ts and src/**/*.test.tsx, with the shared setup in src/test/setup.ts. `npm run test` runs them and ci.yml already does.
+  Tests: Vitest with jsdom and Testing Library. Tests live beside the code as src/**/*.test.ts and src/**/*.test.tsx, with the shared setup in src/test/setup.ts. `npm run test` runs them. Playwright with axe-core runs e2e/*.spec.ts against scripts/mock-platform.mjs through `npm run test:e2e`. ci.yml runs both.
 
   The gate command list is the fenced block in DEVELOPMENT.md. That list and .github/workflows/ci.yml are one list, and a step in ci.yml fails when they differ, so change both or neither.
 

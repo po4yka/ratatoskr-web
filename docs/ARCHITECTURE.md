@@ -57,12 +57,10 @@ ratatoskr-web/
 │   │   └── error boundaries
 │   ├── api/
 │   │   ├── generated types (from the pinned contract)
-│   │   ├── gateway (fetch, refresh, retry, error normalization)
-│   │   ├── streaming
-│   │   └── query keys
+│   │   └── gateway (fetch, streaming, refresh, retry, error normalization, query keys)
 │   ├── auth/
 │   │   ├── session boot
-│   │   └── token storage adapter
+│   │   └── credential custody and the auth provider
 │   ├── capabilities/
 │   │   ├── capability document discovery (context, refresh on reconnect)
 │   │   └── the gating rule and the client's capability vocabulary
@@ -71,17 +69,22 @@ ratatoskr-web/
 │   │   ├── reader
 │   │   ├── collections
 │   │   ├── capture
-│   │   ├── github
-│   │   ├── vault
+│   │   ├── tags
+│   │   ├── github-vault
+│   │   ├── notes
+│   │   ├── sites
+│   │   ├── social-ai-archive
 │   │   ├── operations
-│   │   ├── settings
-│   │   ├── ops
+│   │   ├── operations-admin
+│   │   ├── sessions
+│   │   ├── login and signout
 │   │   └── status
 │   ├── components/
 │   └── lib/
+├── openapi/
 ├── e2e/
 ├── docs/
-└── tooling/
+└── scripts/
 ```
 
 A feature directory owns its routes, its queries, its components, and its states. Cross-feature reuse
@@ -99,8 +102,9 @@ decision in the client, because it is where five otherwise-scattered problems ge
 - perform refresh, with exactly one in-flight refresh and every other request queued behind it;
 - bound retries, and never retry a non-idempotent request;
 - normalize every failure into a typed error the views can branch on;
-- attach idempotency keys to writes;
-- enforce the endpoint allowlist.
+- carry the idempotency key that the calling feature supplies for a write;
+- enforce the endpoint allowlist. Today the gateway joins every path to one configured base URL, and
+  no separate allowlist exists.
 
 ### 4.2. Normalized errors
 
@@ -147,7 +151,8 @@ Rules:
 5. A contract change this client must follow is a workspace changeset.
 
 This is what makes `ws drift` meaningful for a client: a contract that moved without this repository
-regenerating is visible in the workspace before it is visible to anyone using the client.
+regenerating is visible in the workspace before it is visible to anyone using the client. The
+`ws drift` command is planned and does not exist yet.
 
 ## 6. Capability architecture
 
@@ -202,12 +207,19 @@ completes invalidates the searches and collections it touched.
 
 ```text
 /                         search
-/read/:id                 reader
+/documents/:id            reader
+/capture                  capture by URL and recent captures
 /collections[/:id]        curation
-/github                   catalog, tracked repositories, desired backup state
-/vault                    snapshots, integrity, restore verification
-/operations[/:id]         user operation monitoring
-/settings/*               account, sessions, devices, provider accounts
+/tags                     tag curation
+/github[/:id]             catalog, tracked repositories, desired backup state
+/vault[/:id]              snapshots, integrity, restore verification
+/notes[/:id]              Obsidian vaults, and /notes/conflicts/:id
+/sites[/:id]              site administration, and /sites/:id/sign-in for the consent page
+/social/:provider[/:id]   X, Instagram and Threads posts
+/archives/:provider/...   ChatGPT and Claude archives
+/connections              provider accounts
+/operations/:id           user operation monitoring
+/sessions                 the sessions of the user
 /ops                      owner deployment operation inspector
 /ops/operations/:id       owner operation detail
 /ops/schedules            owner schedule visibility
@@ -252,14 +264,15 @@ submit -> operation ID -> stream phases -> terminal state
   so no view flashes; the decision is one probe against an authenticated read;
 - token storage follows [ADR-0006](adr/0006-credential-custody.md): sessionStorage under one key,
   discarded on sign-out, refusal, and confirmed revocation;
-- sign-out goes through the provider's revoke operation once and confirms first; in this contract
-  version it says the session ended on this device, because Platform exposes no revocation endpoint
-  to perform a server-side revoke — that endpoint is the workspace-changeset prerequisite recorded
-  in the session-boot change;
-- refresh is answered behind the gateway's single-flight coordinator; this contract version has no
-  refresh mechanism, so the provider truthfully reports rejection and the client resolves to
-  re-authentication;
-- sessions and paired devices will be listable and individually revocable from settings (item 11);
+- sign-out goes through the provider's revoke operation once and confirms first; it says the session
+  ended on this device, because `src/auth/provider.ts` discards the local credential only. The pinned
+  contract declares `DELETE /v1/sessions/{session_id}` and `POST /v1/sessions/revoke-all`, and
+  sign-out does not call them yet;
+- refresh is answered behind the gateway's single-flight coordinator; the contract rotates only device
+  sessions, so the presented-credential provider truthfully reports rejection and the client resolves
+  to re-authentication;
+- `/sessions` lists the sessions and ends the `site_owner` ones; ending any other session and a list
+  of paired devices are target architecture;
 - provider tokens never reach the browser at all.
 
 ## 12. Truthful rendering
