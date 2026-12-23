@@ -8,6 +8,7 @@
 - `THREAT_MODEL.md` — token, untrusted-content, supply-chain, and privacy risks.
 - `TESTING.md` — unit, contract, component, accessibility, and end-to-end tests.
 - `ACCESSIBILITY_CHECKLIST.md` — the accessibility checks that were run, with their results.
+- `specs/` — today's behaviour, one short file per capability.
 - `UI_COMPONENTS.md` — component, icon, licence, skill and audit rules that `AGENTS.md` points to.
 - `IMPLEMENTATION_PLAN.md` — ordered client vertical slices.
 - `adr/README.md` — decision process.

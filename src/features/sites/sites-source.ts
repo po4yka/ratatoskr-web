@@ -2,13 +2,13 @@ import type { Gateway } from "@/api/gateway/client"
 import type { components } from "@/api/generated/schema"
 
 /*
- * The site shapes of workspace change add-site-publications, as Platform
+ * The site shapes of workspace spec site-publications, as Platform
  * 3a47f0f serves them: the schemas SiteList, SiteManifestState,
  * ActiveSiteManifest, SiteApprovalRequest and SiteApproval of
  * openapi/openapi.json, from crates/public-api/src/site_reads.rs and
  * site_approvals.rs. They were written here while the pinned contract had
- * no site route. The sign-in code of workspace change
- * add-site-owner-editing-and-live uses the generated types.
+ * no site route. The sign-in code of workspace spec
+ * site-owner-session uses the generated types.
  */
 
 type SignInCodeRequest = components["schemas"]["SignInCodeRequest"]

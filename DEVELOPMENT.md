@@ -24,7 +24,6 @@ surfaces still use fixtures or remain unbuilt.
 | Format | Prettier 3.10 with `prettier-plugin-tailwindcss` | Source and configuration only. Prose is hand-wrapped and Prettier would reflow every document |
 | Test | Vitest 5 with Testing Library and jsdom; Playwright with axe-core for the browser | |
 | UI audit | `@shadscan/cli` 0.17 | Deterministic check for the UI fundamentals a shadcn app should have. In the gate |
-| Agent audit | `shadcn/improve`, in `.agents/skills/` | Read-only advisor that writes plans. Not in the gate — see [Auditing](#auditing) |
 
 ## Getting started
 
@@ -71,7 +70,7 @@ generated palette rather than one derived from this document), and the chart pal
 
 ## Auditing
 
-Two audits, and they answer different questions. Neither replaces a review.
+shadscan checks the fundamentals and does not replace a review.
 
 ### shadscan — deterministic, in the gate
 
@@ -124,40 +123,8 @@ in both themes and at desktop and 320-pixel widths.
 
 ### Project skills — advisory, not in the gate
 
-Ten are installed, all MIT, pinned in `skills-lock.json`: six on design and motion from
-[emilkowalski/skills](https://github.com/emilkowalski/skills), two on engineering from
-[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), `stop-slop` for prose, and
-`improve`. [docs/UI_COMPONENTS.md](docs/UI_COMPONENTS.md#project-skills) lists what each is for, which
-ones were rejected and why, and the rule that this repository's own constraints win when a skill
-disagrees.
-
-Three worth knowing before you build a view: `animate` for building motion in the order the decisions
-matter, `apple-design` §15 for typography on the reader view, and `frontend-ui-engineering` for the
-loading, empty and error states this repository requires with every view rather than after it.
-
-Restore them in a fresh clone with:
-
-```bash
-npx skills experimental_install
-```
-
-### improve — advisory, not in the gate
-
-Installed as a project skill in `.agents/skills/improve/`, pinned by `skills-lock.json`, and linked
-into `.claude/skills/`. Restore it with `npx skills experimental_install`.
-
-```
-/improve            audit, then plans in plans/
-/improve branch     scoped to what this branch changes
-/improve security   one category
-```
-
-It is read-only on source and never implements anything; the plan is what it produces. Use it before
-a large change, or before a pull request with `/improve branch`. Its plans are plain markdown and are
-meant to be reviewed, not executed unread.
-
-Nothing here runs it automatically. An advisor whose output nobody reads is worse than no advisor,
-and a judgement-based audit in a required check would block a merge on an opinion.
+[docs/UI_COMPONENTS.md](docs/UI_COMPONENTS.md#project-skills) lists the five skills under
+`.agents/skills/`, what each is for, and which ones were rejected or removed and why.
 
 ## Adding an icon
 
@@ -299,21 +266,11 @@ raising a number here: a raised number applies to code nobody has written yet.
 No provider token, real archive fixture, or production endpoint is ever required to run this
 repository.
 
-## What a clone needs before you plan a change
+## After you clone
 
-A change is planned with OpenSpec, which is a CLI a clone installs for itself. Use the version
-`.github/workflows/openspec.yml` pins, so your terminal and the gate answer the same:
-
-```bash
-npm install --global @fission-ai/openspec@1.10.0
-```
-
-Cross-repository behaviour lives in a store, and registering one is per-machine state that no
-repository can turn on for you — the same kind of step as `git config core.hooksPath .githooks`:
+Turn on the pre-commit hook, which refuses a private key or a credential in a URL. Git cannot turn it on
+for you, so each clone does it once:
 
 ```bash
-git clone git@github.com:po4yka/ratatoskr-workspace.git <path>
-openspec store register <path> --id ratatoskr-workspace
+git config core.hooksPath .githooks
 ```
-
-`openspec doctor` reports whether both are in place.

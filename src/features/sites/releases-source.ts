@@ -1,7 +1,7 @@
 import type { Gateway } from "@/api/gateway/client"
 
 /*
- * The release shapes of workspace change add-site-publications.
+ * The release shapes of workspace spec site-publications.
  *
  * `POST /v1/sites/{site}/releases` is the build request of Platform 3a47f0f
  * (crates/public-api/src/site_releases.rs, schema SiteReleaseBuildAccepted):

@@ -3,8 +3,8 @@ import { storeCustody } from "@/auth/custody"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
 /*
- * The site routes as Edge answers them at Platform 3a47f0f (workspace change
- * add-site-publications): crates/public-api/src/site_reads.rs,
+ * The site routes as Edge answers them at Platform 3a47f0f (workspace spec
+ * site-publications): crates/public-api/src/site_reads.rs,
  * site_approvals.rs and site_releases.rs, and the sites rows of
  * openapi/openapi.json.
  */

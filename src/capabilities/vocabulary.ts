@@ -16,14 +16,14 @@
  * vocabulary; a workspace contract change must replace them before live calls
  * are introduced.
  *
- * `notes.vaults` gates the Obsidian vault routes of workspace change
- * add-notes-vault-connections. The pinned contract does not list it yet, and
+ * `notes.vaults` gates the Obsidian vault routes of workspace spec
+ * notes-vault-connections. The pinned contract does not list it yet, and
  * Platform must publish it before the notes route is available.
  *
  * `sites.manage` gates the site registry, the manifest approval, the
  * publication editor, the release history and the consent page of a site
- * sign-in (workspace changes add-site-publications and
- * add-site-owner-editing-and-live). Platform reports it to the owner where
+ * sign-in (workspace specs site-publications and
+ * site-owner-session). Platform reports it to the owner where
  * Edge routes the sites service (Platform 943bc91,
  * crates/core/src/capability.rs).
  */

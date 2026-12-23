@@ -5,7 +5,7 @@ import {
 } from "@/features/notes/notes-source"
 
 /*
- * The publication shapes of workspace change add-site-publications. Edge at
+ * The publication shapes of workspace spec site-publications. Edge at
  * Platform 3a47f0f forwards GET, PUT and DELETE of
  * /v1/sites/{site}/publications/{publication} to ratatoskr-sites as
  * management routes, and the sites service does not serve them yet. The

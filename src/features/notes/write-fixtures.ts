@@ -2,8 +2,8 @@ import type { GatewayRequest } from "@/api/gateway/client"
 import { browse } from "./browse-fixtures"
 
 /*
- * The write routes as Edge and ratatoskr-notes answer them (workspace change
- * add-notes-write-back): the shared chunked upload on the blob route of the
+ * The write routes as Edge and ratatoskr-notes answer them (workspace spec
+ * notes-write-command): the shared chunked upload on the blob route of the
  * connection (services/notes/src/api/blobs.rs), the three Edge routes that
  * answer 202 with an operation (crates/public-api/src/notes_writes.rs), and
  * the conflict view (services/notes/src/api/conflicts.rs).

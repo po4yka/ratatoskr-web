@@ -4,7 +4,7 @@ import { sha256Hex } from "./digest"
 /*
  * The /v1/notes wire shapes. The pinned Edge contract has no notes route yet,
  * so this module is the one place that holds them. They follow workspace
- * change add-notes-vault-connections, docs/NOTES_AND_SITES.md, and the
+ * specs notes-vault-connections and notes-file-index, docs/NOTES_AND_SITES.md, and the
  * ConnectRequest that ratatoskr-notes reads. When Platform publishes the
  * routes, a regeneration commit replaces these types with generated ones.
  */

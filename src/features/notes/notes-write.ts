@@ -3,7 +3,7 @@ import { sha256Hex } from "./digest"
 import { describeNotesFailure } from "./notes-source"
 
 /*
- * The write shapes of workspace change add-notes-write-back. The pinned Edge
+ * The write shapes of workspace spec notes-write-command. The pinned Edge
  * contract has no notes route yet, so this module holds them, as
  * notes-source.ts holds the read shapes:
  * - the shared chunked upload on `/v1/notes/connections/{id}/blobs`

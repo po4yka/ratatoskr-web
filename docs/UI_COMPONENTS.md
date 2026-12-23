@@ -185,37 +185,29 @@ These rules win over every skill and every library:
 
 ## Project skills
 
-`skills-lock.json` pins ten skills, all MIT. They are vendored as files under `.agents/skills/` and
+`skills-lock.json` pins five skills, all MIT. They are vendored as files under `.agents/skills/` and
 linked into `.claude/skills/`, so that all three assistants read one copy; nothing of this set belongs
 under `.opencode/skills/`. Restore them with `npx skills experimental_install`.
 
 | Skill | Use it for |
 |---|---|
-| `emil-design-eng` | Component design and polish; the others in this group derive from it |
 | `apple-design` | Interruptibility, springs, materials, reduced motion (§14) and typography (§15) |
 | `animate` | Building one animation, in the order in which the decisions matter |
 | `review-animations` | Checking motion against ten standards |
 | `find-animation-opportunities` | Surveying what could animate, and what should not |
-| `animation-vocabulary` | Naming an effect that someone described |
-| `frontend-ui-engineering` | Component architecture, WCAG 2.1 AA, loading and transition states |
-| `performance-optimization` | Core Web Vitals, a performance budget, and finding what is slow |
 | `stop-slop` | Prose in the documentation |
-| `improve` | The advisory audit; see [Audits](#audits) |
 
-The sources are [emilkowalski/skills](https://github.com/emilkowalski/skills) for the first six,
-[addyosmani/agent-skills](https://github.com/addyosmani/agent-skills),
-[hardikpandya/stop-slop](https://github.com/hardikpandya/stop-slop) and
-[shadcn/improve](https://github.com/shadcn/improve).
+The sources are [emilkowalski/skills](https://github.com/emilkowalski/skills) for the first four and
+[hardikpandya/stop-slop](https://github.com/hardikpandya/stop-slop) for the last.
 
 - When a skill disagrees with `AGENTS.md` or with [Motion](#motion), the repository rule wins.
 - `apple-design` §15 (optical sizing, tracking, leading) applies most to the reader view.
 - Reader performance is a requirement of [ARCHITECTURE section 15](ARCHITECTURE.md#15-performance-architecture).
-  Measure before and after a change that `performance-optimization` suggests.
+  Measure before and after a change that is meant to make something faster.
 - `review-animations` and `find-animation-opportunities` do not run on their own. Do not run
   `review-animations` over motion that you wrote in the same turn and call it approved.
-- The `openspec-*` skills are a separate family. The `openspec` tool generates one copy per assistant:
-  `.agents/skills/`, `.claude/skills/` with `.claude/commands/opsx/`, and `.opencode/skills/` with
-  `.opencode/commands/`. Do not hand-edit or de-duplicate them; run the tool again.
+- `find-animation-opportunities` only proposes. A suggestion that you take becomes
+  a plan in `docs/plans/`.
 
 ### Skills that were left out
 
@@ -225,17 +217,18 @@ The reasons are here so that the decision is not made again:
 |---|---|
 | `animate-expo` | React Native and Expo; not this client |
 | `pick-ui-library` | It reopens ADR-0002, ADR-0003 and ADR-0004 |
-| `improve-animations` | The same shape as `improve`. Use `improve` and say that the audit is about motion |
+| `improve`, `improve-animations` | They write plans into `plans/`, a second planning flow beside `docs/plans/`. Ask for an audit, then plan the finding in `docs/plans/` |
+| `emil-design-eng` | `animate` and `review-animations` hold the same tables, curves and checklist |
+| `frontend-ui-engineering` | Generic advice that `AGENTS.md` and `DESIGN.md` state more strictly, with examples that break the type scale and radii here |
+| `performance-optimization` | Half of it is for a backend, and the rest repeats [ARCHITECTURE section 15](ARCHITECTURE.md#15-performance-architecture) |
+| `animation-vocabulary` | A glossary of common terms, with no rule or value for this client |
 | `ask-sonner` | Toasts are waived. Install it in the commit that adds Sonner |
 | `prototype` | It writes throwaway code into the tree. Ask the owner before you add it |
 | `Jpisnice/shadcn-ui-mcp-server` | It does not state which base its data describes, so it can return Radix APIs with confidence. Verify the base before you install it |
 | `mattpocock/skills` | Most of its skills are already in the environment, and a second copy has to be kept in step |
-| `pbakaus/impeccable` | A second design language beside the two that are installed and agree |
+| `pbakaus/impeccable` | A second design language beside `DESIGN.md` and the installed skills |
 
 ## Audits
-
-The two audits are not interchangeable. shadscan answers a question that has one right answer, and it
-blocks the merge. `improve` answers a question that has several, and it blocks nothing.
 
 ### shadscan
 
@@ -253,14 +246,3 @@ deterministic and part of the gate. Run it after you change anything that a user
   of adding a second implementation.
 - `npx shadscan --check-ui <url>` renders a page and measures contrast, pointer-target size and mobile
   overflow. Use it when you have a route to point at.
-
-### improve
-
-`/improve` audits and writes plans into `plans/`. It never edits source, and it is not in the gate.
-
-- Use it for questions of judgement: what to do next, where the technical debt is, and, with
-  `/improve branch` before a substantial pull request, what the branch broke that the gate does not
-  check.
-- A plan that it wrote is a proposal. It is not authority to change an invariant of `AGENTS.md`.
-- Do not run `/improve execute` here unless the owner asked for it. It dispatches another writer, and
-  one repository has one writer per task.
