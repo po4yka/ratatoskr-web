@@ -27,6 +27,8 @@ surfaces still use fixtures or remain unbuilt.
 
 ## Getting started
 
+Use the Node version in `.nvmrc`, which CI reads too. `engines` in `package.json` is only the floor.
+
 ```bash
 npm ci --legacy-peer-deps
 npm run dev
@@ -210,7 +212,7 @@ one commit.
 
 `package.json` cannot hold comments, so the reason for each entry under `overrides` is here. Both are
 there for a security advisory against a version that `@shadscan/cli` 0.17.0 pins exactly. 0.17.0 was
-the latest release on 2026-12-01. Neither entry resolves a peer conflict.
+the latest release on 2026-12-23. Neither entry resolves a peer conflict.
 
 | Override | Pinned by `@shadscan/cli` 0.17.0 | Advisory |
 |---|---|---|
@@ -224,10 +226,10 @@ dependents (`shadcn`, `@shadcn/registry`, `@modelcontextprotocol/core`,
 declare ranges that already admit the fixed release.
 
 The `cross-spawn` floor is 7.1.2, although the advisory in the table stops at 7.1.0. 7.1.1 fixes a
-second Windows command injection, [GHSA-w3gc-668g-rf8f](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-w3gc-668g-rf8f),
-which `npm audit` did not report on 2026-12-01. 7.1.2 repairs a regression, present since 7.1.0, in
-how Windows batch files found in `PATH` run. `eslint` and `execa` also depend on `cross-spawn`,
-through ranges that admit 7.1.2.
+second Windows command injection, [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f),
+high, which `npm audit` reports for every 7.x release before 7.1.1. 7.1.2 repairs a regression,
+present since 7.1.0, in how Windows batch files found in `PATH` run. `eslint` and `execa` also depend
+on `cross-spawn`, through ranges that admit 7.1.2.
 
 Both packages are development dependencies, so `npm audit --omit=dev` in the gate does not see them.
 Run a plain `npm audit` to check these entries. An override forces a version that `@shadscan/cli`
