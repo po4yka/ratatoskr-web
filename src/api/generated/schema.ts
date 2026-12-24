@@ -497,7 +497,7 @@ export interface paths {
         };
         /**
          * List the items of a collection
-         * @description Returns a bounded page of the collection, by position. An item with a null `analysis_id` names a source without an analysis.
+         * @description Returns the name of the collection, the number of all its items and a bounded page of them, by position. An item with a null `analysis_id` names a source without an analysis.
          */
         get: operations["readLibraryCollection"];
         put?: never;
@@ -573,6 +573,26 @@ export interface paths {
          */
         get: operations["readLibraryDocument"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/library/items/{analysis_id}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark one library item as a favorite, or remove the mark
+         * @description Idempotently replaces the favorite flag of a caller-owned accepted analysis. The read state, the tags and the collections stay as they are.
+         */
+        put: operations["replaceLibraryFavorite"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2254,6 +2274,11 @@ export interface components {
         LibraryCollectionItemPage: {
             /** @description Whether at least one later item exists. */
             has_more: boolean;
+            /**
+             * Format: uint64
+             * @description The number of all items of the collection.
+             */
+            item_count: number;
             /** @description The items of this page. */
             items: components["schemas"]["LibraryCollectionItem"][];
             /**
@@ -2261,6 +2286,8 @@ export interface components {
              * @description Applied page size.
              */
             limit: number;
+            /** @description The name of the collection as the user wrote it. */
+            name: string;
             /**
              * Format: uint64
              * @description Applied zero-based offset.
@@ -2321,6 +2348,11 @@ export interface components {
             next_offset?: number | null;
             /** @description The title of the document at the time of the analysis. */
             title?: string | null;
+        };
+        /** @description Whether the caller marked an analysis as a favorite: the body of the `PUT` and its answer. */
+        LibraryFavorite: {
+            /** @description The stored flag. */
+            favorite: boolean;
         };
         /** @description One minimized public library result. */
         LibraryItem: {
@@ -5806,6 +5838,87 @@ export interface operations {
                 };
             };
             /** @description The analysis is absent or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    replaceLibraryFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque accepted analysis identity. */
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryFavorite"];
+            };
+        };
+        responses: {
+            /** @description The stored flag. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryFavorite"];
+                };
+            };
+            /** @description The identifier or exact body is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The item is absent or belongs to another principal. */
             404: {
                 headers: {
                     [name: string]: unknown;
