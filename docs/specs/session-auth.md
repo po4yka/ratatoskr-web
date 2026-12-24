@@ -39,6 +39,14 @@ The client asks Platform with `GET /v1/capabilities` before it shows any page. A
 
 - After the sign-in the user arrives at the URL they asked for.
 
+## Signing in with a passkey
+
+- Below the code there is a button for a passkey, in a browser that has `PublicKeyCredential.parseRequestOptionsFromJSON`. The code is always there too: it is the first sign-in and the recovery. How a passkey is added is in [passkeys.md](passkeys.md).
+- The client asks for a challenge with `POST /v1/sessions/passkey/challenges`, gives it to the browser as it is, and sends the answer of the authenticator with `POST /v1/sessions/passkey`. The session is the same as after a code, and so is the check that the cookie was kept.
+- While the person decides, nothing holds up the other tabs. When the page goes away meanwhile, the question is withdrawn and no session opens.
+- Without a session the client cannot read the capabilities. When the first request answers `404` with `platform.route.not_found`, the page says that passkeys are not set up, removes the button and puts the focus on the code.
+- The browser does not say whether the person refused, waited too long or has no passkey. The message is the same for the three, and it names the code. The other failures are those of the table above, in words for a passkey.
+
 ## Keeping the session
 
 - An open tab refreshes the session with `POST /v1/sessions/browser/refresh` when the last refresh is a day old or its time is not known. It looks at the start, every hour, and when the user comes back to the tab. Of all tabs only one refreshes.
@@ -75,4 +83,4 @@ The client asks Platform with `GET /v1/capabilities` before it shows any page. A
 - The shell works with the keyboard alone, including sign-out. It has visible focus and a skip link.
 - Each page loads its own code. On a cold start a loading state fills the page area. From another page, the earlier view stays until the new one is ready.
 
-Tests: `src/auth/auth-context.test.tsx`, `src/auth/provider.test.ts`, `src/auth/provider.refresh.test.ts`, `src/auth/session-gateway.test.ts`, `src/auth/session-lock.test.ts`, `src/auth/session-record.test.ts`, `src/auth/unsaved.test.ts`, `src/auth/unsaved-text.test.tsx`, `src/components/shell/shell.test.tsx`, `src/components/shell/lazy-route.test.tsx`, `src/features/login/login-page.test.tsx`, `src/features/signout/sign-out.test.tsx`, `e2e/sign-in.spec.ts`.
+Tests: `src/auth/auth-context.test.tsx`, `src/auth/provider.test.ts`, `src/auth/provider.refresh.test.ts`, `src/auth/session-gateway.test.ts`, `src/auth/session-lock.test.ts`, `src/auth/session-record.test.ts`, `src/auth/unsaved.test.ts`, `src/auth/unsaved-text.test.tsx`, `src/auth/passkey-sign-in.test.ts`, `src/components/shell/shell.test.tsx`, `src/components/shell/lazy-route.test.tsx`, `src/features/login/login-page.test.tsx`, `src/features/login/passkey-sign-in.test.tsx`, `src/features/signout/sign-out.test.tsx`, `e2e/sign-in.spec.ts`, `e2e/passkeys.spec.ts`.

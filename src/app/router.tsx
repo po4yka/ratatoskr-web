@@ -2,7 +2,7 @@ import { lazy, type ComponentType } from "react"
 import { createBrowserRouter } from "react-router"
 import { RedirectToLogin, RouteNotFound } from "@/app/gate-surfaces"
 import FeatureRoute from "@/app/feature-route"
-import { NAV_ENTRIES, type NavEntry } from "@/app/navigation"
+import { NAV_ENTRIES, PASSKEYS_ENTRY, type NavEntry } from "@/app/navigation"
 import { Shell } from "@/components/shell/shell"
 import LoginPage from "@/features/login/login-page"
 
@@ -32,6 +32,7 @@ export interface RouteModules {
   sites?: FeatureModuleLoader
   sessions?: FeatureModuleLoader
   devices?: FeatureModuleLoader
+  passkeys?: FeatureModuleLoader
   social?: FeatureModuleLoader
   aiArchive?: FeatureModuleLoader
   connections?: FeatureModuleLoader
@@ -65,6 +66,7 @@ const defaultNotes = () => import("@/features/notes/notes-page")
 const defaultSites = () => import("@/features/sites/sites-page")
 const defaultSessions = () => import("@/features/sessions/sessions-page")
 const defaultDevices = () => import("@/features/devices/devices-page")
+const defaultPasskeys = () => import("@/features/passkeys/passkeys-page")
 const defaultSocial = () =>
   import("@/features/social-ai-archive/social-posts-page")
 const defaultAiArchive = () =>
@@ -94,6 +96,7 @@ function resolveRouteModules(seams: RouterSeams): Required<RouteModules> {
     sites: seams.routeModules?.sites ?? defaultSites,
     sessions: seams.routeModules?.sessions ?? defaultSessions,
     devices: seams.routeModules?.devices ?? defaultDevices,
+    passkeys: seams.routeModules?.passkeys ?? defaultPasskeys,
     social: seams.routeModules?.social ?? defaultSocial,
     aiArchive: seams.routeModules?.aiArchive ?? defaultAiArchive,
     connections: seams.routeModules?.connections ?? defaultConnections,
@@ -134,6 +137,7 @@ export function createAppRouter(
   const SitesRoute = lazy(modules.sites)
   const SessionsRoute = lazy(modules.sessions)
   const DevicesRoute = lazy(modules.devices)
+  const PasskeysRoute = lazy(modules.passkeys)
   const SocialRoute = lazy(modules.social)
   const AiArchiveRoute = lazy(modules.aiArchive)
   const ConnectionsRoute = lazy(modules.connections)
@@ -328,6 +332,10 @@ export function createAppRouter(
         {
           path: "devices",
           element: <FeatureRoute view={DevicesRoute} />,
+        },
+        {
+          path: "passkeys",
+          element: <FeatureRoute entry={PASSKEYS_ENTRY} view={PasskeysRoute} />,
         },
         {
           path: "documents/:documentId",

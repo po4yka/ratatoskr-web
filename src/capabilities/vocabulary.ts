@@ -26,6 +26,9 @@
  * site-owner-session). Platform reports it to the owner where
  * Edge routes the sites service (Platform 943bc91,
  * crates/core/src/capability.rs).
+ *
+ * `sessions.passkeys` gates the page that adds and removes passkeys. The
+ * sign-in page cannot read it, because there is no session yet.
  */
 export const KNOWN_CAPABILITIES = [
   "content.submit",
@@ -37,6 +40,7 @@ export const KNOWN_CAPABILITIES = [
   "ai.archive.claude",
   "connections.providers",
   "notes.vaults",
+  "sessions.passkeys",
   "sites.manage",
   "social.instagram",
   "social.threads",

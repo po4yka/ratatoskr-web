@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import {
-  describeFailure,
-  type DevicesSource,
-  type DeviceSummary,
-} from "./devices-source"
+import { describeFailure } from "@/lib/request-failure"
+import type { DevicesSource, DeviceSummary } from "./devices-source"
 
 interface Loaded {
   readonly devices: readonly DeviceSummary[]

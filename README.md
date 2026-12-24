@@ -163,7 +163,9 @@ elapsed time, and it never reports success it has not been told about.
 - `/sessions` lists every session and ends the `site_owner` sessions. Ending the other sessions is not
   built;
 - `/devices` creates a pairing code for the browser extension or the mobile app, lists the paired
-  devices and revokes one.
+  devices and revokes one;
+- `/passkeys` adds a passkey after a recent sign-in, lists the passkeys and removes one, where the
+  deployment has them. The one-time code stays the first sign-in and the recovery.
 
 ## Truthfulness invariants
 

@@ -464,6 +464,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/library/items/{analysis_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one analysis
+         * @description Returns one accepted analysis of the authenticated principal with its citations. The cited blocks are in the document of the same analysis.
+         */
+        get: operations["readLibraryAnalysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/library/items/{analysis_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the document of one analysis
+         * @description Returns one page of the exact text that the analysis was made from. A later capture of the same source makes another analysis and does not change this text. Follow `next_offset` until it is null.
+         */
+        get: operations["readLibraryDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/library/items/{analysis_id}/read-state": {
         parameters: {
             query?: never;
@@ -734,6 +774,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List your passkeys
+         * @description Every passkey of the caller, oldest first. There are at most ten, so there are no pages.
+         */
+        get: operations["listPasskeys"];
+        put?: never;
+        /**
+         * Store the passkey that the authenticator created
+         * @description Send `credential.toJSON()` and a name that the owner recognises. The challenge is used up by this call, accepted or not, except when the body itself or the name is not valid.
+         */
+        post: operations["addPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/passkeys/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get the options to create a passkey with
+         * @description Pass `public_key` to `PublicKeyCredential.parseCreationOptionsFromJSON` and the result to `navigator.credentials.create()`, then send the new credential to `POST /v1/passkeys` from the same session within five minutes. A second call replaces the challenge of the first one.
+         *
+         *     Only a browser session that signed in at most ten minutes ago may call it. A refresh is no sign-in. On `platform.auth.recent_sign_in_required` ask the person to sign in again.
+         */
+        post: operations["startPasskeyRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/passkeys/{passkey_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove one of your passkeys
+         * @description The passkey signs nobody in from now on. Sessions that it opened stay: end them with `DELETE /v1/sessions/{session_id}`. The last passkey can go as well, because the code from the bot always works.
+         */
+        delete: operations["removePasskey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sessions": {
         parameters: {
             query?: never;
@@ -840,6 +946,46 @@ export interface paths {
          *     A wrong secret, an unknown identifier and a revoked device receive the same refusal.
          */
         post: operations["openDeviceSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with a passkey
+         * @description Opens the same browser session, in the same cookie, as `POST /v1/sessions/browser`; refresh, sign-out and listing are the same as well. Send `credential.toJSON()` with the `challenge_id`. A session that the cookie of the request still names is revoked.
+         */
+        post: operations["openPasskeySession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/passkey/challenges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get a challenge to sign in with a passkey
+         * @description Pass `public_key` to `PublicKeyCredential.parseRequestOptionsFromJSON` and the result to `navigator.credentials.get()`. It names no credential, so the browser offers the passkeys that it has for this site, also in the autofill of the sign-in page.
+         */
+        post: operations["startPasskeySignIn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1269,6 +1415,13 @@ export interface components {
             publications: string[];
             /** @description The site id. */
             site_id: string;
+        };
+        /** @description What the web client sends to `POST /v1/passkeys`. */
+        AddPasskey: {
+            /** @description The result of `navigator.credentials.create()`, as its `toJSON()` gives it. */
+            credential: unknown;
+            /** @description The owner's name for the passkey: 1 to 120 characters, no control character. */
+            name: string;
         };
         /**
          * @description Whether one import obtained the whole export, stated per `docs/ARCHITECTURE.md` S8.3.
@@ -1831,6 +1984,92 @@ export interface components {
          * @example eyJvYnNlcnZlZF9hdCI6IjIwMjYtMDgtMjdUMDk6MDA6MDBaIn0
          */
         InspectionCursor: string;
+        /** @description One accepted analysis. */
+        LibraryAnalysis: {
+            /**
+             * Format: uuid
+             * @description Accepted Knowledge analysis identity.
+             */
+            analysis_id: string;
+            /** @description When the analysis was accepted. */
+            analyzed_at: components["schemas"]["WireTimestamp"];
+            /** @description Every citation of the result, in result order. One path can have several. */
+            citations: components["schemas"]["LibraryCitation"][];
+            /** @description The contract of `result`, for example `article_v1`. */
+            contract_version: string;
+            /** @description Opaque identity of the analyzed document. */
+            document_id: string;
+            /**
+             * @description The family, which selects the shape of `result`: `article`, `repository`, `social`,
+             *     `ai_archive_conversation`, `ai_archive_project` or `note`. A later family can appear.
+             */
+            family: string;
+            /** @description The model of the accepted answer. */
+            model: string;
+            /** @description The provider of the accepted answer. */
+            provider: string;
+            /** @description The result, in the shape of `contract_version`. */
+            result: {
+                [key: string]: unknown;
+            };
+            /** @description The `http` or `https` address of the source, absent when the source has none. */
+            source_url?: string | null;
+            /** @description The title of the document at the time of the analysis. */
+            title?: string | null;
+        };
+        /**
+         * @description One block, or one part of a block that is too long for one entry.
+         *
+         *     Every text is plain text or, for the kind `markdown`, Markdown of the source. A client must
+         *     escape all of it.
+         */
+        LibraryBlock: {
+            /** @description The identity that a citation names. The parts of one block share it. */
+            block_id: string;
+            /**
+             * @description Whether the next entry holds more of the same block. Join the `text`, the `items` or the
+             *     `rows` of entries with one `block_id` until this is false; the other fields repeat.
+             */
+            continues: boolean;
+            /** @description Whether the model received the block. */
+            in_context: boolean;
+            /**
+             * @description `heading` (`level`, `text`), `paragraph`, `quote`, `markdown` (`text`), `message` (`role`,
+             *     `text`), `list` (`ordered`, `items` of `depth` and `text`), `code` (optional `language`, any
+             *     string that the page declared, `text`) or `table` (`header`, `rows`). A later kind can appear.
+             */
+            kind: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** @description One statement of a result and one block that supports it. */
+        LibraryCitation: {
+            /** @description A `block_id` of the document of this analysis. */
+            block_id: string;
+            /** @description JSON Pointer (RFC 6901) into `result`. */
+            path: string;
+        };
+        /** @description One bounded page of the document of an analysis. */
+        LibraryDocumentPage: {
+            /**
+             * Format: uuid
+             * @description The analysis that this document belongs to.
+             */
+            analysis_id: string;
+            /** @description The entries of this page in document order. */
+            blocks: components["schemas"]["LibraryBlock"][];
+            /** @description Opaque identity of the document. */
+            document_id: string;
+            /** @description The language that the source declared. */
+            language?: string | null;
+            /**
+             * Format: uint64
+             * @description The `offset` of the next page, or null on the last page.
+             */
+            next_offset?: number | null;
+            /** @description The title of the document at the time of the analysis. */
+            title?: string | null;
+        };
         /** @description One minimized public library result. */
         LibraryItem: {
             /**
@@ -1980,6 +2219,16 @@ export interface components {
             device_id: string;
             /** @description The device's root secret. Stored only as a digest; wrong means refused. */
             device_secret: string;
+        };
+        /** @description What the browser sends to `POST /v1/sessions/passkey`. */
+        OpenPasskeySession: {
+            /**
+             * Format: uuid
+             * @description The challenge that the authenticator answered.
+             */
+            challenge_id: string;
+            /** @description The result of `navigator.credentials.get()`, as its `toJSON()` gives it. */
+            credential: unknown;
         };
         /**
          * OperationId
@@ -2246,6 +2495,44 @@ export interface components {
             code: string;
             /** @description When it stops being acceptable. */
             expires_at: string;
+        };
+        /** @description The answer of `POST /v1/sessions/passkey/challenges`. */
+        PasskeyChallenge: {
+            /**
+             * Format: uuid
+             * @description Send it back with the answer of the authenticator.
+             */
+            challenge_id: string;
+            /** @description When the challenge expires: five minutes after issue. */
+            expires_at: string;
+            /** @description The argument of `PublicKeyCredential.parseRequestOptionsFromJSON`. */
+            public_key: unknown;
+        };
+        /** @description Every passkey of the caller, oldest first. A user has at most ten, so there are no pages. */
+        PasskeyList: {
+            /** @description The passkeys. */
+            passkeys: components["schemas"]["PasskeySummary"][];
+        };
+        /** @description The answer of `POST /v1/passkeys/registrations`. */
+        PasskeyRegistrationStarted: {
+            /** @description When the challenge in the options expires: five minutes after issue. */
+            expires_at: string;
+            /** @description The argument of `PublicKeyCredential.parseCreationOptionsFromJSON`. */
+            public_key: unknown;
+        };
+        /** @description One passkey of the caller. */
+        PasskeySummary: {
+            /** @description When it was added. */
+            created_at: string;
+            /** @description When it last signed the owner in; `null` when it never did. */
+            last_used_at?: string | null;
+            /** @description The owner's name for it. */
+            name: string;
+            /**
+             * Format: uuid
+             * @description The passkey, for its removal.
+             */
+            passkey_id: string;
         };
         /** @description Digest-first archive metadata. The body bytes arrive only at the operation-bound upload path. */
         PrepareArchive: {
@@ -4444,6 +4731,163 @@ export interface operations {
             };
         };
     };
+    readLibraryAnalysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `analysis_id` of a library item. */
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The analysis. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryAnalysis"];
+                };
+            };
+            /** @description The identifier is not a UUID, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The analysis is absent or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readLibraryDocument: {
+        parameters: {
+            query?: {
+                /** @description The `next_offset` of the previous page; defaults to 0. An offset after the end gives no blocks. */
+                offset?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The `analysis_id` of a library item. */
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of at most 262144 bytes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDocumentPage"];
+                };
+            };
+            /** @description The identifier is not a UUID, the offset is not valid, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The analysis is absent or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     replaceLibraryReadState: {
         parameters: {
             query?: never;
@@ -5351,6 +5795,290 @@ export interface operations {
             };
         };
     };
+    listPasskeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The passkeys. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyList"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.route.not_found`: this deployment has no relying party id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The allowance of this user is spent. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description A dependency did not answer in time. Nothing was changed. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    addPasskey: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Always `1`. Another origin cannot send it without a CORS preflight, which Edge never answers. */
+                "X-Ratatoskr-Web-Request": string;
+                /** @description The configured web origin, exactly. The browser sets it. */
+                Origin: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddPasskey"];
+            };
+        };
+        responses: {
+            /** @description The passkey signs its owner in from now on. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeySummary"];
+                };
+            };
+            /** @description The body or the name is not valid, no challenge of this session waits, or the credential does not answer it. Start again. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The request header is missing, or the origin is not the web origin. Nothing was changed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.route.not_found`: this deployment has no relying party id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.passkey.limit_reached`: ten passkeys exist already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The allowance of this user is spent. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description A dependency did not answer in time. Nothing was changed. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    startPasskeyRegistration: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Always `1`. Another origin cannot send it without a CORS preflight, which Edge never answers. */
+                "X-Ratatoskr-Web-Request": string;
+                /** @description The configured web origin, exactly. The browser sets it. */
+                Origin: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The options, with a challenge that works once. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyRegistrationStarted"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.auth.recent_sign_in_required`: the sign-in is older than ten minutes. `platform.auth.forbidden`: not a browser session, or a forged request. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.route.not_found`: this deployment has no relying party id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.passkey.limit_reached`: ten passkeys exist already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The allowance of this user is spent. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description A dependency did not answer in time. Nothing was changed. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    removePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The passkey to remove. */
+                passkey_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No credential, or one that does not authenticate. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.resource.not_found`: no such passkey of yours. `platform.route.not_found`: this deployment has no relying party id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The allowance of this user is spent. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description A dependency did not answer in time. Nothing was changed. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     listSessions: {
         parameters: {
             query?: {
@@ -5707,6 +6435,150 @@ export interface operations {
                 };
             };
             /** @description A dependency did not answer in time. Nothing was written. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    openPasskeySession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Always `1`. Another origin cannot send it without a CORS preflight, which Edge never answers. */
+                "X-Ratatoskr-Web-Request": string;
+                /** @description The configured web origin, exactly. The browser sets it. */
+                Origin: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenPasskeySession"];
+            };
+        };
+        responses: {
+            /** @description Signed in. `Set-Cookie` carries the credential. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowserSession"];
+                };
+            };
+            /** @description The body is not readable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The passkey signs nobody in, for a reason this API does not disclose. The challenge is used up. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The request header is missing, or the origin is not the web origin. Nothing was changed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.route.not_found`: this deployment has no relying party id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many sign-in attempts at this server. Retry later. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description A dependency did not answer in time. Nothing was changed. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    startPasskeySignIn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Always `1`. Another origin cannot send it without a CORS preflight, which Edge never answers. */
+                "X-Ratatoskr-Web-Request": string;
+                /** @description The configured web origin, exactly. The browser sets it. */
+                Origin: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The challenge. It works once and for five minutes. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyChallenge"];
+                };
+            };
+            /** @description The request header is missing, or the origin is not the web origin. Nothing was changed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.route.not_found`: this deployment has no relying party id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many challenges at this server. Retry later. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description A dependency did not answer in time. Nothing was changed. */
             504: {
                 headers: {
                     [name: string]: unknown;

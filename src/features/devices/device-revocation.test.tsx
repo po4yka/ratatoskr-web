@@ -72,6 +72,24 @@ describe("the revocation of a device", () => {
     ).toBeInTheDocument()
   })
 
+  it.each<[object, RegExp]>([
+    [{ kind: "offline" }, /not known whether the device was revoked/i],
+    [
+      { kind: "terminal", status: 504 },
+      /not known whether the device was revoked/i,
+    ],
+    [{ kind: "forbidden", status: 403 }, /^the device was not revoked/i],
+  ])("says after %j only what it knows", async (failure, message) => {
+    renderDevices({ [DELETE]: failing(failure) })
+    const dialog = await askToRevoke()
+
+    confirm(dialog)
+
+    const alert = await dialog.findByRole("alert")
+    expect(alert).toHaveTextContent(message)
+    expect(alert).toHaveTextContent(/may still have access/i)
+  })
+
   it("treats a device that the server no longer knows as gone", async () => {
     renderDevices({ [DELETE]: failing({ kind: "not-found", status: 404 }) })
 

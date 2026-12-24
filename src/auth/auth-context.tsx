@@ -3,7 +3,11 @@
 // unit; splitting them across files would scatter the session lifecycle.
 import * as React from "react"
 import type { AuthProvider as Provider } from "./provider"
-import type { SignInOutcome, SignOutOutcome } from "./provider"
+import type {
+  PasskeySignInOutcome,
+  SignInOutcome,
+  SignOutOutcome,
+} from "./provider"
 import type { SessionWiring } from "./session-gateway"
 import { createUnsavedText } from "./unsaved"
 import { UnsavedContext } from "./use-unsaved"
@@ -23,6 +27,7 @@ export type AuthState =
 export interface AuthContextValue {
   state: AuthState
   signIn(code: string): Promise<SignInOutcome>
+  signInWithPasskey(signal: AbortSignal): Promise<PasskeySignInOutcome>
   /** Only `signed-out` ends the session here: the server decides. */
   signOut(): Promise<SignOutOutcome>
   retryBoot(): void
@@ -112,17 +117,20 @@ export function AuthProvider({ wiring, children }: AuthProviderProps) {
     [signedIn, wiring]
   )
 
-  const value = React.useMemo<AuthContextValue>(
-    () => ({
+  const value = React.useMemo<AuthContextValue>(() => {
+    async function enter<T extends { status: string }>(attempt: Promise<T>) {
+      const outcome = await attempt
+      if (outcome.status === "signed-in") {
+        unsaved.claim(wiring.userId())
+        setState({ status: "authenticated" })
+      }
+      return outcome
+    }
+    return {
       state,
-      async signIn(code) {
-        const outcome = await wiring.provider.signIn(code)
-        if (outcome.status === "signed-in") {
-          unsaved.claim(wiring.userId())
-          setState({ status: "authenticated" })
-        }
-        return outcome
-      },
+      signIn: (code) => enter(wiring.provider.signIn(code)),
+      signInWithPasskey: (signal) =>
+        enter(wiring.provider.signInWithPasskey(signal)),
       async signOut() {
         const outcome = await wiring.provider.signOut()
         if (outcome.status === "signed-out") {
@@ -132,9 +140,8 @@ export function AuthProvider({ wiring, children }: AuthProviderProps) {
         return outcome
       },
       retryBoot: boot,
-    }),
-    [state, wiring, boot, unsaved]
-  )
+    }
+  }, [state, wiring, boot, unsaved])
 
   return (
     <AuthContext.Provider value={value}>

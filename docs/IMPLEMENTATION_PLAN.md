@@ -39,7 +39,8 @@
     than authorization. Integration remains pending on Edge projections,
     capability names, OAuth/disconnect semantics, and pagination.
 11. Add settings: sessions, devices, provider accounts, and revocation. Started: `/sessions` lists the
-    sessions and ends the `site_owner` ones, and `/devices` pairs, lists and revokes devices. Ending
+    sessions and ends the `site_owner` ones, `/devices` pairs, lists and revokes devices, and
+    `/passkeys` adds, lists and removes passkeys. Ending
     other sessions is not built.
 12. ~~Add operational views, the public status page, accessibility hardening, and workspace
     integration.~~ The public `/status` route consumes the anonymous sanitized status endpoint.
@@ -52,6 +53,7 @@
     digest/RSS, signals, and chat-agent surfaces have no assigned subsystem; EN/RU needs a shared
     localization framework; the command palette and global agent dock remain unimplemented. These
     are not implied by the operational routes shipped here.
+
 13. ~~Add the Obsidian vault views and the site administration views.~~ Done against the mock Platform
     and the workspace changes that own them. Some notes routes are not in the pinned contract yet.
 
