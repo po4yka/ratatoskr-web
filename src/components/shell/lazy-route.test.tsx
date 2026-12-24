@@ -2,7 +2,12 @@ import { fireEvent, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
-const accepting = () => Promise.resolve({ capabilities: [] })
+const accepting = () =>
+  Promise.resolve({
+    capabilities: ["library.search"],
+    items: [],
+    has_more: false,
+  })
 
 describe("lazily loaded feature routes", () => {
   beforeEach(() => {
@@ -40,7 +45,7 @@ describe("lazily loaded feature routes", () => {
     expect(pending).toHaveTextContent(/loading/i)
     expect(screen.queryByText(/search arrived/i)).not.toBeInTheDocument()
 
-    releaseModule({ capabilities: [] })
+    releaseModule({ capabilities: ["library.search"] })
 
     await waitFor(() => {
       expect(screen.getByText(/search arrived/i)).toBeInTheDocument()
@@ -78,7 +83,7 @@ describe("lazily loaded feature routes", () => {
 
     // The navigation is a transition: the previous view is held, never a
     // blank region, while the next module arrives.
-    releaseCollections({ capabilities: [] })
+    releaseCollections({ capabilities: ["library.search"] })
     await waitFor(() => {
       expect(screen.getByText(/collections arrived/i)).toBeInTheDocument()
     })

@@ -11,8 +11,8 @@
    reads `/v1/capabilities` for authenticated sessions, refreshes on reconnect, and gates
    navigation and routes through one typed rule; an absent capability renders an explained absence,
    a failed read its own retryable state.
-6. ~~Implement search and the article reader with provenance and warnings.~~ Done as a fixture-backed
-   first slice. The views do not call `/v1/library/search` yet.
+6. ~~Implement search and the article reader with provenance and warnings.~~ Done: both read
+   the library routes of the pinned contract. These routes carry no extraction warnings yet.
 7. ~~Add collections and tags.~~ Done as a fixture-backed first slice: the
    protected collections list/detail and tags routes support curation flows,
    optimistic rollback, merge review, and URL-addressable tag filtering.

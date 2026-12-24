@@ -28,7 +28,7 @@ const routes = [
   { name: "search", path: "/", credential: "owner-credential" },
   {
     name: "reader",
-    path: "/documents/document-ir",
+    path: "/documents/018f0000-0000-7000-8000-00000000f001",
     credential: "owner-credential",
   },
 ] as const

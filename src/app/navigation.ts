@@ -32,7 +32,7 @@ export const PASSKEYS_ENTRY: NavEntry = {
  * vocabulary, so a navigation item cannot invent a capability on its own.
  */
 export const NAV_ENTRIES: readonly NavEntry[] = [
-  { id: "search", label: "Search", path: "/" },
+  { id: "search", label: "Search", path: "/", requires: "library.search" },
   {
     id: "capture",
     label: "Capture",

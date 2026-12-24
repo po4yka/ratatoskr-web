@@ -4,7 +4,7 @@ Observed on 2026-08-27 with Playwright Chromium 151 and axe-core 4.13 through
 `npx playwright test e2e/accessibility.spec.ts e2e/keyboard-navigation.spec.ts`.
 This file records checks that were run. It does not stand in for assistive-technology testing.
 The `/sites/blog/sign-in` and `/sessions` rows were observed on 2026-10-15 with Chromium 151 and the same suite.
-The `/devices` and `/passkeys` rows were observed on 2026-12-24 with the Playwright Chromium of that day and the same suite.
+The `/devices`, `/passkeys`, `/` and `/documents/<id>` rows were observed on 2026-12-24 with the Playwright Chromium of that day and the same suite.
 
 ## Route matrix
 
@@ -23,8 +23,8 @@ pixels. All 48 combinations passed after the fixes below.
 | `/devices`               | two paired devices, no code shown       | 4/4 passed |
 | `/passkeys`              | empty list, browser with passkeys       | 4/4 passed |
 | `/login`                 | unauthenticated form                    | 4/4 passed |
-| `/`                      | authenticated search fixture            | 4/4 passed |
-| `/documents/document-ir` | authenticated reader fixture            | 4/4 passed |
+| `/`                      | one result of the mock library          | 4/4 passed |
+| `/documents/<id>`        | article with code, table, list, quote   | 4/4 passed |
 
 Each combination asserts:
 

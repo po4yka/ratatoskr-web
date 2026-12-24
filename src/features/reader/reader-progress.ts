@@ -33,7 +33,9 @@ export function resumeScrollTop(
 
 export function readProgress(documentId: string): number | null {
   try {
-    const value = Number(localStorage.getItem(`${progressPrefix}${documentId}`))
+    const stored = localStorage.getItem(`${progressPrefix}${documentId}`)
+    if (stored === null) return null
+    const value = Number(stored)
     return Number.isFinite(value) && value >= 0 && value <= 1 ? value : null
   } catch {
     return null

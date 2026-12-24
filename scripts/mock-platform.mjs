@@ -212,6 +212,121 @@ function deviceRoutes(request, response, pathname) {
   return send(response, 204)
 }
 
+const analysisId = "018f0000-0000-7000-8000-00000000f001"
+const documentId = "018f0000-0000-7000-8000-00000000f101"
+const articleTitle = "Evidence at the boundary"
+let readState = "unread"
+
+const libraryAnalysis = {
+  analysis_id: analysisId,
+  family: "article",
+  contract_version: "article_v1",
+  provider: "example-provider",
+  model: "example-model",
+  document_id: documentId,
+  title: articleTitle,
+  analyzed_at: now,
+  source_url: "https://archive.example/evidence",
+  result: {
+    summary: "A reader needs the evidence beside the text.",
+    key_points: [
+      { text: "The source is named.", source_block_indexes: [1] },
+      { text: "The tail is marked.", source_block_indexes: [6] },
+    ],
+  },
+  citations: [
+    { path: "/key_points/0", block_id: "b1" },
+    { path: "/key_points/1", block_id: "b6" },
+  ],
+}
+
+const libraryEntry = (block_id, fields) => ({
+  block_id,
+  in_context: true,
+  continues: false,
+  ...fields,
+})
+const libraryParts = [
+  [
+    { kind: "heading", level: 1, text: "Why evidence" },
+    { kind: "paragraph", text: "The address of the source stays visible." },
+    {
+      kind: "code",
+      language: "toml",
+      text: `[reader]\nurl = "https://archive.example/${"long-".repeat(24)}"`,
+    },
+    {
+      kind: "table",
+      header: ["Field", "Meaning", "A column that needs some room"],
+      rows: [["in_context", "The analysis saw the block", "yes"]],
+    },
+    {
+      kind: "list",
+      ordered: true,
+      items: [
+        { depth: 0, text: "Read" },
+        { depth: 1, text: "Mark" },
+      ],
+    },
+    { kind: "quote", text: "Show what you know." },
+  ].map((fields, index) => libraryEntry(`b${index}`, fields)),
+  [
+    libraryEntry("b6", {
+      kind: "paragraph",
+      text: "The analysis did not get this sentence.",
+      in_context: false,
+    }),
+  ],
+]
+
+/** The library of the owner: one article, with a document of two parts. */
+async function libraryRoutes(request, response, url) {
+  const item = `/v1/library/items/${analysisId}`
+  if (url.pathname === "/v1/library/search") {
+    const query = url.searchParams.get("q")
+    const wanted = url.searchParams.get("read_state") ?? readState
+    const found =
+      wanted === readState && (query === null || query === "evidence")
+    const match = {
+      analysis_id: analysisId,
+      document_id: documentId,
+      title: articleTitle,
+      read_state: readState,
+      ...(query === null
+        ? {}
+        : { snippet: "Why <b>evidence</b> matters", score: 0.5 }),
+    }
+    return send(response, 200, {
+      items: found ? [match] : [],
+      limit: 25,
+      offset: 0,
+      has_more: false,
+    })
+  }
+  if (url.pathname === item) return send(response, 200, libraryAnalysis)
+  if (url.pathname === `${item}/document`) {
+    const offset = Number(url.searchParams.get("offset") ?? 0)
+    return send(response, 200, {
+      analysis_id: analysisId,
+      document_id: documentId,
+      title: articleTitle,
+      language: "en",
+      blocks: libraryParts[offset] ?? [],
+      next_offset: offset + 1 < libraryParts.length ? offset + 1 : null,
+    })
+  }
+  if (url.pathname === `${item}/read-state` && request.method === "PUT") {
+    readState = (await readJson(request)).read_state
+    return send(response, 200, { read_state: readState })
+  }
+  return error(
+    response,
+    404,
+    "platform.resource.not_found",
+    "The requested resource does not exist."
+  )
+}
+
 let passkeys = []
 let challenges = new Map()
 
@@ -427,6 +542,7 @@ async function control(request, response, pathname) {
     devices = firstDevices()
     passkeys = []
     challenges = new Map()
+    readState = "unread"
     webSignIn = true
     return send(response, 200, { scenario })
   }
@@ -484,6 +600,8 @@ async function route(request, response) {
             "platform.audit.inspect",
             "platform.operations.inspect",
             "platform.schedules.inspect",
+            "library.read_state",
+            "library.search",
             "sessions.passkeys",
             "sites.manage",
           ]
@@ -499,6 +617,8 @@ async function route(request, response) {
     )
   }
   if (url.pathname === "/v1/sessions") return send(response, 200, sessionList)
+  if (url.pathname.startsWith("/v1/library/") && isOwner(request))
+    return libraryRoutes(request, response, url)
   if (url.pathname.startsWith("/v1/passkeys") && isOwner(request))
     return passkeyRoutes(request, response, url.pathname)
   if (url.pathname.startsWith("/v1/devices"))

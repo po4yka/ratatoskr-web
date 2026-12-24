@@ -1,152 +1,88 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useLocation, useNavigate } from "react-router"
-import {
-  fixtureArchiveSource,
-  type ArchiveSearchPage,
-  type ArchiveSource,
-} from "@/features/search/archive-source"
-import {
-  parseSearchState,
-  SEARCH_MODES,
-  searchStateHref,
-  type SearchStateChange,
-} from "@/features/search/search-state"
-import { SearchControls } from "@/features/search/search-controls"
-import { SearchResults } from "@/features/search/search-results"
+import { useGateway } from "@/api/gateway/context"
+import type { HttpApiError } from "@/api/gateway/errors"
 import { Button } from "@/components/ui/button"
+import { describeLibraryFailure } from "@/lib/library-failure"
+import { SearchControls } from "./search-controls"
+import { SearchResults } from "./search-results"
+import { searchLibrary, type LibraryPage } from "./search-source"
+import { parseSearchState, searchHref, type SearchState } from "./search-state"
 
-interface SearchPageProps {
-  /** Local fixture seam until the generated Knowledge contract exists. */
-  source?: ArchiveSource
+type Load =
+  | { readonly kind: "ready"; readonly page: LibraryPage }
+  | { readonly kind: "failed"; readonly text: string }
+
+function problemOf(failure: unknown): string {
+  const { status } = (failure ?? {}) as Partial<HttpApiError>
+  return status === 400
+    ? "The server does not accept this search. Change the text or the page."
+    : describeLibraryFailure(failure, "The search could not load.")
 }
 
-type SearchLoad =
-  | { kind: "loading"; requestKey: string }
-  | { kind: "ready"; page: ArchiveSearchPage; requestKey: string }
-  | { kind: "error"; requestKey: string }
-
-export default function SearchPage({
-  source = fixtureArchiveSource,
-}: SearchPageProps) {
-  const location = useLocation()
-  const navigate = useNavigate()
-  const state = parseSearchState(location.search, SEARCH_MODES)
+/** The answer to the search in the address: null while it is on its way. */
+function useSearch(state: SearchState, visit: string) {
+  const gateway = useGateway()
   const [attempt, setAttempt] = useState(0)
-  const requestKey = `${state.query}\u0000${state.mode}\u0000${state.tag}\u0000${state.page}\u0000${attempt}`
-  const [load, setLoad] = useState<SearchLoad>({
-    kind: "loading",
-    requestKey,
-  })
-  const activeLoad: SearchLoad =
-    load.requestKey === requestKey ? load : { kind: "loading", requestKey }
-  const { mode, page, query, tag } = state
+  const key = `${visit} ${attempt}`
+  const [answer, setAnswer] = useState<{ key: string; load: Load } | null>(null)
 
   useEffect(() => {
-    let current = true
-    source
-      .search({ query, mode, tag, page })
-      // eslint-disable-next-line complexity -- URL recovery keeps each invalid field distinct.
-      .then((searchPage) => {
-        if (!current) return
-        setLoad({ kind: "ready", page: searchPage, requestKey })
-        if (
-          searchPage.page !== page ||
-          !searchPage.modes.includes(mode) ||
-          (tag !== "" && !searchPage.tags.includes(tag))
-        ) {
-          const safeMode = searchPage.modes.includes(mode)
-            ? mode
-            : searchPage.modes[0]
-          const safeTag = searchPage.tags.includes(tag) ? tag : ""
-          if (safeMode) {
-            navigate(
-              searchStateHref(
-                { query, mode: safeMode, tag: safeTag, page: searchPage.page },
-                {}
-              ),
-              {
-                replace: true,
-              }
-            )
-          }
-        }
-      })
-      .catch(() => {
-        if (current) setLoad({ kind: "error", requestKey })
-      })
-
-    return () => {
-      current = false
+    const request = new AbortController()
+    const settle = (load: Load) => {
+      if (!request.signal.aborted) setAnswer({ key, load })
     }
-  }, [mode, navigate, page, query, requestKey, source, tag])
+    searchLibrary(gateway, { state, signal: request.signal }).then(
+      (page) =>
+        settle(
+          page === undefined
+            ? { kind: "failed", text: "The search could not load." }
+            : { kind: "ready", page }
+        ),
+      (failure: unknown) => settle({ kind: "failed", text: problemOf(failure) })
+    )
+    return () => request.abort()
+  }, [gateway, state, key])
 
-  function updateSearch(change: SearchStateChange) {
-    navigate(searchStateHref(state, change))
+  return {
+    load: answer?.key === key ? answer.load : null,
+    retry: () => setAttempt((current) => current + 1),
   }
+}
 
-  const availableModes =
-    activeLoad.kind === "ready" ? activeLoad.page.modes : SEARCH_MODES
-  const availableTags = activeLoad.kind === "ready" ? activeLoad.page.tags : []
+/** `/`: the archive of the user, newest first or by relevance to a text. */
+export default function SearchPage() {
+  const { search, key } = useLocation()
+  const navigate = useNavigate()
+  const state = useMemo(() => parseSearchState(search), [search])
+  // Each visit asks again, so a result that was read meanwhile says so.
+  const { load, retry } = useSearch(state, key)
+  const show = (change: Partial<SearchState>) =>
+    void navigate(searchHref({ ...state, page: 1, ...change }))
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-heading-sm font-semibold">Search your archive</h1>
-        <p className="text-body text-muted-foreground">
-          Results show the evidence that made each document match.
-        </p>
-      </header>
-
-      <SearchControls
-        modes={availableModes}
-        onChange={updateSearch}
-        state={state}
-        tags={availableTags}
-      />
-
-      {activeLoad.kind === "loading" ? <SearchLoading /> : null}
-      {activeLoad.kind === "error" ? (
+      <h1 className="text-heading-sm font-semibold">Search your archive</h1>
+      <SearchControls onChange={show} state={state} />
+      {load === null ? <p role="status">Loading the results</p> : null}
+      {load?.kind === "failed" ? (
         <section
-          className="rounded-xl border border-border bg-card p-5 shadow-subtle"
+          className="flex flex-col items-start gap-4 rounded-xl border border-destructive/30 bg-card p-5"
           role="alert"
         >
-          <h2 className="text-subheading font-semibold">
-            Search could not load
-          </h2>
-          <p className="mt-2 text-body text-muted-foreground">
-            The archive fixture did not answer. Try the request again.
-          </p>
-          <Button
-            className="mt-4"
-            onClick={() => setAttempt((value) => value + 1)}
-            variant="outline"
-          >
+          <p className="text-body text-destructive">{load.text}</p>
+          <Button onClick={retry} variant="outline">
             Try again
           </Button>
         </section>
       ) : null}
-      {activeLoad.kind === "ready" ? (
+      {load?.kind === "ready" ? (
         <SearchResults
-          onPageChange={(page) => updateSearch({ page })}
-          page={activeLoad.page}
-          query={state.query}
+          onPage={(page) => show({ page })}
+          page={load.page}
+          state={state}
         />
       ) : null}
-    </section>
-  )
-}
-
-function SearchLoading() {
-  return (
-    <section
-      aria-busy="true"
-      className="rounded-xl border border-border bg-card p-5 shadow-subtle"
-      role="status"
-    >
-      <h2 className="text-subheading font-semibold">Loading search</h2>
-      <p className="mt-2 text-body text-muted-foreground">
-        Looking through your archive without sending its content anywhere else.
-      </p>
     </section>
   )
 }

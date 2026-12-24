@@ -27,6 +27,10 @@
  * Edge routes the sites service (Platform 943bc91,
  * crates/core/src/capability.rs).
  *
+ * `library.search` gates the search and the reader: the routes of one analysis
+ * have no name of their own and need the same service. `library.read_state`
+ * gates the control that marks an analysis as read.
+ *
  * `sessions.passkeys` gates the page that adds and removes passkeys. The
  * sign-in page cannot read it, because there is no session yet.
  */
@@ -39,6 +43,8 @@ export const KNOWN_CAPABILITIES = [
   "ai.archive.chatgpt",
   "ai.archive.claude",
   "connections.providers",
+  "library.read_state",
+  "library.search",
   "notes.vaults",
   "sessions.passkeys",
   "sites.manage",

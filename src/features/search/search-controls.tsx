@@ -1,72 +1,75 @@
-import type { SearchMode, SearchState } from "@/features/search/search-state"
+import { useState, type FormEvent } from "react"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { isTooLong, type ReadState, type SearchState } from "./search-state"
 
 interface SearchControlsProps {
-  modes: readonly SearchMode[]
-  onChange: (
-    change: Partial<Pick<SearchState, "query" | "mode" | "tag">>
-  ) => void
-  state: SearchState
-  tags: readonly string[]
+  readonly state: SearchState
+  readonly onChange: (change: Partial<SearchState>) => void
 }
 
-export function SearchControls({
-  modes,
-  onChange,
-  state,
-  tags,
-}: SearchControlsProps) {
+/** The search text, which goes out when it is submitted, and the filter. */
+export function SearchControls({ state, onChange }: SearchControlsProps) {
+  const [tooLong, setTooLong] = useState(false)
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const query = String(new FormData(event.currentTarget).get("q")).trim()
+    setTooLong(isTooLong(query))
+    if (!isTooLong(query)) onChange({ query })
+  }
+
   return (
-    <section
-      aria-label="Search controls"
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 shadow-subtle sm:flex-row"
+    <form
+      aria-label="Search the archive"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 shadow-subtle sm:flex-row sm:items-start"
+      onSubmit={submit}
       role="search"
     >
-      <label
-        className="flex min-w-0 flex-1 flex-col gap-1.5"
-        htmlFor="archive-search"
-      >
-        <span className="text-caption font-medium">Search archive</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <label className="text-caption font-medium" htmlFor="archive-search">
+          Search archive
+        </label>
         <Input
+          aria-describedby="search-problem"
+          aria-invalid={tooLong || undefined}
+          defaultValue={state.query}
           id="archive-search"
-          onChange={(event) => onChange({ query: event.target.value })}
+          // The text of the address wins when it changes, for example by "Back".
+          key={state.query}
+          name="q"
           type="search"
-          value={state.query}
         />
-      </label>
-      <label className="flex flex-col gap-1.5" htmlFor="search-mode">
-        <span className="text-caption font-medium">Search mode</span>
+        {tooLong ? (
+          <p
+            className="text-caption text-destructive"
+            id="search-problem"
+            role="alert"
+          >
+            The text can have at most 512 characters.
+          </p>
+        ) : null}
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label className="text-caption font-medium" htmlFor="read-state">
+          Read state
+        </label>
         <select
           className="h-8 rounded-lg border border-input bg-background px-2.5 text-body outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          id="search-mode"
+          id="read-state"
           onChange={(event) =>
-            onChange({ mode: event.target.value as SearchMode })
+            onChange({ read: (event.target.value || null) as ReadState | null })
           }
-          value={state.mode}
+          value={state.read ?? ""}
         >
-          {modes.map((mode) => (
-            <option key={mode} value={mode}>
-              {mode}
-            </option>
-          ))}
+          <option value="">Read and unread</option>
+          <option value="unread">Unread</option>
+          <option value="read">Read</option>
         </select>
-      </label>
-      <label className="flex flex-col gap-1.5" htmlFor="search-tag">
-        <span className="text-caption font-medium">Tag filter</span>
-        <select
-          className="h-8 rounded-lg border border-input bg-background px-2.5 text-body outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          id="search-tag"
-          onChange={(event) => onChange({ tag: event.target.value })}
-          value={state.tag}
-        >
-          <option value="">All tags</option>
-          {tags.map((tag) => (
-            <option key={tag} value={tag}>
-              {tag}
-            </option>
-          ))}
-        </select>
-      </label>
-    </section>
+      </div>
+      <Button className="sm:mt-6" type="submit">
+        Search
+      </Button>
+    </form>
   )
 }

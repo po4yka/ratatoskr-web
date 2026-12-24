@@ -19,6 +19,10 @@ describe("reader progress", () => {
     expect(resumeScrollTop(0.5, geometry)).toBe(400)
   })
 
+  it("knows nothing of a document that was never read", () => {
+    expect(readProgress("document-ir")).toBeNull()
+  })
+
   it("clamps malformed progress to a safe boundary", () => {
     localStorage.setItem("ratatoskr.reader.progress.v1.document-ir", "4")
 

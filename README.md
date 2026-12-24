@@ -197,8 +197,8 @@ density are requirements rather than polish:
 3. ~~Implement session boot, refresh, protected shell, and sign-out.~~ Done: boot gate, protected
    shell with lazy routes, sign-in with the code of the bot, a daily refresh, and a sign-out that
    revokes at the server.
-4. Implement search and the article reader against a local Platform. The views exist and render
-   fixtures.
+4. ~~Implement search and the article reader against a local Platform.~~ Done against the mock
+   Platform. The API gives no extraction warnings yet, so the reader shows none.
 5. Add collections and tags. The views exist and render fixtures.
 6. ~~Add operation tracking with streaming and a polling fallback.~~ Done, with capture by URL.
 7. Add the GitHub catalog and Git Vault views, including restore verification evidence. The views

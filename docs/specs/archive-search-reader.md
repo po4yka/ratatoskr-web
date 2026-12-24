@@ -1,30 +1,46 @@
 # Archive search and reader
 
-The search page `/` and the document reader `/documents/{id}`. Both work on fixture data today.
+The search page `/` and the reader `/documents/{analysis_id}`. Both show the library of the signed-in user. The server side is `docs/specs/library-api.md` of `ratatoskr-platform`.
 
-## Fixture data
-
-- The pages read a fixed local fixture through an injectable source. They send no request to a search or document route and define no wire types of their own.
-- Planned: the live data of Knowledge, when the client uses the generated search and document operations. Until then this integration is pending.
+Both need the capability `library.search`, because the routes of one analysis have no name of their own. The read state needs `library.read_state`. Platform withdraws both names while Knowledge does not answer.
 
 ## Search
 
-- The page has a query field, a mode control, an optional tag filter and result pages. It offers only the modes and the tags that the data declares.
-- The query, the mode, the tag and the page are in the URL, so a reload or a shared link gives the same view.
-- A mode, a tag or a page that does not exist resolves to an available mode, no tag or a valid page.
-- A new query, mode or tag goes back to page 1.
-- Each result shows its title, why it matched, a snippet and its tags.
-- The snippet highlights every literal occurrence of the query, without regard to case. Characters of a regular expression are plain text, and an empty query highlights nothing. Content is always rendered as text, never as markup.
+- The page reads `GET /v1/library/search`, 25 results at a time. Without a text it shows the archive, the most recently updated first.
+- The text, the read state and the page are in the address as `q`, `read` and `page`, so a reload, a shared link and "Back" give the same view. A value that is not valid is left out. A new text or filter starts at page 1.
+- The text goes out when the user submits it, not for each letter. The client refuses more than 512 characters before it sends anything.
+- Each result has its title, its read state and, for a text, an excerpt. The server marks each matched word in the excerpt with `<b>`. The client shows these marks as highlights and everything else as text, also other markup.
+- The server gives no total. "Next" works as long as `has_more` says that there is more.
+- An empty archive, a search without a result and a page after the last one each have their own text. None of them stands for a failure.
+- Each visit asks the server again.
 
 ## Reader
 
-- Above the text, the reader shows the source address, the extraction path, every extraction warning, and the TLDR and key points. The tags of the document follow the text.
-- Without an analysis, the reader says that none is available and shows no summary and no key points.
+- The address names the analysis. The id of a search result is the same id, and the link of the bot uses it. A visitor without a session signs in and arrives at the same address.
+- `GET /v1/library/items/{analysis_id}` gives the analysis. An unknown id, the id of another user and an address that is no id show "No such document".
+- **Provenance:** the source address, the kind, when it was analyzed, and by which provider and model. Only an `http` or `https` address becomes a link, and it opens without a referrer.
+- **Analysis:** the summary, and by `contract_version` the key points, the decisions, the topics and the evidence. The page also says when the analysis itself reports a limit: a post with little text, or a repository without a README. It names a form that it does not know and shows the text all the same.
+- **Citations:** a control for each cited block moves the focus to it. It appears when the block is loaded.
+- The API gives no extraction warnings and no extraction path, so the page shows none.
+
+## The text
+
+- `GET /v1/library/items/{analysis_id}/document` gives the exact text of the analysis in parts. The page loads up to four parts at once, then a button loads four more.
+- When a part fails, the loaded text stays, the page says that the rest is missing, and the button goes on from there.
+- Entries with the same `block_id` become one block while `continues` is true, also over the end of a part.
+- All text is escaped, Markdown and the language of a code block too. A kind that the client does not know shows its text, or says that it cannot be shown.
+- Headings start at level 3, below those of the page. A list keeps its depths. Code and wide tables scroll inside their own region, which takes the focus.
+- `in_context: false` means that the analysis did not get the block. The page says where such a stretch starts and ends.
+
+## Read state
+
+- "Mark as read" and "Mark as unread" send `PUT /v1/library/items/{analysis_id}/read-state`. The page shows the state that the server stored.
+- The answer about an analysis does not hold its state, so the reader offers both until the first change. The search list always shows it.
+- After a failure without a clear answer, the page says that the outcome is not known.
 
 ## Settings and progress
 
 - Font size, line height, line width, theme and font family are kept in local storage and come back at the next visit. If a stored value is not valid, the reader uses the default settings.
-- The reader shows the progress and stores it for each document as a ratio of the scrollable distance. Resume scrolls to the same ratio: one half of 800 pixels gives 400 pixels. A stored value that is not valid is ignored.
-- Read and favourite are buttons that change only this view. They are not stored, and the page never says that Platform changed the archive.
+- For a document that is loaded whole, the reader shows the progress and stores it as a ratio of the scrollable distance. "Resume" goes to the ratio of the last visit: one half of 800 pixels gives 400 pixels. A stored value that is not valid is ignored.
 
-Tests: `src/features/search/search-page.test.tsx`, `src/features/search/search-state.test.ts`, `src/features/search/snippet.test.tsx`, `src/features/reader/reader-page.test.tsx`, `src/features/reader/reader-preferences.test.ts`, `src/features/reader/reader-progress.test.ts`.
+Tests: `src/features/search/search-page.test.tsx`, `src/features/reader/reader-page.test.tsx`, `src/features/reader/document-parts.test.tsx`, `src/features/reader/reader-blocks.test.tsx`, `src/features/reader/reader-preferences.test.ts`, `src/features/reader/reader-progress.test.ts`, `e2e/library.spec.ts`.
