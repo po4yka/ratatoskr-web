@@ -1,6 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
-import { storeCustody } from "@/auth/custody"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 import {
   forbidden,
@@ -13,7 +12,6 @@ describe("owner operational routes", () => {
     sessionStorage.clear()
     localStorage.clear()
     window.history.replaceState(null, "", "/ops")
-    storeCustody("member-credential")
   })
 
   it("member cannot discover or deep-link to owner operations", async () => {

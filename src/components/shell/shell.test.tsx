@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import type { HttpApiError } from "@/api/gateway/errors"
-import { storeCustody } from "@/auth/custody"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
 const refused: HttpApiError = { kind: "unauthenticated", status: 401 }
@@ -14,8 +13,14 @@ describe("the protected shell gate", () => {
   it("returns the user to the URL they asked for after signing in", async () => {
     // Signed out, deep-linked into a protected route.
     window.history.replaceState(null, "", "/collections")
+    let signedIn = false
     renderApp({
-      gateway: gatewayOf(() => Promise.resolve({ capabilities: [] })),
+      gateway: gatewayOf(({ path }) => {
+        if (path === "/v1/sessions/browser") signedIn = true
+        return signedIn
+          ? Promise.resolve({ session_id: "session-1", capabilities: [] })
+          : Promise.reject(refused)
+      }),
       // This test is about the shell returning the user to the URL they asked for, and the
       // collections page itself is covered by its own suite. Left to the default the assertion
       // below also waits on Vitest transforming that page and its whole dependency subtree, which
@@ -36,8 +41,8 @@ describe("the protected shell gate", () => {
     })
     expect(screen.queryByText(/search arrives/i)).not.toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText(/platform credential/i), {
-      target: { value: "good-credential" },
+    fireEvent.change(screen.getByLabelText("Sign-in code"), {
+      target: { value: "ABCD-EFGH-JKMN" },
     })
     fireEvent.click(screen.getByRole("button", { name: /^sign in$/i }))
 
@@ -49,7 +54,7 @@ describe("the protected shell gate", () => {
     expect(window.location.pathname).toBe("/collections")
   })
 
-  it("keeps refusing direct access while the credential stays unusable", async () => {
+  it("keeps refusing direct access while the server refuses the session", async () => {
     window.history.replaceState(null, "", "/collections")
     renderApp({ gateway: gatewayOf(() => Promise.reject(refused)) })
 
@@ -65,7 +70,6 @@ describe("the protected shell gate", () => {
 const accepting = () => Promise.resolve({ capabilities: [] })
 
 async function renderAuthenticatedShell() {
-  storeCustody("credential-1")
   // Every test below is about the shell's own chrome — landmarks, the skip link, the theme
   // switcher, the account menu — and none of them is about the search page that `/` renders.
   // Left to the default, each one still pays for Vitest transforming that page and its dependency
@@ -150,7 +154,7 @@ describe("the shell surface", () => {
 
     // Confirmation names the consequence before anything is revoked.
     const confirm = await screen.findByRole("button", {
-      name: /end the session on this device/i,
+      name: "Sign out",
     })
     expect(confirm).toBeInTheDocument()
   })

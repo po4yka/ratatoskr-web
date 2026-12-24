@@ -1,5 +1,4 @@
 import type { GatewayRequest } from "@/api/gateway/client"
-import { storeCustody } from "@/auth/custody"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
 /*
@@ -115,7 +114,6 @@ export function renderSites(options: {
   readonly respond: SitesResponder
 }): GatewayRequest[] {
   window.history.replaceState(null, "", options.path)
-  storeCustody("credential-1")
   const calls: GatewayRequest[] = []
   const gateway = gatewayOf(async (request) => {
     calls.push(request)

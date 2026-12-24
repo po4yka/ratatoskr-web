@@ -2,7 +2,9 @@ import { createServer } from "node:http"
 
 const host = "127.0.0.1"
 const port = Number.parseInt(process.env.MOCK_PLATFORM_PORT ?? "4310", 10)
+const webOrigin = process.env.MOCK_WEB_ORIGIN ?? "http://127.0.0.1:4173"
 const allowedScenarios = new Set(["owner", "member", "degraded", "unavailable"])
+const sessionCookie = "__Host-ratatoskr-session"
 const requests = []
 let scenario = "owner"
 
@@ -15,6 +17,23 @@ const ids = {
   schedule: "018f0000-0000-7000-8000-000000000201",
   audit: "018f0000-0000-7000-8000-000000000301",
 }
+
+// The browser session of Platform (its docs/specs/browser-sessions.md): a code
+// works once, and a refresh replaces the credential of the same session.
+const firstSessions = () =>
+  new Map([
+    ["owner-credential", { role: "owner", id: ids.owner }],
+    ["member-credential", { role: "member", id: ids.member }],
+  ])
+const firstCodes = () =>
+  new Map([
+    ["0WNER0000001", "owner"],
+    ["MEMBER000001", "member"],
+  ])
+let sessions = firstSessions()
+let codes = firstCodes()
+let webSignIn = true
+let minted = 0
 
 const status = () => ({
   generated_at: now,
@@ -150,15 +169,13 @@ const sessionList = {
   next_cursor: null,
 }
 
-function send(response, code, body) {
+function send(response, code, body, cookie) {
   response.writeHead(code, {
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Origin": "http://127.0.0.1:4173",
     "Cache-Control": "no-store",
     "Content-Type": "application/json",
+    ...(cookie === undefined ? {} : { "Set-Cookie": cookie }),
   })
-  response.end(JSON.stringify(body))
+  response.end(body === undefined ? undefined : JSON.stringify(body))
 }
 
 function error(response, code, errorCode, message) {
@@ -176,9 +193,79 @@ async function readJson(request) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}")
 }
 
-function isOwner(request) {
-  return request.headers.authorization === "Bearer owner-credential"
+/** The credential in the session cookie of a request, if it has one. */
+function credentialOf(request) {
+  for (const pair of (request.headers.cookie ?? "").split(";")) {
+    const [name, value] = pair.trim().split("=")
+    if (name === sessionCookie) return value
+  }
+  return undefined
 }
+
+function sessionOf(request) {
+  return webSignIn ? sessions.get(credentialOf(request)) : undefined
+}
+
+function isOwner(request) {
+  return sessionOf(request)?.role === "owner"
+}
+
+const setCookie = (value, maxAge) =>
+  `${sessionCookie}=${value}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${maxAge}`
+
+/** Open or renew a session: the credential goes into the cookie alone. */
+function grant(response, code, session) {
+  minted += 1
+  const credential = `credential-${minted}`
+  sessions.set(credential, session)
+  const body = {
+    session_id: session.id,
+    user_id: session.role === "owner" ? ids.owner : ids.member,
+    issued_at: now,
+    expires_at: now,
+  }
+  return send(response, code, body, setCookie(credential, 604800))
+}
+
+const unauthenticated = (response) =>
+  error(
+    response,
+    401,
+    "platform.auth.unauthenticated",
+    "Authentication is required."
+  )
+
+async function openSession(request, response) {
+  const { code } = await readJson(request)
+  const canonical = String(code)
+    .replace(/[\s-]/g, "")
+    .toUpperCase()
+    .replaceAll("O", "0")
+    .replace(/[IL]/g, "1")
+  const role = codes.get(canonical)
+  if (role === undefined) return unauthenticated(response)
+  codes.delete(canonical)
+  sessions.delete(credentialOf(request))
+  return grant(response, 201, { role, id: `session-${canonical}` })
+}
+
+async function browserSession(request, response, pathname) {
+  const session = sessionOf(request)
+  if (pathname === "/v1/sessions/browser" && request.method === "POST")
+    return openSession(request, response)
+  if (pathname === "/v1/sessions/browser" && request.method === "DELETE") {
+    sessions.delete(credentialOf(request))
+    return send(response, 204, undefined, setCookie("", 0))
+  }
+  if (session === undefined) return unauthenticated(response)
+  sessions.delete(credentialOf(request))
+  return grant(response, 200, session)
+}
+
+const isForged = (request) =>
+  !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
+  (request.headers["x-ratatoskr-web-request"] !== "1" ||
+    request.headers.origin !== webOrigin)
 
 async function control(request, response, pathname) {
   if (pathname === "/__mock/health") return send(response, 200, { ready: true })
@@ -187,7 +274,14 @@ async function control(request, response, pathname) {
   if (pathname === "/__mock/reset" && request.method === "POST") {
     requests.length = 0
     scenario = "owner"
+    sessions = firstSessions()
+    codes = firstCodes()
+    webSignIn = true
     return send(response, 200, { scenario })
+  }
+  if (pathname === "/__mock/web-sign-in/off" && request.method === "POST") {
+    webSignIn = false
+    return send(response, 200, { webSignIn })
   }
   if (pathname === "/__mock/scenario" && request.method === "POST") {
     const next = (await readJson(request)).scenario
@@ -201,24 +295,33 @@ async function control(request, response, pathname) {
 
 async function route(request, response) {
   const url = new URL(request.url ?? "/", `http://${host}:${port}`)
-  if (request.method === "OPTIONS") return send(response, 204, {})
   if (url.pathname.startsWith("/__mock/"))
     return control(request, response, url.pathname)
 
   requests.push({
     method: request.method,
     path: url.pathname,
-    authenticated: request.headers.authorization !== undefined,
+    authenticated: credentialOf(request) !== undefined,
   })
+  const signInRoute = url.pathname.startsWith("/v1/sessions/browser")
+  if (signInRoute && !webSignIn)
+    return error(
+      response,
+      404,
+      "platform.route.not_found",
+      "The requested route does not exist."
+    )
+  if (isForged(request))
+    return error(
+      response,
+      403,
+      "platform.auth.forbidden",
+      "The request did not come from the web client."
+    )
+  if (signInRoute) return browserSession(request, response, url.pathname)
   if (url.pathname === "/v1/status") return send(response, 200, status())
+  if (sessionOf(request) === undefined) return unauthenticated(response)
   if (url.pathname === "/v1/capabilities") {
-    if (request.headers.authorization === undefined)
-      return error(
-        response,
-        401,
-        "platform.auth.unauthenticated",
-        "Authentication is required."
-      )
     return send(response, 200, {
       api_version: "1",
       minimum_client_versions: { web: "0.0.1", mobile: "0.0.1" },

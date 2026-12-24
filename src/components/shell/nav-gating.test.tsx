@@ -7,7 +7,6 @@ import {
   captureOnlyDeployment,
   fullDeployment,
 } from "@/capabilities/capability-fixtures"
-import { storeCustody } from "@/auth/custody"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
 /**
@@ -35,7 +34,6 @@ describe("capability-gated navigation", () => {
   })
 
   it("shows a nav entry whose requirement the document lists", async () => {
-    storeCustody("credential-1")
     renderApp({
       gateway: gatewayOf(() => Promise.resolve(fullDeployment)),
       navEntries: gatedRegistry,
@@ -54,7 +52,6 @@ describe("capability-gated navigation", () => {
   })
 
   it("hides a nav entry whose requirement the document omits and keeps core entries", async () => {
-    storeCustody("credential-1")
     renderApp({
       gateway: gatewayOf(() => Promise.resolve(captureOnlyDeployment)),
       navEntries: gatedRegistry,
@@ -75,7 +72,6 @@ describe("capability-gated navigation", () => {
   })
 
   it("hides GitHub and Vault when their capabilities are absent", async () => {
-    storeCustody("credential-1")
     renderApp({
       gateway: gatewayOf(() => Promise.resolve({ capabilities: [] })),
     })
@@ -95,7 +91,6 @@ describe("capability-gated navigation", () => {
   })
 
   it("hides social and AI archive providers when their capabilities are absent", async () => {
-    storeCustody("credential-1")
     renderApp({
       gateway: gatewayOf(() => Promise.resolve({ capabilities: [] })),
     })
@@ -157,7 +152,6 @@ describe("capability-gated navigation", () => {
     }
 
     // Discovery never answers: the read hangs after boot.
-    storeCustody("credential-1")
     const hanging = bootThen(() => new Promise(() => {}))
     renderApp({ gateway: hanging.gateway, navEntries: gatedRegistry })
 
@@ -178,7 +172,6 @@ describe("capability-gated navigation", () => {
     sessionStorage.clear()
     window.history.replaceState(null, "", "/")
     localStorage.clear()
-    storeCustody("credential-2")
     const failing = bootThen(() => Promise.reject({ kind: "offline" }))
     renderApp({ gateway: failing.gateway, navEntries: gatedRegistry })
 

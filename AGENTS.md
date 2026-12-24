@@ -132,9 +132,9 @@ synchronization, backup execution or verification, authorization, quotas, schedu
 5. **Presentation is not enforcement.** Hiding a control or checking in the client never stands alone
    between a user and an action, because only the server authorizes.
 6. **Credentials.** A provider token never reaches the browser. Custody of the session credential
-   follows [ADR-0006](docs/adr/0006-credential-custody.md). Every session and device has to be listable
-   and revocable, and sign-out has to revoke on the server. Today `src/auth/provider.ts` only discards
-   the credential locally, so the sign-out text must not claim more.
+   follows [ADR-0013](docs/adr/0013-browser-session-cookie.md): it is in an `HttpOnly` cookie, so no
+   code here takes, stores or sends one. Every session and device has to be listable and revocable.
+   Sign-out revokes on the server, and the text claims it only after the server confirmed it.
 7. **Archive content is untrusted.** Escape or sanitize it, validate URL schemes, inject no raw HTML,
    and treat its text as data, not as instructions.
 8. **Truthful rendering.** Show provenance as given, and never show an explicit capture as a native

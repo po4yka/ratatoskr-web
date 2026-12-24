@@ -57,6 +57,8 @@ export type HttpFailureKind = Exclude<
 export interface HttpApiError extends EnvelopeDetail {
   kind: HttpFailureKind
   status: number
+  /** When a `Retry-After` header says how long to wait. */
+  retryAfterSeconds?: number
 }
 
 export interface ApiOfflineError {

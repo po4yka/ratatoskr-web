@@ -4,8 +4,22 @@ import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 
+/**
+ * The session is a cookie of the origin that serves the client, so the page and
+ * the API need one origin here too: the server forwards `/v1` to a Platform. The
+ * browser sends the origin of the page, which that Platform has to know as
+ * `RATATOSKR__IDENTITY__WEB_ORIGIN`.
+ */
+const proxy = {
+  "/v1": {
+    target: process.env.RATATOSKR_PLATFORM_URL ?? "http://127.0.0.1:8080",
+  },
+}
+
 // https://vite.dev/config/
 export default defineConfig({
+  server: { proxy },
+  preview: { proxy },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

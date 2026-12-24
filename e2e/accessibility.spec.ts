@@ -1,7 +1,10 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
+import { holdSession, mockUrl } from "./session"
 
-const credentialKey = "ratatoskr.session.credential"
+test.beforeEach(async ({ request }) => {
+  await request.post(`${mockUrl}/__mock/reset`)
+})
 
 const routes = [
   { name: "status", path: "/status", credential: null },
@@ -41,17 +44,11 @@ for (const route of routes) {
         page,
       }) => {
         await page.setViewportSize(viewport)
-        await page.addInitScript(
-          ({ credential, key, selectedTheme }) => {
-            localStorage.setItem("theme", selectedTheme)
-            if (credential) sessionStorage.setItem(key, credential)
-          },
-          {
-            credential: route.credential,
-            key: credentialKey,
-            selectedTheme: theme,
-          }
-        )
+        if (route.credential !== null)
+          await holdSession(page.context(), route.credential)
+        await page.addInitScript((selectedTheme) => {
+          localStorage.setItem("theme", selectedTheme)
+        }, theme)
         await page.goto(route.path)
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
 

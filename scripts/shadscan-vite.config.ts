@@ -20,7 +20,7 @@ export default mergeConfig(
             {
               tag: "script",
               injectTo: "head-prepend",
-              children: `sessionStorage.setItem("ratatoskr.session.credential", "owner-credential");localStorage.setItem("theme", ${JSON.stringify(theme)});`,
+              children: `document.cookie = "__Host-ratatoskr-session=owner-credential; Path=/; Secure; SameSite=Strict";localStorage.setItem("ratatoskr.session", JSON.stringify({ sessionId: "audit", refreshedAt: Date.now() }));localStorage.setItem("theme", ${JSON.stringify(theme)});`,
             },
           ],
         },

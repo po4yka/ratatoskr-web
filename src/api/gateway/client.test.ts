@@ -6,6 +6,7 @@ import {
   expectHttpError,
   jsonResponse,
   scriptedFetch,
+  sessionOf,
   settledRejection,
 } from "./gateway-fixtures"
 
@@ -20,29 +21,86 @@ describe("issuing requests against the configured Edge API", () => {
     expect(script.inits[0].method).toBe("GET")
   })
 
-  it("attaches the bearer token from the source when there is one", async () => {
+  it("sends the session cookie of this origin and no Authorization header", async () => {
     const script = scriptedFetch([() => jsonResponse(200)])
     const gateway = createGateway({
       ...baseDeps(script.fetchImpl),
-      tokenSource: { current: () => "credential-1" },
+      session: sessionOf(),
     })
 
     await gateway.request({ path: "/v1/capabilities" })
 
-    const headers = new Headers(script.inits[0].headers)
-    expect(headers.get("authorization")).toBe("Bearer credential-1")
+    expect(script.inits[0].credentials).toBe("same-origin")
+    expect(new Headers(script.inits[0].headers).get("authorization")).toBeNull()
   })
 
-  it("sends no Authorization header when the source holds no token", async () => {
+  it("omits the cookie when the gateway belongs to no session", async () => {
+    const script = scriptedFetch([() => jsonResponse(200)])
+    const gateway = createGateway(baseDeps(script.fetchImpl))
+
+    await gateway.request({ path: "/v1/status" })
+
+    expect(script.inits[0].credentials).toBe("omit")
+  })
+
+  it.each(["POST", "PUT", "PATCH", "DELETE"] as const)(
+    "marks an unsafe %s as a request of the web client",
+    async (method) => {
+      const script = scriptedFetch([() => jsonResponse(204)])
+      const gateway = createGateway(baseDeps(script.fetchImpl))
+
+      await gateway.request({ path: "/v1/captures", method })
+
+      expect(
+        new Headers(script.inits[0].headers).get("x-ratatoskr-web-request")
+      ).toBe("1")
+    }
+  )
+
+  it("marks an upload chunk as a request of the web client too", async () => {
+    const script = scriptedFetch([() => jsonResponse(204)])
+    const gateway = createGateway(baseDeps(script.fetchImpl))
+
+    await gateway.request({
+      path: "/v1/blobs/chunks/0",
+      method: "PUT",
+      bytes: new Uint8Array([1]),
+    })
+
+    expect(
+      new Headers(script.inits[0].headers).get("x-ratatoskr-web-request")
+    ).toBe("1")
+  })
+
+  it("does not mark a safe read", async () => {
     const script = scriptedFetch([() => jsonResponse(200)])
     const gateway = createGateway(baseDeps(script.fetchImpl))
 
     await gateway.request({ path: "/v1/capabilities" })
 
-    const headers = new Headers(script.inits[0].headers)
-    expect(headers.get("authorization")).toBeNull()
+    expect(
+      new Headers(script.inits[0].headers).get("x-ratatoskr-web-request")
+    ).toBeNull()
   })
 
+  it("carries the delay of a Retry-After header on the failure", async () => {
+    const script = scriptedFetch([
+      () => ({
+        ...jsonResponse(429, envelope()),
+        headers: new Headers({ "retry-after": "30" }),
+      }),
+    ])
+    const gateway = createGateway(baseDeps(script.fetchImpl))
+
+    const error = await settledRejection(
+      gateway.request({ path: "/v1/sessions/browser", method: "POST" })
+    )
+
+    expect(error).toMatchObject({ status: 429, retryAfterSeconds: 30 })
+  })
+})
+
+describe("bodies and answers", () => {
   it("serializes a JSON body and parses a JSON response", async () => {
     const script = scriptedFetch([
       () => jsonResponse(200, { api_version: "1", capabilities: [] }),

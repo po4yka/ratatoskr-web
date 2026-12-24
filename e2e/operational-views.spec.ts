@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test"
-
-const mockUrl = "http://127.0.0.1:4310"
-const credentialKey = "ratatoskr.session.credential"
+import { holdSession, mockUrl } from "./session"
 
 test.beforeEach(async ({ request }) => {
   await request.post(`${mockUrl}/__mock/reset`)
@@ -10,10 +8,7 @@ test.beforeEach(async ({ request }) => {
 test("owner reads bounded operational views without private diagnostics", async ({
   page,
 }) => {
-  await page.addInitScript(
-    ([key, value]) => sessionStorage.setItem(key, value),
-    [credentialKey, "owner-credential"]
-  )
+  await holdSession(page.context(), "owner-credential")
   await page.goto("/ops")
 
   await expect(
@@ -32,7 +27,9 @@ test("owner reads bounded operational views without private diagnostics", async 
   await expect(page.getByText(/^failed$/i)).toBeVisible()
 
   await page.getByRole("link", { name: "Audit" }).click()
-  await expect(page.getByRole("heading", { name: /audit trail/i })).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: /audit trail/i })
+  ).toBeVisible()
   await expect(page.getByText("operation.read")).toBeVisible()
   await expect(page.getByText(/unknown actor/i)).toBeVisible()
 })
@@ -40,10 +37,7 @@ test("owner reads bounded operational views without private diagnostics", async 
 test("member cannot discover or deep-link to owner operations", async ({
   page,
 }) => {
-  await page.addInitScript(
-    ([key, value]) => sessionStorage.setItem(key, value),
-    [credentialKey, "member-credential"]
-  )
+  await holdSession(page.context(), "member-credential")
   await page.goto("/ops")
 
   await expect(

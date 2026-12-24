@@ -13,8 +13,12 @@ Accepted:
   Ratatoskr not being sold.
 - [ADR-0005](0005-api-type-generation.md): API type generation from the pinned contract and
   drift enforcement.
-- [ADR-0006](0006-credential-custody.md): credential custody in sessionStorage, with the
-  refresh-cookie landing as the revisit trigger.
+- [ADR-0013](0013-browser-session-cookie.md): the browser session is an HttpOnly cookie that a
+  one-time code opens.
+
+Superseded:
+
+- [ADR-0006](0006-credential-custody.md): credential custody in sessionStorage. Replaced by ADR-0013.
 
 Backlog:
 - ADR-0007: Server-state cache, query keys, and invalidation.

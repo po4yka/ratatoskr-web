@@ -1,5 +1,4 @@
 import type { GatewayRequest } from "@/api/gateway/client"
-import { storeCustody } from "@/auth/custody"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
 /** How a test answers one notes or operation request. */
@@ -34,7 +33,6 @@ function bodyOf(bytes: Uint8Array): ReadableStream<Uint8Array> {
  */
 export function renderNotes(options: NotesRender): GatewayRequest[] {
   window.history.replaceState(null, "", options.path)
-  storeCustody("credential-1")
   const calls: GatewayRequest[] = []
   const gateway = gatewayOf(async (request) => {
     calls.push(request)

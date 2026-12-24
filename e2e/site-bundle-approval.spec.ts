@@ -1,5 +1,10 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
+import { holdSession, mockUrl } from "./session"
+
+test.beforeEach(async ({ request }) => {
+  await request.post(`${mockUrl}/__mock/reset`)
+})
 
 async function expectManifestDetailsFit(page: Page) {
   const overflow = await page
@@ -30,9 +35,7 @@ for (const viewport of [
       width: viewport.width,
       height: viewport.height,
     })
-    await page.addInitScript(() =>
-      sessionStorage.setItem("ratatoskr.session.credential", "owner-credential")
-    )
+    await holdSession(page.context(), "owner-credential")
     let binding: { repository: string; repository_id: string } | null = {
       repository: "new-owner/documentation-site",
       repository_id: "1420131953",

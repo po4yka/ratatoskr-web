@@ -1,85 +1,104 @@
-import type { ApiOfflineError, ApiRevokedError, HttpApiError } from "./errors"
+import type { ApiError, ApiRevokedError } from "./errors"
 
-/**
- * What the injected credential refresh reported. The strategy lives outside
- * this module — the pinned contract mints sessions once and defines no
- * refresh endpoint — so its outcome is an explicit union rather than
- * something inferred from exceptions.
- */
+/** What one refresh of the session reported. */
 export type RefreshResult =
-  /** A fresh credential is in place; replay may begin. */
+  /** The browser holds a fresh cookie. */
   | { status: "refreshed" }
-  /** The server refused the credential: the session is over. */
-  | { status: "rejected" }
-  /** The refresh could not be delivered: the session stays intact. */
-  | { status: "network" }
+  /**
+   * The server refused the cookie it got. That is not the end of the session
+   * yet: another tab may have replaced the cookie a moment ago.
+   */
+  | { status: "refused" }
+  /** The refresh gave no verdict. The session stays as it is. */
+  | { status: "failed"; error: ApiError }
 
-/** Performs the actual credential refresh. Null means no strategy is wired yet. */
-export type CredentialRefresher = (() => Promise<RefreshResult>) | null
+/** What the gateway needs from the session it sends requests for. */
+export interface SessionLink {
+  /**
+   * Names the state of the session. It changes with every sign-in, refresh
+   * and sign-out, also with one of another tab.
+   */
+  generation(): string | null
+  refresh(): Promise<RefreshResult>
+  /** The server refused the session, the refresh and the repeated request. */
+  onEnded(): void
+}
 
-export interface RefreshCoordinatorDeps {
-  refresher: CredentialRefresher
-  /** Invoked exactly once per confirmed revocation, before waiters see it. */
-  onSessionRevoked?: () => void
+/** What the requests that waited for one refresh learn from it. */
+export interface Renewal {
+  readonly renewed: boolean
+  /** Reports the end of the session, once for all waiters of this refresh. */
+  confirmEnd(): void
 }
 
 export interface RefreshCoordinator {
-  /**
-   * Join the single in-flight refresh. Resolves once a fresh credential is in
-   * place and one replay is warranted; rejects with the truthful failure for
-   * every waiter.
-   */
-  refreshOnce(): Promise<void>
+  /** Join the refresh in flight. Rejects when the refresh gave no verdict. */
+  refreshOnce(): Promise<Renewal>
 }
 
-const revokedError = (): ApiRevokedError => ({ kind: "revoked" })
-
-const offlineError = (cause?: unknown): ApiOfflineError => ({
-  kind: "offline",
-  cause,
-})
-
-/**
- * Own the one refresh implementation. Concurrent callers share the in-flight
- * attempt; a settled attempt never answers twice.
- */
+/** Own the one refresh in flight of this tab. */
 export function createRefreshCoordinator(
-  deps: RefreshCoordinatorDeps
+  session: SessionLink
 ): RefreshCoordinator {
-  let inFlight: Promise<void> | null = null
+  let inFlight: Promise<Renewal> | null = null
 
-  const runRefresh = async (): Promise<void> => {
-    if (deps.refresher === null) {
-      // No strategy wired yet: a 401 is a state to surface, not to hide.
-      const unauthenticated: HttpApiError = {
-        kind: "unauthenticated",
-        status: 401,
-      }
-      throw unauthenticated
-    }
-
-    let result: RefreshResult
-    try {
-      result = await deps.refresher()
-    } catch (cause) {
-      throw offlineError(cause)
-    }
-
-    if (result.status === "rejected") {
-      deps.onSessionRevoked?.()
-      throw revokedError()
-    }
-    if (result.status === "network") {
-      throw offlineError()
+  async function run(): Promise<Renewal> {
+    const result = await session.refresh()
+    if (result.status === "failed") throw result.error
+    let reported = false
+    return {
+      renewed: result.status === "refreshed",
+      confirmEnd() {
+        if (reported) return
+        reported = true
+        session.onEnded()
+      },
     }
   }
 
   return {
     refreshOnce() {
-      inFlight ??= runRefresh().finally(() => {
+      inFlight ??= run().finally(() => {
         inFlight = null
       })
       return inFlight
     },
+  }
+}
+
+/** How far one request is with its recovery from a 401. */
+export interface RecoveryState {
+  /** The generation of the session when the request was last sent. */
+  sentWith: string | null
+  /** The request was repeated because the session changed while it ran. */
+  rejoined: boolean
+  /** The one refresh the request waited for. */
+  renewal?: Renewal
+}
+
+/**
+ * Decide what a 401 means. `true` sends the request again, and `false` leaves
+ * the 401 as the answer. Two tabs share one cookie, so a refusal can come from
+ * a cookie that another tab has just replaced. The session is over only when
+ * the refresh and the repeated request are refused too, and nobody signed in
+ * meanwhile. Without a session there is nothing to recover.
+ */
+export function createRecovery(
+  session: SessionLink | undefined
+): (state: RecoveryState) => Promise<boolean> {
+  if (session === undefined) return async () => false
+  const refresh = createRefreshCoordinator(session)
+
+  return async (state) => {
+    const changed = session.generation() !== state.sentWith
+    if (state.renewal === undefined) {
+      if (changed && !state.rejoined) state.rejoined = true
+      else state.renewal = await refresh.refreshOnce()
+      return true
+    }
+    if (state.renewal.renewed || changed) return false
+    state.renewal.confirmEnd()
+    const revoked: ApiRevokedError = { kind: "revoked" }
+    throw revoked
   }
 }

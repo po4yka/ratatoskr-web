@@ -4,38 +4,63 @@ import {
   envelope,
   jsonResponse,
 } from "@/api/gateway/gateway-fixtures"
-import { readCustody, storeCustody } from "./custody"
+import { NOW } from "./provider-fixtures"
+import { createSessionRecord } from "./session-record"
 import { wireSessions } from "./session-gateway"
 
-describe("session gateway wiring", () => {
+const session = {
+  session_id: "018f0000-0000-7000-8000-00000000b001",
+  user_id: "018f0000-0000-7000-8000-000000000001",
+  issued_at: "2026-12-24T00:00:00Z",
+  expires_at: "2026-12-31T00:00:00Z",
+}
+
+describe("the wired session", () => {
   beforeEach(() => {
-    sessionStorage.clear()
+    localStorage.clear()
   })
 
-  it("ends the whole session when a mid-use refusal cannot be refreshed", async () => {
-    storeCustody("expired-credential")
-    const onSessionRevoked = vi.fn()
-    const script = baseDeps(() =>
-      Promise.resolve(jsonResponse(401, envelope()))
+  it("replaces the cookie after a 401 and finishes the request", async () => {
+    const urls: string[] = []
+    let fresh = false
+    const { gateway } = wireSessions(
+      baseDeps(async (url) => {
+        urls.push(new URL(url).pathname)
+        if (url.endsWith("/refresh")) {
+          fresh = true
+          return jsonResponse(200, session)
+        }
+        return fresh ? jsonResponse(200, {}) : jsonResponse(401, envelope())
+      })
     )
-    const { gateway, provider } = wireSessions({ ...script, onSessionRevoked })
 
-    // Any feature call through the wired gateway hits an expired credential.
-    await expect(gateway.request({ path: "/v1/capabilities" })).rejects.toEqual(
-      {
-        kind: "revoked",
-      }
+    await expect(gateway.request({ path: "/v1/sites" })).resolves.toEqual({})
+    expect(urls).toEqual([
+      "/v1/sites",
+      "/v1/sessions/browser/refresh",
+      "/v1/sites",
+    ])
+  })
+
+  it("ends the session once when the server refuses it for good, and tells the other tabs", async () => {
+    const { gateway, watch } = wireSessions(
+      baseDeps(() => Promise.resolve(jsonResponse(401, envelope())))
     )
+    const other = createSessionRecord()
+    other.write({ sessionId: session.session_id, refreshedAt: NOW })
+    const listener = vi.fn()
+    const stop = watch(listener)
 
-    // The refusal resolved through the provider's refresh answer to
-    // "rejected", which is a confirmed revocation in this contract version:
-    // custody is gone and the callback ran exactly once.
-    expect(onSessionRevoked).toHaveBeenCalledTimes(1)
-    expect(readCustody()).toBeNull()
-
-    // The provider is the same instance features sign in with.
-    await expect(provider.signIn("fresh-credential")).resolves.toEqual({
-      status: "refused",
+    await expect(gateway.request({ path: "/v1/sites" })).rejects.toEqual({
+      kind: "revoked",
     })
+    expect(listener.mock.calls).toEqual([["ended"]])
+    expect(other.generation()).toBeNull()
+
+    stop()
+    await expect(gateway.request({ path: "/v1/sites" })).rejects.toEqual({
+      kind: "revoked",
+    })
+    expect(listener).toHaveBeenCalledTimes(1)
   })
 })

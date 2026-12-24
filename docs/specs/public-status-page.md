@@ -4,7 +4,7 @@
 
 ## Requests
 
-- The page requests only `GET /v1/status`, without a credential. It starts no session check and no capability read, and it never redirects to the login page.
+- The page requests only `GET /v1/status`, without the session cookie. It starts no session check and no capability read, and it never redirects to the login page.
 
 ## What it shows
 

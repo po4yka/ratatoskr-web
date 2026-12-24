@@ -12,11 +12,11 @@ import { createGateway, type Gateway } from "@/api/gateway/client"
 import { PublicStatusRouter } from "@/app/public-status-router"
 
 /**
- * Where the API answers. Same-origin by default: the deployment fronts the
- * Edge API with the client until a deployment splits them, and then this is
- * the one place the base URL changes.
+ * The API answers at the origin of this page. The session is a cookie that
+ * the browser binds to that origin, so there is no other base URL to choose:
+ * nginx joins the two in a deployment, and the Vite proxy in development.
  */
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ""
+const API_BASE_URL = ""
 
 export interface AppProps {
   /**
@@ -49,12 +49,7 @@ export function App({
     [wiring]
   )
   const publicGateway = useMemo(
-    () =>
-      injectedPublicGateway ??
-      createGateway({
-        baseUrl: API_BASE_URL,
-        tokenSource: { current: () => null },
-      }),
+    () => injectedPublicGateway ?? createGateway({ baseUrl: API_BASE_URL }),
     [injectedPublicGateway]
   )
 

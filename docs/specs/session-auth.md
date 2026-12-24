@@ -1,43 +1,69 @@
 # Session and sign-in
 
-How the client decides who is using it, keeps the credential, signs in and signs out.
+How the client decides who is using it, signs in and out, and keeps the session. The decision is in [ADR-0013](../adr/0013-browser-session-cookie.md). The server side is `docs/specs/browser-sessions.md` of `ratatoskr-platform`.
 
 ## Start
 
-The client asks Platform before it shows any page. A loading state shows until the answer is there. There is no blank screen and no flash of protected content.
+The client asks Platform with `GET /v1/capabilities` before it shows any page. A loading state shows until the answer is there. There is no blank screen and no flash of protected content.
 
 | Situation | Result |
 |---|---|
-| Platform accepts the stored credential | The shell opens with the requested page |
-| Platform refuses it | The credential is discarded and the sign-in page opens |
-| No credential is stored | The sign-in page opens, without a request |
-| Platform cannot be reached | A page says so and offers a retry. The user does not look signed out |
+| Platform accepts the cookie | The shell opens with the requested page |
+| Platform refuses it, or there is no cookie | The sign-in page opens |
+| Platform cannot be reached, or gives no usable answer | A page says so and offers a retry. The user does not look signed out |
 
-## The credential
+## The session
 
-- The credential is in `sessionStorage`, as ADR-0006 decides. It survives a reload of the tab.
-- The gateway reads it for each request. No other module keeps it.
-- Sign-out or a confirmed revocation removes it completely.
-- The client does not refresh a credential. When Platform refuses it during use, the client discards it and the request fails with `revoked`. The open page shows the failure, and the sign-in page opens at the next reload.
+- The credential is only in the cookie `__Host-ratatoskr-session`, which no script can read. The client holds no credential and sends no `Authorization` header.
+- The key `ratatoskr.session` in `localStorage` holds the session id and the time of the last refresh. All tabs share it. It is a note and no proof of a session.
+- The client and the API have one origin. In development the Vite server forwards `/v1` to `RATATOSKR_PLATFORM_URL`, by default `http://127.0.0.1:8080`.
+- Sign-in, refresh and sign-out run one at a time over all tabs of a browser. Each gives up after 15 seconds.
 
 ## Signing in
 
-- The user pastes an existing Platform credential. The client checks it with `GET /v1/capabilities` and stores it only when Platform accepts it.
-- A refused credential gives a message and is not stored.
-- An unreachable Platform gives a different message, and the user can try again.
-- The client invents no request or answer for an endpoint that the pinned contract does not have.
+- The user sends `/login` to the Telegram bot and enters the one-time code. The client exchanges it with `POST /v1/sessions/browser`.
+- Case, spaces and dashes in the code do not matter, and the server reads `O` as `0`, and `I` and `L` as `1`. The client sends the text as it was typed. It sends nothing when the text does not have 12 characters without spaces and dashes, because all users share the attempts of a server.
+- The field has the purpose `one-time-code` and no length limit. It has the focus when the page opens and again after a failure. The failure is announced and is part of the description of the field.
+- After an accepted code the client asks the server once whether the session stands, because it cannot see the cookie.
+- Each failure has its own message:
+
+| Answer | Message |
+|---|---|
+| `401` | The code was not accepted. Send `/login` again |
+| `404` with `platform.route.not_found` | Web sign-in is not set up in this deployment |
+| `403` | The server does not accept a sign-in from this address |
+| `429` | Try again after the time in `Retry-After`, or in a minute without that header |
+| Accepted, but the session does not stand | The browser did not keep the cookie |
+| No answer | It is not known whether the code was used |
+| Anything else | The server could not finish the sign-in |
+
+- After the sign-in the user arrives at the URL they asked for.
+
+## Keeping the session
+
+- An open tab refreshes the session with `POST /v1/sessions/browser/refresh` when the last refresh is a day old or its time is not known. It looks at the start, every hour, and when the user comes back to the tab. Of all tabs only one refreshes.
+- A failed refresh of this kind shows nothing. The next one follows within an hour.
+- What a `401` during use does is in [api-gateway.md](api-gateway.md). When the session is over, the sign-in page opens, says that the session ended, and leads back to the same page.
 
 ## Signing out
 
-- Sign-out is in the account menu and asks first. It runs once, removes the credential and opens the sign-in page. A request that was running is not sent again with the ended session.
-- The session ends only on this device. The client does not call the server to revoke it, and the text claims no more than that.
+- Sign-out is in the account menu and asks first. It ends the session at the server with `DELETE /v1/sessions/browser`.
+- Only a confirmed answer opens the sign-in page. When the server cannot be reached or refuses, the dialog stays open, says that the user may still be signed in, and offers to try again.
+- The dialog cannot be closed while the request runs.
+
+## Other tabs
+
+- A sign-out in one tab opens the sign-in page in the others.
+- A sign-in in one tab makes the others ask the server again, and nothing that they showed stays, because the user can be a different one.
+- A tab that comes back from the back/forward cache compares the shared note and does the same.
+- In a browser that denies storage, a tab learns this from its next request.
 
 ## The shell
 
 - Every page except `/login` and `/status` is inside the shell: navigation, a theme switcher (light, dark, system) and the account menu.
-- Without a session, a protected URL leads to the sign-in page. After the sign-in, the user arrives at the URL they asked for.
+- Without a session, a protected URL leads to the sign-in page.
 - A theme choice works at once, survives a reload, and the switcher shows which one is active.
 - The shell works with the keyboard alone, including sign-out. It has visible focus and a skip link.
 - Each page loads its own code. On a cold start a loading state fills the page area. From another page, the earlier view stays until the new one is ready.
 
-Tests: `src/auth/auth-context.test.tsx`, `src/auth/boot.test.ts`, `src/auth/custody.test.ts`, `src/auth/provider.test.ts`, `src/auth/session-gateway.test.ts`, `src/components/shell/shell.test.tsx`, `src/components/shell/lazy-route.test.tsx`, `src/features/login/login-page.test.tsx`, `src/features/signout/sign-out.test.tsx`.
+Tests: `src/auth/auth-context.test.tsx`, `src/auth/provider.test.ts`, `src/auth/provider.refresh.test.ts`, `src/auth/session-gateway.test.ts`, `src/auth/session-lock.test.ts`, `src/auth/session-record.test.ts`, `src/components/shell/shell.test.tsx`, `src/components/shell/lazy-route.test.tsx`, `src/features/login/login-page.test.tsx`, `src/features/signout/sign-out.test.tsx`, `e2e/sign-in.spec.ts`.

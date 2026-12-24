@@ -1,6 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
-import { storeCustody } from "@/auth/custody"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
 const accepting = () => Promise.resolve({ capabilities: [] })
@@ -12,8 +11,6 @@ describe("lazily loaded feature routes", () => {
   })
 
   it("shows the route's pending state while its module arrives, then its view", async () => {
-    storeCustody("credential-1")
-
     // A module that has not finished arriving yet.
     let releaseModule!: (payload: unknown) => void
     const arrival = new Promise((resolve) => {
@@ -52,8 +49,6 @@ describe("lazily loaded feature routes", () => {
   })
 
   it("navigating between feature routes holds the previous view until the next one is ready", async () => {
-    storeCustody("credential-1")
-
     let releaseCollections!: (payload: unknown) => void
     const collectionsArrival = new Promise((resolve) => {
       releaseCollections = resolve

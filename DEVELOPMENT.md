@@ -34,6 +34,20 @@ npm ci --legacy-peer-deps
 npm run dev
 ```
 
+The session is a cookie, so the page and the API need one origin. The dev server and `npm run preview`
+forward `/v1` to a Platform at `RATATOSKR_PLATFORM_URL`, by default `http://127.0.0.1:8080`. That
+Platform has to know the address in the browser, or it refuses every sign-in with `403`:
+
+```bash
+RATATOSKR__IDENTITY__WEB_ORIGIN=http://localhost:5173   # for Platform
+RATATOSKR_PLATFORM_URL=http://127.0.0.1:8080            # for the dev server
+```
+
+Without a Platform, run `MOCK_WEB_ORIGIN=http://localhost:5173 node scripts/mock-platform.mjs` and set
+`RATATOSKR_PLATFORM_URL=http://127.0.0.1:4310`. The code `0WNE-R000-0001` signs the owner in, once for
+each start of the mock. The cookie is `Secure`: Chromium keeps it from a loopback address over `http`,
+and a browser that does not needs `https` in front of the dev server.
+
 `npm ci` rather than `npm install`: it fails on a lockfile that disagrees with `package.json` instead
 of quietly rewriting it, which is the only reason to commit a lockfile at all. The flag is there
 because openapi-typescript@7.13.0 still declares its TypeScript peer as `^5.x` while this tree pins
@@ -90,7 +104,7 @@ was 80 on 2026-12-23. The step fails on a regression, not on the views that do n
 the score legitimately moves, move the number in the same commit and say which finding changed. The
 move from 69 to 79 came with session boot: `async-action-pending-state` (the sign-in action names
 its pending state conventionally and disables its trigger), `validation-wired-to-form` (native
-validation runs instead of being suppressed), `personal-data-autocomplete-present` (the credential
+validation runs instead of being suppressed), `personal-data-autocomplete-present` (the sign-in
 field declares its autocomplete purpose), and `theme-provider-mounted-in-shell` restored after the
 provider briefly left the composition root.
 

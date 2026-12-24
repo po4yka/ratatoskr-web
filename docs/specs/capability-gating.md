@@ -4,7 +4,7 @@ How the client learns what a deployment offers, and what it shows for a feature 
 
 ## The capability document
 
-- With a session, the client reads `GET /v1/capabilities` through the gateway. This document is the only basis for gating. Without a session it sends no such request.
+- With a session, the client reads `GET /v1/capabilities` through the gateway. This document is the only basis for gating. Without a session it reads the route only once, at the start, to learn whether a session stands ([session-auth.md](session-auth.md)).
 - A read that fails, or an answer without a body, is its own state. The client then holds no document and says that it cannot decide. It offers a retry and never derives a set of capabilities from a failure.
 - When the browser comes back online after a failed read, the client reads the document again. If it already holds a document, it keeps it.
 

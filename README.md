@@ -76,7 +76,7 @@ ratatoskr-web/
 ├── src/
 │   ├── app/           # router, navigation registry, gated routes, error boundary
 │   ├── api/           # generated contract types, fetch gateway, query keys
-│   ├── auth/          # session boot, credential custody, the auth provider
+│   ├── auth/          # session boot, the auth provider, what the tabs share
 │   ├── capabilities/  # capability discovery and the gating rule
 │   ├── features/      # one directory per surface, such as search, reader, notes and sites
 │   ├── components/    # shell, wrappers, and the vendored UI directories
@@ -152,14 +152,13 @@ elapsed time, and it never reports success it has not been told about.
 
 - boot probes the session through an authenticated read before any route renders; the decision is
   authenticated, unauthenticated, or backend-unreachable, each with its own designed surface;
-- the presented credential is held in `sessionStorage` per
-  [ADR-0006](docs/adr/0006-credential-custody.md) and discarded on sign-out or refusal;
-- refresh is answered by one provider implementation behind the gateway's single-flight
-  coordinator; the presented-credential provider always reports a rejection, because the pinned
-  contract only rotates device sessions (`POST /v1/sessions/refresh`);
-- sign-out always confirms first, runs through the provider's revoke operation once, and claims
-  only what the client performs. It discards the local credential and does not yet call the
-  revocation routes that the pinned contract declares;
+- the user signs in with a one-time code from the Telegram bot, and the session is an `HttpOnly`
+  cookie that no script can read ([ADR-0013](docs/adr/0013-browser-session-cookie.md));
+- the client and the API have one origin, through nginx in a deployment and through the Vite proxy in
+  development;
+- an open tab refreshes the session once a day, and at most one tab at a time does it;
+- sign-out asks first and ends the session at the server and in every tab. It claims nothing until the
+  server has confirmed it;
 - provider tokens are never delivered to the browser at all;
 - `/sessions` lists every session and ends the `site_owner` sessions. Ending the other sessions, and
   a list of paired devices, are not built.
@@ -192,8 +191,8 @@ density are requirements rather than polish:
 1. ~~Scaffold the project, lint, typecheck, test, build, and `ci.yml`.~~ Done.
 2. ~~Generate the API client from the pinned contract and fail the build on drift.~~ Done.
 3. ~~Implement session boot, refresh, protected shell, and sign-out.~~ Done: boot gate, protected
-   shell with lazy routes, presented-credential sign-in, sign-out, unauthorized surface. Refresh and
-   server-side revocation at sign-out are not wired to the contract yet.
+   shell with lazy routes, sign-in with the code of the bot, a daily refresh, and a sign-out that
+   revokes at the server.
 4. Implement search and the article reader against a local Platform. The views exist and render
    fixtures.
 5. Add collections and tags. The views exist and render fixtures.

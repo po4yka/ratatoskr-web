@@ -1,20 +1,25 @@
 # API gateway
 
-The one module between every view and the Platform Edge API. It adds the access token, handles a `401`, retries what is safe, and turns each failure into one typed error.
+The one module between every view and the Platform Edge API. It sends the session cookie, handles a `401`, retries what is safe, and turns each failure into one typed error.
 
 ## Requests
 
-- A request goes to the configured base URL joined with the path. A body is sent as JSON and an answer is parsed as JSON. Raw bytes, such as an upload chunk, go unchanged as `application/octet-stream`.
+- A request goes to its path at the origin of the page. A body is sent as JSON and an answer is parsed as JSON. Raw bytes, such as an upload chunk, go unchanged as `application/octet-stream`.
 - An empty success answer gives `undefined`, not a parse error. A success answer with a body that is not JSON is a `terminal` failure.
-- Before each attempt the gateway reads the token from the token source and sends it as a bearer credential in `Authorization`. Without a token it sends no such header.
+- The browser adds the session cookie. The gateway sends no `Authorization` header. The gateway of `/status` belongs to no session and leaves the cookie out.
+- Every method except `GET`, `HEAD` and `OPTIONS` carries `X-Ratatoskr-Web-Request: 1`. Platform refuses a changing request with the cookie that does not have it.
 
 ## A 401 answer
 
-- The gateway tries one credential refresh. Requests that get a `401` while a refresh runs share it, so ten of them cause one refresh.
-- After a successful refresh, each request is sent again once. If that also gets a `401`, the caller gets `unauthenticated` and no second refresh starts.
-- If the refresh reports that the credential is not valid, every waiting request fails with `revoked` and the session-clearing hook runs exactly once.
-- If the refresh fails because of the network, the waiting requests fail with `offline` and the session stays.
-- Today the client has no refresh call, so its refresh always reports a rejected credential. See [session-auth.md](session-auth.md).
+All tabs of a browser share one cookie, so a `401` can mean that another tab has just replaced it.
+
+- If any tab signed in, refreshed or signed out while the request ran, the request is sent again first, without a refresh.
+- Otherwise the gateway refreshes the session once. Requests that get a `401` while a refresh runs share it, so ten of them cause one refresh. A tab that waited while another one refreshed does not refresh again.
+- After the refresh each request is sent again once, also when the server refused the refresh.
+- If that request gets a `401` after a successful refresh, the caller gets `unauthenticated`, and the session stays.
+- If it gets a `401` after a refused refresh, the session is over: every waiting request fails with `revoked`, and the hook that ends the session runs exactly once. It does not run when the session changed meanwhile.
+- A refresh counts as refused after a `401`, a `403`, or a `404` with `platform.route.not_found`. After any other failure the waiting requests fail with that failure, or with `offline` when no answer came, and the session stays.
+- The calls that open, refresh and end the session take a `401` as their answer. See [session-auth.md](session-auth.md).
 
 ## Retries
 
@@ -32,7 +37,7 @@ Each failure has exactly one kind:
 | `offline` | No answer arrived |
 | `invalid` | `400` |
 | `unauthenticated` | `401` |
-| `revoked` | The refresh was refused |
+| `revoked` | The session, the refresh and the repeated request were refused |
 | `forbidden` | `403` |
 | `not-found` | `404` |
 | `unsupported` | `501` |
@@ -40,6 +45,7 @@ Each failure has exactly one kind:
 | `partial` | Not from HTTP: reserved for a view that reads a partly succeeded operation |
 
 - The error carries the fields that the `ErrorEnvelope` had: `code`, `message`, `retryable`, `field_violations`, `correlation_id` and `trace_id`.
+- A `Retry-After` header with whole seconds is on the error as `retryAfterSeconds`.
 - Without a readable envelope, the status alone decides the kind, and no field is invented.
 
 ## Cancellation

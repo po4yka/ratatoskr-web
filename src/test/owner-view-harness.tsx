@@ -1,4 +1,3 @@
-import { storeCustody } from "@/auth/custody"
 import type { components } from "@/api/generated/schema"
 import type { ApiError } from "@/api/gateway/errors"
 import { gatewayOf, renderApp } from "@/test/app-harness"
@@ -37,7 +36,6 @@ export function renderOwnerView({
   sessionStorage.clear()
   localStorage.clear()
   window.history.replaceState(null, "", path)
-  storeCustody("owner-credential")
   const requests: string[] = []
   const gateway = gatewayOf(({ path: requestPath, query }) => {
     const suffix = query
