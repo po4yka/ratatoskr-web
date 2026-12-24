@@ -97,6 +97,7 @@ export function PublicationsSection({
                   source.save({ siteId, publicationId: name, settings })
                 }
                 publicationId={name}
+                siteId={siteId}
                 settings={stored ?? NEW_PUBLICATION}
                 state={stored?.state}
                 vaults={loaded.vaults}

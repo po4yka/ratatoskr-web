@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { GatewayRequest } from "@/api/gateway/client"
 import type { ApiError } from "@/api/gateway/errors"
 import { gatewayOf, renderApp } from "@/test/app-harness"
-import { NOW } from "./provider-fixtures"
+import { NOW, session } from "./provider-fixtures"
 import { createSessionRecord } from "./session-record"
 
 const offline: ApiError = { kind: "offline" }
@@ -107,7 +107,11 @@ describe("a session that changes while the application is open", () => {
 
     signedIn = true
     anotherTab((record) =>
-      record.write({ sessionId: "another-session", refreshedAt: NOW })
+      record.write({
+        sessionId: "another-session",
+        userId: session.user_id,
+        refreshedAt: NOW,
+      })
     )
 
     expect(
@@ -127,7 +131,7 @@ describe("a session that changes while the application is open", () => {
       gateway: gatewayOf((request) => {
         calls.push(request)
         return request.path === "/v1/sessions/browser/refresh"
-          ? Promise.resolve({ session_id: "session-1" })
+          ? Promise.resolve(session)
           : accepting()
       }),
       now: () => now,
@@ -157,7 +161,7 @@ describe("a session that changes while the application is open", () => {
       gateway: gatewayOf((request) => {
         calls.push(request.path)
         return request.path === "/v1/sessions/browser/refresh"
-          ? Promise.resolve({ session_id: "session-1" })
+          ? Promise.resolve(session)
           : accepting()
       }),
       routeModules,
@@ -165,7 +169,8 @@ describe("a session that changes while the application is open", () => {
     await screen.findByRole("heading", { name: "Collections" })
 
     createSessionRecord().write({
-      sessionId: "session-1",
+      sessionId: session.session_id,
+      userId: session.user_id,
       refreshedAt: NOW - 30 * HOUR,
     })
     document.dispatchEvent(new Event("visibilitychange"))

@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useLayoutEffect } from "react"
 import { useLocation } from "react-router"
 
 function focusHeading(mainId: string): boolean {
@@ -13,7 +13,9 @@ function focusHeading(mainId: string): boolean {
 export function RouteFocusManager({ mainId = "main" }: { mainId?: string }) {
   const { pathname } = useLocation()
 
-  useEffect(() => {
+  // A layout effect, so that it listens before the user can see the page: with
+  // a passive one, an early key went unnoticed and the heading took the focus.
+  useLayoutEffect(() => {
     if (focusHeading(mainId)) return undefined
     function stopWaiting() {
       observer.disconnect()

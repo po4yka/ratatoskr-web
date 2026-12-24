@@ -125,7 +125,11 @@ export function createBrowserSession({
 
   function remember(session: BrowserSession | undefined) {
     if (session === undefined) throw new Error("The session has no body.")
-    record.write({ sessionId: session.session_id, refreshedAt: now() })
+    record.write({
+      sessionId: session.session_id,
+      userId: session.user_id,
+      refreshedAt: now(),
+    })
   }
 
   async function replaceCookie(): Promise<RefreshResult> {

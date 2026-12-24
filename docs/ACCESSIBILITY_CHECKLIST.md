@@ -4,11 +4,12 @@ Observed on 2026-08-27 with Playwright Chromium 151 and axe-core 4.13 through
 `npx playwright test e2e/accessibility.spec.ts e2e/keyboard-navigation.spec.ts`.
 This file records checks that were run. It does not stand in for assistive-technology testing.
 The `/sites/blog/sign-in` and `/sessions` rows were observed on 2026-10-15 with Chromium 151 and the same suite.
+The `/devices` row was observed on 2026-12-24 with the Playwright Chromium of that day and the same suite.
 
 ## Route matrix
 
 The automated matrix covers each route in light and dark themes at 320 by 720 and 1280 by 800 CSS
-pixels. All 40 combinations passed after the fixes below.
+pixels. All 44 combinations passed after the fixes below.
 
 | Surface                  | State exercised                         | Result     |
 | ------------------------ | --------------------------------------- | ---------- |
@@ -19,6 +20,7 @@ pixels. All 40 combinations passed after the fixes below.
 | `/ops/audit`             | owner audit trail                       | 4/4 passed |
 | `/sites/blog/sign-in`    | owner consent to a site sign-in         | 4/4 passed |
 | `/sessions`              | site sessions grouped by site           | 4/4 passed |
+| `/devices`               | two paired devices, no code shown       | 4/4 passed |
 | `/login`                 | unauthenticated form                    | 4/4 passed |
 | `/`                      | authenticated search fixture            | 4/4 passed |
 | `/documents/document-ir` | authenticated reader fixture            | 4/4 passed |

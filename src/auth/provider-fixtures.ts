@@ -1,7 +1,7 @@
 import type { Gateway, GatewayRequest } from "@/api/gateway/client"
 import type { ApiError } from "@/api/gateway/errors"
 import { createBrowserSession } from "./provider"
-import { createSessionRecord } from "./session-record"
+import { createSessionRecord, type SessionMark } from "./session-record"
 
 export const HOUR = 60 * 60 * 1000
 export const NOW = Date.UTC(2026, 11, 24)
@@ -11,6 +11,12 @@ export const session = {
   issued_at: "2026-12-24T00:00:00Z",
   expires_at: "2026-12-31T00:00:00Z",
 }
+/** The note about `session` after a refresh at this time. */
+export const markAt = (refreshedAt: number): SessionMark => ({
+  sessionId: session.session_id,
+  userId: session.user_id,
+  refreshedAt,
+})
 export const offline: ApiError = { kind: "offline" }
 export const unauthenticated: ApiError = {
   kind: "unauthenticated",

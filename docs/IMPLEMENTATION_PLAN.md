@@ -39,7 +39,8 @@
     than authorization. Integration remains pending on Edge projections,
     capability names, OAuth/disconnect semantics, and pagination.
 11. Add settings: sessions, devices, provider accounts, and revocation. Started: `/sessions` lists the
-    sessions and ends the `site_owner` ones. Ending other sessions and the device list are not built.
+    sessions and ends the `site_owner` ones, and `/devices` pairs, lists and revokes devices. Ending
+    other sessions is not built.
 12. ~~Add operational views, the public status page, accessibility hardening, and workspace
     integration.~~ The public `/status` route consumes the anonymous sanitized status endpoint.
     Owner-gated inspectors expose operations, schedules, and the audit trail with explicit loading,

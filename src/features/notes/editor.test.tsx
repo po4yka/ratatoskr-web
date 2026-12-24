@@ -123,8 +123,15 @@ describe("the note editor", () => {
       screen.getByRole("button", { name: /save the note/i })
     ).toBeDisabled()
 
+    const typedMeanwhile = `${EDITED} And more.`
+    fireEvent.change(screen.getByRole("textbox", { name: /note text/i }), {
+      target: { value: typedMeanwhile },
+    })
     status = "succeeded"
     await screen.findByText(/saved\. the vault has the change/i)
+    expect(screen.getByRole("textbox", { name: /note text/i })).toHaveValue(
+      typedMeanwhile
+    )
     // The operation ends in one render and enables Save in the next.
     await waitFor(() =>
       expect(

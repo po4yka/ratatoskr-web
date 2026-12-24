@@ -220,6 +220,7 @@ completes invalidates the searches and collections it touched.
 /connections              provider accounts
 /operations/:id           user operation monitoring
 /sessions                 the sessions of the user
+/devices                  pairing codes and the paired devices
 /ops                      owner deployment operation inspector
 /ops/operations/:id       owner operation detail
 /ops/schedules            owner schedule visibility
@@ -264,14 +265,16 @@ submit -> operation ID -> stream phases -> terminal state
   so no view flashes; the decision is one probe against an authenticated read;
 - the session is an `HttpOnly` cookie of the shared origin, opened with a one-time code
   ([ADR-0013](adr/0013-browser-session-cookie.md)). No module holds a credential;
-- `localStorage` holds a note that all tabs share: the session id and the time of the last refresh. It
-  tells a tab what another one did, and proves nothing;
+- `localStorage` holds a note that all tabs share: the session id, the user id and the time of the last
+  refresh. It tells a tab what another one did, and proves nothing;
 - sign-in, refresh and sign-out run under one Web Lock, because each of them sets the same cookie;
 - sign-out asks first and calls `DELETE /v1/sessions/browser`. The client counts as signed out only
   after the server confirmed it;
 - a session that ends outside this tab, at the server or in another tab, opens the sign-in page;
-- `/sessions` lists the sessions and ends the `site_owner` ones; ending any other session and a list
-  of paired devices are target architecture;
+- `/sessions` lists the sessions and ends the `site_owner` ones; ending any other session is target
+  architecture;
+- `/devices` creates a pairing code, lists the paired devices and revokes one, which ends its
+  sessions. The code is only in the state of the open page;
 - provider tokens never reach the browser at all.
 
 ## 12. Truthful rendering

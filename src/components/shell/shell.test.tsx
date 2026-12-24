@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import type { HttpApiError } from "@/api/gateway/errors"
+import { session } from "@/auth/provider-fixtures"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
 const refused: HttpApiError = { kind: "unauthenticated", status: 401 }
@@ -18,7 +19,7 @@ describe("the protected shell gate", () => {
       gateway: gatewayOf(({ path }) => {
         if (path === "/v1/sessions/browser") signedIn = true
         return signedIn
-          ? Promise.resolve({ session_id: "session-1", capabilities: [] })
+          ? Promise.resolve({ ...session, capabilities: [] })
           : Promise.reject(refused)
       }),
       // This test is about the shell returning the user to the URL they asked for, and the

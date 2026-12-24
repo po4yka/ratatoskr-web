@@ -43,18 +43,22 @@ describe("the wired session", () => {
   })
 
   it("ends the session once when the server refuses it for good, and tells the other tabs", async () => {
+    const other = createSessionRecord()
+    other.write({
+      sessionId: session.session_id,
+      userId: session.user_id,
+      refreshedAt: NOW,
+    })
     const { gateway, watch } = wireSessions(
       baseDeps(() => Promise.resolve(jsonResponse(401, envelope())))
     )
-    const other = createSessionRecord()
-    other.write({ sessionId: session.session_id, refreshedAt: NOW })
     const listener = vi.fn()
     const stop = watch(listener)
 
     await expect(gateway.request({ path: "/v1/sites" })).rejects.toEqual({
       kind: "revoked",
     })
-    expect(listener.mock.calls).toEqual([["ended"]])
+    expect(listener.mock.calls).toEqual([["ended", session.user_id]])
     expect(other.generation()).toBeNull()
 
     stop()
