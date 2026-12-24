@@ -14,8 +14,8 @@ export default function DevicesPage() {
   const list = useDevices(source)
   const [outcome, setOutcome] = useState<string | null>(null)
   const outcomeRef = useRef<HTMLParagraphElement>(null)
-  const revocation = useRevocation(source, (deviceId, text) => {
-    list.remove(deviceId)
+  const revocation = useRevocation(source, (device, text) => {
+    list.remove(device.device_id)
     setOutcome(text)
   })
 

@@ -1,10 +1,7 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import {
-  describeFailure,
-  type DevicesSource,
-  type PairingCodeIssued,
-} from "./devices-source"
+import { describeFailure } from "@/lib/request-failure"
+import type { DevicesSource, PairingCodeIssued } from "./devices-source"
 import { PairingCode } from "./pairing-code"
 
 /** The clients that this page pairs, by the device kind of the contract. */
