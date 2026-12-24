@@ -148,7 +148,8 @@ describe("a session that changes while the application is open", () => {
       .mockReturnValue("hidden")
     pass(25 * HOUR)
 
-    await waitFor(() => expect(refreshes()).toHaveLength(1))
+    // `waitFor` of Testing Library polls with the interval that is fake here.
+    await vi.waitFor(() => expect(refreshes()).toHaveLength(1))
     visibility.mockRestore()
     pass(2 * HOUR)
     await Promise.resolve()
