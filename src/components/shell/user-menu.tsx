@@ -1,5 +1,8 @@
 import { useState } from "react"
 import { useNavigate } from "react-router"
+import { PASSKEYS_ENTRY } from "@/app/navigation"
+import { useCapabilities } from "@/capabilities/capabilities-context"
+import { evaluateGate } from "@/capabilities/gating"
 import { SignOutDialog } from "@/components/shell/sign-out-dialog"
 import {
   DropdownMenu,
@@ -12,6 +15,7 @@ import {
 export function UserMenu() {
   const navigate = useNavigate()
   const [confirming, setConfirming] = useState(false)
+  const passkeys = evaluateGate(PASSKEYS_ENTRY, useCapabilities())
 
   return (
     <>
@@ -32,6 +36,13 @@ export function UserMenu() {
           <DropdownMenuItem onClick={() => void navigate("/devices")}>
             Devices
           </DropdownMenuItem>
+          {passkeys.state === "available" ? (
+            <DropdownMenuItem
+              onClick={() => void navigate(PASSKEYS_ENTRY.path)}
+            >
+              {PASSKEYS_ENTRY.label}
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
 

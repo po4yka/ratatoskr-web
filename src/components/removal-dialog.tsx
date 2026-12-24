@@ -62,6 +62,8 @@ export function RemovalDialog<Item>({
             {labels.keep}
           </AlertDialogCancel>
           <AlertDialogAction
+            // The tint of the variant leaves the text at 3.8:1.
+            className="border-destructive/30 bg-card hover:border-destructive hover:bg-card dark:bg-card dark:hover:bg-card"
             disabled={pending}
             onClick={() => void confirm()}
             variant="destructive"

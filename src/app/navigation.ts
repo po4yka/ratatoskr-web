@@ -18,6 +18,14 @@ export interface NavEntry {
   readonly requires?: CapabilityName
 }
 
+/** The page of the passkeys. The account menu links to it, not the navigation. */
+export const PASSKEYS_ENTRY: NavEntry = {
+  id: "passkeys",
+  label: "Passkeys",
+  path: "/passkeys",
+  requires: "sessions.passkeys",
+}
+
 /**
  * The primary navigation in display order. Every currently shipped surface
  * enters only with its route and the matching fixture or generated contract

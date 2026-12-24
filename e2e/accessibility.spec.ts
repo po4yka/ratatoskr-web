@@ -23,6 +23,7 @@ const routes = [
   },
   { name: "sessions", path: "/sessions", credential: "owner-credential" },
   { name: "devices", path: "/devices", credential: "owner-credential" },
+  { name: "passkeys", path: "/passkeys", credential: "owner-credential" },
   { name: "login", path: "/login", credential: null },
   { name: "search", path: "/", credential: "owner-credential" },
   {

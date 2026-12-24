@@ -1,8 +1,11 @@
+import { randomBytes, randomUUID } from "node:crypto"
 import { createServer } from "node:http"
 
 const host = "127.0.0.1"
 const port = Number.parseInt(process.env.MOCK_PLATFORM_PORT ?? "4310", 10)
 const webOrigin = process.env.MOCK_WEB_ORIGIN ?? "http://127.0.0.1:4173"
+// A passkey needs a host name, so its test opens the client at `localhost`.
+const webOrigins = [webOrigin, webOrigin.replace("127.0.0.1", "localhost")]
 const allowedScenarios = new Set(["owner", "member", "degraded", "unavailable"])
 const sessionCookie = "__Host-ratatoskr-session"
 const requests = []
@@ -209,6 +212,111 @@ function deviceRoutes(request, response, pathname) {
   return send(response, 204)
 }
 
+let passkeys = []
+let challenges = new Map()
+
+/** A challenge of 32 bytes, as WebAuthn carries it in JSON. */
+function newChallenge() {
+  const id = randomUUID()
+  const challenge = randomBytes(32).toString("base64url")
+  challenges.set(id, challenge)
+  return { id, challenge }
+}
+
+/** Takes the challenge that the authenticator signed. It works once. */
+function takeChallenge(id, credential) {
+  const challenge = challenges.get(id)
+  challenges.delete(id)
+  const data = Buffer.from(credential.response.clientDataJSON, "base64url")
+  return challenge !== undefined && JSON.parse(data).challenge === challenge
+}
+
+const missingRoute = (response) =>
+  error(
+    response,
+    404,
+    "platform.route.not_found",
+    "The requested route does not exist."
+  )
+
+/** The mock checks the challenge and the credential id, not the signature. */
+async function passkeySignIn(request, response, pathname) {
+  if (request.method !== "POST" || scenario !== "owner")
+    return missingRoute(response)
+  if (pathname === "/v1/sessions/passkey/challenges") {
+    const { id, challenge } = newChallenge()
+    return send(response, 201, {
+      challenge_id: id,
+      public_key: {
+        challenge,
+        rpId: "localhost",
+        allowCredentials: [],
+        userVerification: "required",
+      },
+      expires_at: now,
+    })
+  }
+  const { challenge_id, credential } = await readJson(request)
+  const known = passkeys.find((passkey) => passkey.credential === credential.id)
+  if (!takeChallenge(challenge_id, credential) || known === undefined)
+    return unauthenticated(response)
+  known.last_used_at = now
+  return grant(response, 201, { role: "owner", id: "session-passkey" })
+}
+
+const summaryOf = ({ passkey_id, name, created_at, last_used_at }) => ({
+  passkey_id,
+  name,
+  created_at,
+  last_used_at,
+})
+
+async function passkeyRoutes(request, response, pathname) {
+  if (pathname === "/v1/passkeys/registrations") {
+    const { challenge } = newChallenge()
+    challenges.set("registration", challenge)
+    return send(response, 201, {
+      public_key: {
+        rp: { id: "localhost", name: "Ratatoskr" },
+        user: { id: "b3duZXI", name: "owner", displayName: "owner" },
+        challenge,
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        excludeCredentials: passkeys.map(({ credential }) => ({
+          type: "public-key",
+          id: credential,
+        })),
+        authenticatorSelection: {
+          residentKey: "required",
+          requireResidentKey: true,
+          userVerification: "required",
+        },
+        attestation: "none",
+      },
+      expires_at: now,
+    })
+  }
+  if (pathname === "/v1/passkeys" && request.method === "GET")
+    return send(response, 200, { passkeys: passkeys.map(summaryOf) })
+  if (pathname === "/v1/passkeys" && request.method === "POST") {
+    const { name, credential } = await readJson(request)
+    if (!takeChallenge("registration", credential))
+      return error(response, 400, "platform.request.invalid", "Start again.")
+    const added = {
+      passkey_id: randomUUID(),
+      name,
+      created_at: now,
+      last_used_at: null,
+      credential: credential.id,
+    }
+    passkeys.push(added)
+    return send(response, 201, summaryOf(added))
+  }
+  passkeys = passkeys.filter(
+    ({ passkey_id }) => pathname !== `/v1/passkeys/${passkey_id}`
+  )
+  return send(response, 204)
+}
+
 function send(response, code, body, cookie) {
   response.writeHead(code, {
     "Cache-Control": "no-store",
@@ -305,7 +413,7 @@ async function browserSession(request, response, pathname) {
 const isForged = (request) =>
   !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
   (request.headers["x-ratatoskr-web-request"] !== "1" ||
-    request.headers.origin !== webOrigin)
+    !webOrigins.includes(request.headers.origin))
 
 async function control(request, response, pathname) {
   if (pathname === "/__mock/health") return send(response, 200, { ready: true })
@@ -317,6 +425,8 @@ async function control(request, response, pathname) {
     sessions = firstSessions()
     codes = firstCodes()
     devices = firstDevices()
+    passkeys = []
+    challenges = new Map()
     webSignIn = true
     return send(response, 200, { scenario })
   }
@@ -359,6 +469,8 @@ async function route(request, response) {
       "platform.auth.forbidden",
       "The request did not come from the web client."
     )
+  if (url.pathname.startsWith("/v1/sessions/passkey"))
+    return passkeySignIn(request, response, url.pathname)
   if (signInRoute) return browserSession(request, response, url.pathname)
   if (url.pathname === "/v1/status") return send(response, 200, status())
   if (sessionOf(request) === undefined) return unauthenticated(response)
@@ -372,6 +484,7 @@ async function route(request, response) {
             "platform.audit.inspect",
             "platform.operations.inspect",
             "platform.schedules.inspect",
+            "sessions.passkeys",
             "sites.manage",
           ]
         : [],
@@ -386,6 +499,8 @@ async function route(request, response) {
     )
   }
   if (url.pathname === "/v1/sessions") return send(response, 200, sessionList)
+  if (url.pathname.startsWith("/v1/passkeys") && isOwner(request))
+    return passkeyRoutes(request, response, url.pathname)
   if (url.pathname.startsWith("/v1/devices"))
     return deviceRoutes(request, response, url.pathname)
   if (url.pathname.startsWith("/v1/sites") && !isOwner(request)) {

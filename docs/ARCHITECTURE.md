@@ -221,6 +221,7 @@ completes invalidates the searches and collections it touched.
 /operations/:id           user operation monitoring
 /sessions                 the sessions of the user
 /devices                  pairing codes and the paired devices
+/passkeys                 the passkeys of the user
 /ops                      owner deployment operation inspector
 /ops/operations/:id       owner operation detail
 /ops/schedules            owner schedule visibility
@@ -263,7 +264,7 @@ submit -> operation ID -> stream phases -> terminal state
 
 - boot resolves to authenticated, unauthenticated, or backend-unreachable before the shell renders,
   so no view flashes; the decision is one probe against an authenticated read;
-- the session is an `HttpOnly` cookie of the shared origin, opened with a one-time code
+- the session is an `HttpOnly` cookie of the shared origin, opened with a one-time code or a passkey
   ([ADR-0013](adr/0013-browser-session-cookie.md)). No module holds a credential;
 - `localStorage` holds a note that all tabs share: the session id, the user id and the time of the last
   refresh. It tells a tab what another one did, and proves nothing;
@@ -275,6 +276,8 @@ submit -> operation ID -> stream phases -> terminal state
   architecture;
 - `/devices` creates a pairing code, lists the paired devices and revokes one, which ends its
   sessions. The code is only in the state of the open page;
+- `/passkeys` adds and removes passkeys, and the sign-in page takes one beside the code. The browser
+  runs the ceremony, Platform makes the options and checks the answer, and the client passes both on;
 - provider tokens never reach the browser at all.
 
 ## 12. Truthful rendering
