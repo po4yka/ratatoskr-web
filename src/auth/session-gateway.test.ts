@@ -4,6 +4,7 @@ import {
   envelope,
   jsonResponse,
 } from "@/api/gateway/gateway-fixtures"
+import { NOW } from "./provider-fixtures"
 import { createSessionRecord } from "./session-record"
 import { wireSessions } from "./session-gateway"
 
@@ -46,7 +47,7 @@ describe("the wired session", () => {
       baseDeps(() => Promise.resolve(jsonResponse(401, envelope())))
     )
     const other = createSessionRecord()
-    other.write({ sessionId: session.session_id, refreshedAt: Date.now() })
+    other.write({ sessionId: session.session_id, refreshedAt: NOW })
     const listener = vi.fn()
     const stop = watch(listener)
 

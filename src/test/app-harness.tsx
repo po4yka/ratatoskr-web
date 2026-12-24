@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/theme-provider"
 import type { RouteModules } from "@/app/router"
 import type { NavEntry } from "@/app/navigation"
 import { createBrowserSession, type AuthProvider } from "@/auth/provider"
+import { NOW } from "@/auth/provider-fixtures"
 import type { SessionWiring } from "@/auth/session-gateway"
 import { createSessionRecord } from "@/auth/session-record"
 import type { Gateway, GatewayRequest } from "@/api/gateway/client"
@@ -22,6 +23,8 @@ export interface HarnessOptions {
   gateway: Gateway
   /** The session operations that a test answers itself. */
   provider?: Partial<AuthProvider>
+  /** The clock of the session. It stands still at `NOW` by default. */
+  now?: () => number
   routeModules?: RouteModules
   /** Override the primary-navigation registry (gating fixtures ride in here). */
   navEntries?: readonly NavEntry[]
@@ -39,10 +42,11 @@ export interface HarnessOptions {
 export function renderApp(options: HarnessOptions): {
   wiring: SessionWiring
 } & ReturnType<typeof render> {
+  const now = options.now ?? (() => NOW)
   const record = createSessionRecord()
-  record.write({ sessionId: "session-1", refreshedAt: Date.now() })
+  record.write({ sessionId: "session-1", refreshedAt: now() })
   const provider = {
-    ...createBrowserSession({ gateway: options.gateway, record }),
+    ...createBrowserSession({ gateway: options.gateway, record, now }),
     ...options.provider,
   }
   const wiring: SessionWiring = {

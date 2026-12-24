@@ -7,7 +7,6 @@ import {
 } from "@playwright/test"
 import { holdSession, mockUrl } from "./session"
 
-const DAY = 24 * 60 * 60 * 1000
 const refreshPath = "/v1/sessions/browser/refresh"
 
 test.beforeEach(async ({ request }) => {
@@ -179,7 +178,7 @@ test("two open tabs replace a day-old cookie once and both stay signed in", asyn
           refreshedAt,
         })
       ),
-    Date.now() - 2 * DAY
+    Date.UTC(2026, 0, 1)
   )
   const other = await context.newPage()
 

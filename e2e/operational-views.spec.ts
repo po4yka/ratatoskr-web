@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { holdSession, mockUrl } from "./session"
 
-
 test.beforeEach(async ({ request }) => {
   await request.post(`${mockUrl}/__mock/reset`)
 })
@@ -28,7 +27,9 @@ test("owner reads bounded operational views without private diagnostics", async 
   await expect(page.getByText(/^failed$/i)).toBeVisible()
 
   await page.getByRole("link", { name: "Audit" }).click()
-  await expect(page.getByRole("heading", { name: /audit trail/i })).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: /audit trail/i })
+  ).toBeVisible()
   await expect(page.getByText("operation.read")).toBeVisible()
   await expect(page.getByText(/unknown actor/i)).toBeVisible()
 })

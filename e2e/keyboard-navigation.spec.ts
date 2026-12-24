@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { holdSession, mockUrl } from "./session"
 
-
 test.beforeEach(async ({ request }) => {
   await request.post(`${mockUrl}/__mock/reset`)
 })

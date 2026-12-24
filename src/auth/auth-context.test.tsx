@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { GatewayRequest } from "@/api/gateway/client"
 import type { ApiError } from "@/api/gateway/errors"
 import { gatewayOf, renderApp } from "@/test/app-harness"
+import { NOW } from "./provider-fixtures"
 import { createSessionRecord } from "./session-record"
 
 const offline: ApiError = { kind: "offline" }
@@ -106,7 +107,7 @@ describe("a session that changes while the application is open", () => {
 
     signedIn = true
     anotherTab((record) =>
-      record.write({ sessionId: "another-session", refreshedAt: Date.now() })
+      record.write({ sessionId: "another-session", refreshedAt: NOW })
     )
 
     expect(
@@ -115,7 +116,12 @@ describe("a session that changes while the application is open", () => {
   })
 
   it("refreshes a session that was last refreshed more than a day ago, also in a tab that stays open", async () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] })
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] })
+    let now = NOW
+    const pass = (duration: number) => {
+      now += duration
+      vi.advanceTimersByTime(duration)
+    }
     const calls: GatewayRequest[] = []
     renderApp({
       gateway: gatewayOf((request) => {
@@ -124,6 +130,7 @@ describe("a session that changes while the application is open", () => {
           ? Promise.resolve({ session_id: "session-1" })
           : accepting()
       }),
+      now: () => now,
       routeModules,
     })
     await screen.findByRole("heading", { name: "Collections" })
@@ -135,11 +142,11 @@ describe("a session that changes while the application is open", () => {
     const visibility = vi
       .spyOn(document, "visibilityState", "get")
       .mockReturnValue("hidden")
-    vi.advanceTimersByTime(25 * HOUR)
+    pass(25 * HOUR)
 
     await waitFor(() => expect(refreshes()).toHaveLength(1))
     visibility.mockRestore()
-    vi.advanceTimersByTime(2 * HOUR)
+    pass(2 * HOUR)
     await Promise.resolve()
     expect(refreshes()).toHaveLength(1)
   })
@@ -159,7 +166,7 @@ describe("a session that changes while the application is open", () => {
 
     createSessionRecord().write({
       sessionId: "session-1",
-      refreshedAt: Date.now() - 30 * HOUR,
+      refreshedAt: NOW - 30 * HOUR,
     })
     document.dispatchEvent(new Event("visibilitychange"))
 
