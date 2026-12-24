@@ -19,6 +19,19 @@ export function gatewayOf(
   }
 }
 
+/**
+ * The gateway of a visitor: the read at the start finds no session, and after a
+ * sign-in the capabilities answer.
+ */
+export function visitorGateway(): Gateway {
+  let hasStarted = false
+  return gatewayOf(async () => {
+    if (hasStarted) return { capabilities: ["library.search"] }
+    hasStarted = true
+    throw { kind: "unauthenticated", status: 401 }
+  })
+}
+
 export interface HarnessOptions {
   gateway: Gateway
   /** The session operations that a test answers itself. */

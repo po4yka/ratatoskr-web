@@ -1,108 +1,122 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useParams } from "react-router"
-import {
-  fixtureArchiveSource,
-  type ArchiveDocument,
-  type ArchiveSource,
-} from "@/features/search/archive-source"
-import { ReaderDocument } from "@/features/reader/reader-document"
+import { useGateway } from "@/api/gateway/context"
+import type { ApiError } from "@/api/gateway/errors"
 import { Button } from "@/components/ui/button"
+import { describeLibraryFailure } from "@/lib/library-failure"
+import {
+  readReaderPreferences,
+  writeReaderPreferences,
+} from "./reader-preferences"
+import {
+  readerSource,
+  type LibraryAnalysis,
+  type ReaderSource,
+} from "./reader-source"
+import { ReaderView } from "./reader-view"
 
-interface ReaderPageProps {
-  /** Local fixture seam until the generated Knowledge contract exists. */
-  source?: ArchiveSource
+type Load =
+  | { readonly kind: "ready"; readonly analysis: LibraryAnalysis }
+  | { readonly kind: "missing" }
+  | { readonly kind: "failed"; readonly text: string }
+
+const FAILED = "The document could not load."
+
+/** The server refuses an id that is not one with `400`, an unknown one with `404`. */
+function loadOf(failure: unknown): Load {
+  const { kind } = (failure ?? {}) as Partial<ApiError>
+  return kind === "not-found" || kind === "invalid"
+    ? { kind: "missing" }
+    : { kind: "failed", text: describeLibraryFailure(failure, FAILED) }
 }
 
-type ReaderLoad =
-  | { kind: "loading"; requestKey: string }
-  | { kind: "ready"; document: ArchiveDocument; requestKey: string }
-  | { kind: "missing"; requestKey: string }
-  | { kind: "error"; requestKey: string }
-
-export default function ReaderPage({
-  source = fixtureArchiveSource,
-}: ReaderPageProps) {
-  const { documentId } = useParams()
+function useAnalysis(source: ReaderSource) {
+  const [load, setLoad] = useState<Load | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const requestKey = `${documentId ?? "missing"}\u0000${attempt}`
-  const [load, setLoad] = useState<ReaderLoad>({ kind: "loading", requestKey })
-  const activeLoad: ReaderLoad =
-    load.requestKey === requestKey ? load : { kind: "loading", requestKey }
 
   useEffect(() => {
-    let current = true
-    if (!documentId) return undefined
-    source.read(documentId).then(
-      (document) => {
-        if (current)
-          setLoad(
-            document
-              ? { kind: "ready", document, requestKey }
-              : { kind: "missing", requestKey }
-          )
-      },
-      () => {
-        if (current) setLoad({ kind: "error", requestKey })
-      }
-    )
-    return () => {
-      current = false
+    const request = new AbortController()
+    const settle = (next: Load) => {
+      if (!request.signal.aborted) setLoad(next)
     }
-  }, [documentId, requestKey, source])
+    source.analysis(request.signal).then(
+      (analysis) =>
+        settle(
+          analysis === undefined
+            ? { kind: "failed", text: FAILED }
+            : { kind: "ready", analysis }
+        ),
+      (failure: unknown) => settle(loadOf(failure))
+    )
+    return () => request.abort()
+  }, [source, attempt])
 
-  if (!documentId || activeLoad.kind === "missing") return <ReaderMissing />
-  if (activeLoad.kind === "loading") return <ReaderLoading />
-  if (activeLoad.kind === "error") {
-    return <ReaderError onRetry={() => setAttempt((value) => value + 1)} />
+  return {
+    load,
+    retry() {
+      setLoad(null)
+      setAttempt((current) => current + 1)
+    },
   }
-
-  return <ReaderDocument document={activeLoad.document} />
 }
 
-function ReaderLoading() {
-  return (
-    <section
-      aria-busy="true"
-      className="rounded-xl border border-border bg-card p-5 shadow-subtle"
-      role="status"
-    >
-      <h1 className="text-heading-sm font-semibold">Loading document</h1>
-      <p className="mt-2 text-body text-muted-foreground">
-        Reading the archived content and its evidence.
-      </p>
-    </section>
+function headingOf(load: Load | null): string {
+  if (load?.kind === "missing") return "No such document"
+  if (load?.kind !== "ready") return "Document"
+  return load.analysis.title?.trim() || "Document without a title"
+}
+
+function Reader({ analysisId }: { readonly analysisId: string }) {
+  const gateway = useGateway()
+  const source = useMemo(
+    () => readerSource(gateway, analysisId),
+    [gateway, analysisId]
   )
-}
+  const { load, retry } = useAnalysis(source)
+  const [preferences, setPreferences] = useState(readReaderPreferences)
+  useEffect(() => writeReaderPreferences(preferences), [preferences])
 
-function ReaderMissing() {
   return (
     <section
-      className="rounded-xl border border-border bg-card p-5 shadow-subtle"
-      role="status"
+      className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6"
+      data-reader-theme={preferences.theme}
     >
-      <h1 className="text-heading-sm font-semibold">
-        Document is not available
+      {/* One heading for all states: it has the focus since the navigation. */}
+      <h1 className="text-heading font-semibold break-words">
+        {headingOf(load)}
       </h1>
-      <p className="mt-2 text-body text-muted-foreground">
-        This archive record is not in the current fixture source.
-      </p>
+      {load === null ? <p role="status">Loading the document</p> : null}
+      {load?.kind === "missing" ? (
+        <p className="text-body">
+          Your archive has no document at this address. It can be deleted, or it
+          belongs to another user.
+        </p>
+      ) : null}
+      {load?.kind === "failed" ? (
+        <div className="flex flex-col items-start gap-4">
+          <p className="text-body text-destructive" role="alert">
+            {load.text}
+          </p>
+          <Button onClick={retry} variant="outline">
+            Try again
+          </Button>
+        </div>
+      ) : null}
+      {load?.kind === "ready" ? (
+        <ReaderView
+          analysis={load.analysis}
+          onPreferences={setPreferences}
+          preferences={preferences}
+          source={source}
+        />
+      ) : null}
     </section>
   )
 }
 
-function ReaderError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <section
-      className="rounded-xl border border-border bg-card p-5 shadow-subtle"
-      role="alert"
-    >
-      <h1 className="text-heading-sm font-semibold">Document could not load</h1>
-      <p className="mt-2 text-body text-muted-foreground">
-        The archive fixture did not answer. Try the request again.
-      </p>
-      <Button className="mt-4" onClick={onRetry} variant="outline">
-        Try again
-      </Button>
-    </section>
-  )
+/** `/documents/<analysis id>`: one analysis and the text that it was made from. */
+export default function ReaderPage() {
+  const { documentId = "" } = useParams()
+  // Nothing of one document may stay for the next one.
+  return <Reader analysisId={documentId} key={documentId} />
 }

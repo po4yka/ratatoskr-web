@@ -6,7 +6,9 @@ import { gatewayOf, renderApp } from "@/test/app-harness"
 async function openSignOut(signOut: () => Promise<SignOutOutcome>) {
   const spy = vi.fn(signOut)
   renderApp({
-    gateway: gatewayOf(() => Promise.resolve({ capabilities: [] })),
+    gateway: gatewayOf(() =>
+      Promise.resolve({ capabilities: ["library.search"] })
+    ),
     provider: { signOut: spy },
     routeModules: {
       search: () => Promise.resolve({ default: () => <h1>Search</h1> }),

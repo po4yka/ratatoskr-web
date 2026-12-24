@@ -339,7 +339,12 @@ export function createAppRouter(
         },
         {
           path: "documents/:documentId",
-          element: <FeatureRoute view={ReaderRoute} />,
+          element: (
+            <FeatureRoute
+              entry={navEntries.find((entry) => entry.id === "search")}
+              view={ReaderRoute}
+            />
+          ),
         },
         { path: "*", element: <RouteNotFound /> },
       ],

@@ -1,16 +1,13 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { SignInOutcome } from "@/auth/provider"
-import type { ApiError } from "@/api/gateway/errors"
-import { gatewayOf, renderApp } from "@/test/app-harness"
-
-const refused: ApiError = { kind: "unauthenticated", status: 401 }
+import { renderApp, visitorGateway } from "@/test/app-harness"
 
 /** The sign-in page of a client whose provider answers as the test says. */
 async function renderSignIn(signIn: (code: string) => Promise<SignInOutcome>) {
   const spy = vi.fn(signIn)
   renderApp({
-    gateway: gatewayOf(() => Promise.reject(refused)),
+    gateway: visitorGateway(),
     provider: { signIn: spy },
     routeModules: {
       search: () => Promise.resolve({ default: () => <h1>Search</h1> }),

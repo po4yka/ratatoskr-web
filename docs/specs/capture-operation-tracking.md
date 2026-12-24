@@ -16,8 +16,9 @@ How a user submits a URL on `/capture` and follows the result on `/operations/{i
 
 ## Results
 
-- An operation that succeeded and names a document opens the reader automatically.
-- An operation that partly succeeded shows its warnings and offers its document as a button.
+- An operation that succeeded and names a `knowledge.analysis` opens it in the reader automatically.
+- An operation that partly succeeded shows its warnings and offers its analysis as a button.
+- An operation that ended with a document and no analysis says that the archive does not show it.
 - A failed or cancelled operation shows its errors.
 - Retry appears on an ended operation only when the snapshot says `retryable` and this browser tab knows the submitted URL. Each click submits a new operation with a new key.
 

@@ -81,13 +81,19 @@ export default function OperationPage() {
   }, [gateway, operationId])
 
   const snapshot = tracked?.snapshot ?? null
-  const document = snapshot?.results?.find(
-    (result) => result.result_kind === "content.document"
-  )
+  const ended = snapshot !== null && isTerminal(snapshot.status)
+  const resultOf = (kind: string) =>
+    snapshot?.results?.find((result) => result.result_kind === kind)
+  // The reader shows an analysis. The id of the document opens nothing.
+  const analysis = resultOf("knowledge.analysis")
   const readerPath =
-    snapshot !== null && isTerminal(snapshot.status) && document !== undefined
-      ? `/documents/${document.target.replace(/^document:/, "")}`
+    ended && analysis !== undefined
+      ? `/documents/${analysis.target.replace(/^analysis:/, "")}`
       : null
+  const hasOnlyDocument =
+    ended &&
+    analysis === undefined &&
+    resultOf("content.document") !== undefined
   const autoReaderPath = snapshot?.status === "succeeded" ? readerPath : null
   const retryUrl = operationId ? captureUrlFor(operationId) : null
 
@@ -145,6 +151,12 @@ export default function OperationPage() {
           {failure.message}
         </p>
       ))}
+      {hasOnlyDocument ? (
+        <p className="text-body">
+          The document is saved, but it has no analysis, so your archive does
+          not show it.
+        </p>
+      ) : null}
       {snapshot.retryable &&
       isTerminal(snapshot.status) &&
       retryUrl !== null ? (

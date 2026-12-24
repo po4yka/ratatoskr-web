@@ -5,16 +5,14 @@ import {
   stubAuthenticator,
 } from "@/auth/authenticator-fixtures"
 import type { PasskeySignInOutcome } from "@/auth/provider"
-import { gatewayOf, renderApp } from "@/test/app-harness"
+import { renderApp, visitorGateway } from "@/test/app-harness"
 
 type SignIn = (signal: AbortSignal) => Promise<PasskeySignInOutcome>
 
 async function renderSignIn(signInWithPasskey: SignIn) {
   const spy = vi.fn(signInWithPasskey)
   renderApp({
-    gateway: gatewayOf(() =>
-      Promise.reject({ kind: "unauthenticated", status: 401 })
-    ),
+    gateway: visitorGateway(),
     provider: {
       signInWithPasskey: spy,
       signIn: async () => ({ status: "signed-in" }),

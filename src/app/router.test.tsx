@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import type { RouteModules } from "@/app/router"
 import { gatewayOf, renderApp } from "@/test/app-harness"
+import { ANALYSIS, item, pageOf } from "@/test/library-fixtures"
 
 describe("document reader route", () => {
   beforeEach(() => {
@@ -16,16 +17,22 @@ describe("document reader route", () => {
         Promise.resolve({ default: () => <h1>Reader fixture arrived</h1> }),
     } as RouteModules
     renderApp({
-      gateway: gatewayOf(() => Promise.resolve({ capabilities: [] })),
+      gateway: gatewayOf(({ path }) =>
+        Promise.resolve(
+          path === "/v1/library/search"
+            ? pageOf([item])
+            : { capabilities: ["library.search"] }
+        )
+      ),
       routeModules,
     })
 
-    fireEvent.click(await screen.findByRole("link", { name: /document ir/i }))
+    fireEvent.click(await screen.findByRole("link", { name: item.title }))
 
     expect(
       await screen.findByRole("heading", { name: /reader fixture arrived/i })
     ).toBeInTheDocument()
-    expect(window.location.pathname).toBe("/documents/document-ir")
+    expect(window.location.pathname).toBe(`/documents/${ANALYSIS}`)
   })
 
   it("opens the protected tags fixture route", async () => {
