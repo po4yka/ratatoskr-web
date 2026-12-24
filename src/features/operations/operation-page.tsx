@@ -7,6 +7,7 @@ import {
   captureUrlFor,
   rememberCapture,
 } from "@/features/capture/capture-intent"
+import { AnalysisNote } from "./analysis-note"
 import {
   applyProgress,
   applySnapshot,
@@ -15,6 +16,7 @@ import {
   type TrackedOperation,
 } from "./operation-state"
 import { consumeProgress } from "./operation-stream"
+import { StopOperation } from "./stop-operation"
 
 const pollIntervalMs = 3000
 
@@ -81,19 +83,14 @@ export default function OperationPage() {
   }, [gateway, operationId])
 
   const snapshot = tracked?.snapshot ?? null
-  const ended = snapshot !== null && isTerminal(snapshot.status)
-  const resultOf = (kind: string) =>
-    snapshot?.results?.find((result) => result.result_kind === kind)
   // The reader shows an analysis. The id of the document opens nothing.
-  const analysis = resultOf("knowledge.analysis")
+  const analysis = snapshot?.results?.find(
+    (result) => result.result_kind === "knowledge.analysis"
+  )
   const readerPath =
-    ended && analysis !== undefined
+    snapshot !== null && isTerminal(snapshot.status) && analysis !== undefined
       ? `/documents/${analysis.target.replace(/^analysis:/, "")}`
       : null
-  const hasOnlyDocument =
-    ended &&
-    analysis === undefined &&
-    resultOf("content.document") !== undefined
   const autoReaderPath = snapshot?.status === "succeeded" ? readerPath : null
   const retryUrl = operationId ? captureUrlFor(operationId) : null
 
@@ -151,12 +148,14 @@ export default function OperationPage() {
           {failure.message}
         </p>
       ))}
-      {hasOnlyDocument ? (
-        <p className="text-body">
-          The document is saved, but it has no analysis, so your archive does
-          not show it.
-        </p>
-      ) : null}
+      <AnalysisNote operation={snapshot} />
+      <StopOperation
+        gateway={gateway}
+        onAnswer={(answer) =>
+          setTracked((current) => applySnapshot(current, answer))
+        }
+        operation={snapshot}
+      />
       {snapshot.retryable &&
       isTerminal(snapshot.status) &&
       retryUrl !== null ? (

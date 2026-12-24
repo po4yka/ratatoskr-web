@@ -1,6 +1,6 @@
 /* eslint-disable complexity, max-lines, max-lines-per-function -- one route owns coupled form and list states. */
 import { useEffect, useMemo, useState } from "react"
-import { useNavigate } from "react-router"
+import { Link, useNavigate } from "react-router"
 import type { components } from "@/api/generated/schema"
 import { useGateway } from "@/api/gateway/context"
 import { useCapabilities } from "@/capabilities/capabilities-context"
@@ -163,9 +163,12 @@ export default function CapturePage() {
                 key={operation.operation_id}
               >
                 <div>
-                  <p className="text-body font-medium">
+                  <Link
+                    className="inline-flex min-h-7 items-center text-body font-medium underline-offset-4 hover:underline"
+                    to={`/operations/${encodeURIComponent(operation.operation_id)}`}
+                  >
                     {operation.stage ?? operation.kind}
-                  </p>
+                  </Link>
                   <p className="text-caption text-muted-foreground">
                     {operation.status}
                   </p>

@@ -25,6 +25,7 @@ pixels. All 48 combinations passed after the fixes below.
 | `/login`                 | unauthenticated form                    | 4/4 passed |
 | `/`                      | one result of the mock library          | 4/4 passed |
 | `/documents/<id>`        | article with code, table, list, quote   | 4/4 passed |
+| `/operations/<id>`       | capture whose analysis runs             | 4/4 passed |
 
 Each combination asserts:
 

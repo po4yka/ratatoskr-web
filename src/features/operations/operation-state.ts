@@ -1,6 +1,6 @@
 import type { components } from "@/api/generated/schema"
 
-export type OperationSnapshot = components["schemas"]["OperationSnapshot"]
+export type OperationSnapshot = components["schemas"]["OperationView"]
 export type DeliveryMode = "stream" | "polling"
 
 export interface TrackedOperation {

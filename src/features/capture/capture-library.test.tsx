@@ -29,6 +29,7 @@ function captureList(request: GatewayRequest) {
     operations: [
       {
         accepted_at: "2026-08-27T00:00:00Z",
+        cancellable: true,
         correlation_id: "operation:recent",
         kind: "content.capture.submit",
         operation_id: "operation-recent",
@@ -49,7 +50,9 @@ describe("capture library", () => {
         : captureList(request)
     )
 
-    expect(await screen.findByText("extracting")).toBeInTheDocument()
+    expect(
+      await screen.findByRole("link", { name: "extracting" })
+    ).toHaveAttribute("href", "/operations/operation-recent")
   })
 
   it("marks read and favorite as local presentation state", async () => {
