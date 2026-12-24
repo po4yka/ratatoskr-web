@@ -63,7 +63,7 @@ export default function SearchPage() {
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6">
       <h1 className="text-heading-sm font-semibold">Search your archive</h1>
-      <SearchControls onChange={show} state={state} />
+      <SearchControls onChange={show} pending={load === null} state={state} />
       {load === null ? <p role="status">Loading the results</p> : null}
       {load?.kind === "failed" ? (
         <section

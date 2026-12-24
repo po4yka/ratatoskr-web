@@ -11,7 +11,7 @@ interface PassageProps {
   readonly blocks: readonly DocumentBlock[]
 }
 
-/** The ways to the cited blocks. One that is not loaded yet has none. */
+/** The ways to the cited blocks, also when one is not loaded. */
 function Passages({ passages, of, blocks }: PassageProps) {
   const loaded = new Set(blocks.map(({ id }) => id))
   return passages.map((id, index) =>
@@ -25,7 +25,11 @@ function Passages({ passages, of, blocks }: PassageProps) {
       >
         {`Passage ${index + 1}`}
       </Button>
-    ) : null
+    ) : (
+      <p className="text-caption text-muted-foreground" key={id}>
+        A passage is in the part that is not loaded.
+      </p>
+    )
   )
 }
 

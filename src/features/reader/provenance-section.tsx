@@ -56,7 +56,7 @@ export function ProvenanceSection({
             "The source has no web address."
           ) : (
             <a
-              className="inline-block min-h-7 underline-offset-4 hover:underline"
+              className="inline-block min-h-7 underline underline-offset-4"
               href={address}
               rel="noopener noreferrer"
             >

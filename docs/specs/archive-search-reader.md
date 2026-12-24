@@ -8,7 +8,7 @@ Both need the capability `library.search`, because the routes of one analysis ha
 
 - The page reads `GET /v1/library/search`, 25 results at a time. Without a text it shows the archive, the most recently updated first.
 - The text, the read state and the page are in the address as `q`, `read` and `page`, so a reload, a shared link and "Back" give the same view. A value that is not valid is left out. A new text or filter starts at page 1.
-- The text goes out when the user submits it, not for each letter. The client refuses more than 512 characters before it sends anything.
+- The text goes out when the user submits it, not for each letter. The client refuses more than 512 characters before it sends anything, and it sends one search at a time.
 - Each result has its title, its read state and, for a text, an excerpt. The server marks each matched word in the excerpt with `<b>`. The client shows these marks as highlights and everything else as text, also other markup.
 - The server gives no total. "Next" works as long as `has_more` says that there is more.
 - An empty archive, a search without a result and a page after the last one each have their own text. None of them stands for a failure.
@@ -20,7 +20,7 @@ Both need the capability `library.search`, because the routes of one analysis ha
 - `GET /v1/library/items/{analysis_id}` gives the analysis. An unknown id, the id of another user and an address that is no id show "No such document".
 - **Provenance:** the source address, the kind, when it was analyzed, and by which provider and model. Only an `http` or `https` address becomes a link, and it opens without a referrer.
 - **Analysis:** the summary, and by `contract_version` the key points, the decisions, the topics and the evidence. The page also says when the analysis itself reports a limit: a post with little text, or a repository without a README. It names a form that it does not know and shows the text all the same.
-- **Citations:** a control for each cited block moves the focus to it. It appears when the block is loaded.
+- **Citations:** a control for each cited block moves the focus to it. While the block is not loaded, a text says so.
 - The API gives no extraction warnings and no extraction path, so the page shows none.
 
 ## The text

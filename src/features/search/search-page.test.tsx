@@ -137,19 +137,41 @@ describe("the search page", () => {
       await screen.findByRole("link", { name: item.title })
     ).toBeInTheDocument()
   })
+})
 
+describe("the search form", () => {
   it("refuses a text that is too long before the server does", async () => {
     const calls = renderLibrary("/")
     const input = await field()
 
-    fireEvent.change(input, { target: { value: "ж".repeat(513) } })
-    fireEvent.submit(input.closest("form")!)
+    fireEvent.change(input, { target: { value: "😀".repeat(513) } })
+    fireEvent.click(await screen.findByRole("button", { name: "Search" }))
 
     expect(
       await screen.findByText(/at most 512 characters/i)
     ).toBeInTheDocument()
     expect(input).toHaveAttribute("aria-invalid", "true")
     expect(searches(calls)).toHaveLength(1)
+
+    fireEvent.change(input, { target: { value: "😀".repeat(512) } })
+    fireEvent.click(screen.getByRole("button", { name: "Search" }))
+    await waitFor(() => expect(searches(calls)).toHaveLength(2))
+    expect(screen.queryByText(/at most 512/i)).not.toBeInTheDocument()
+  })
+
+  it("sends one search at a time and keeps the focus on its button", async () => {
+    let answer!: (page: unknown) => void
+    const calls = renderLibrary("/", {
+      [routes.search]: () => new Promise((resolve) => (answer = resolve)),
+    })
+
+    const button = await screen.findByRole("button", { name: "Searching…" })
+    button.focus()
+    fireEvent.click(button)
+    expect(searches(calls)).toHaveLength(1)
+
+    answer(pageOf([item]))
+    expect(await screen.findByRole("button", { name: "Search" })).toHaveFocus()
   })
 
   it("is not there when the deployment has no library", async () => {

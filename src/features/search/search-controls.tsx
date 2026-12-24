@@ -1,22 +1,30 @@
 import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { isTooLong, type ReadState, type SearchState } from "./search-state"
+import type { ReadState, SearchState } from "./search-state"
+
+/** The limit of the server. A pattern counts characters, `maxLength` does not. */
+const QUERY_PATTERN = ".{0,512}"
 
 interface SearchControlsProps {
   readonly state: SearchState
+  readonly pending: boolean
   readonly onChange: (change: Partial<SearchState>) => void
 }
 
 /** The search text, which goes out when it is submitted, and the filter. */
-export function SearchControls({ state, onChange }: SearchControlsProps) {
+export function SearchControls({
+  state,
+  pending,
+  onChange,
+}: SearchControlsProps) {
   const [tooLong, setTooLong] = useState(false)
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const query = String(new FormData(event.currentTarget).get("q")).trim()
-    setTooLong(isTooLong(query))
-    if (!isTooLong(query)) onChange({ query })
+    setTooLong(false)
+    onChange({ query })
   }
 
   return (
@@ -38,6 +46,12 @@ export function SearchControls({ state, onChange }: SearchControlsProps) {
           // The text of the address wins when it changes, for example by "Back".
           key={state.query}
           name="q"
+          onInvalid={(event) => {
+            // The page says it instead of the browser, where it can stay.
+            event.preventDefault()
+            setTooLong(true)
+          }}
+          pattern={QUERY_PATTERN}
           type="search"
         />
         {tooLong ? (
@@ -67,8 +81,13 @@ export function SearchControls({ state, onChange }: SearchControlsProps) {
           <option value="read">Read</option>
         </select>
       </div>
-      <Button className="sm:mt-6" type="submit">
-        Search
+      <Button
+        className="sm:mt-6"
+        disabled={pending}
+        focusableWhenDisabled
+        type="submit"
+      >
+        {pending ? "Searching…" : "Search"}
       </Button>
     </form>
   )

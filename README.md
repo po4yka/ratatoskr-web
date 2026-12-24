@@ -6,8 +6,8 @@ Threads sources, ChatGPT and Claude exports, Git Vault snapshots, and the operat
 them.
 
 > **Status:** active development. The typed Edge gateway, authenticated shell, capability gating,
-> fixture-backed archive views, capture with operation tracking, notes and site administration
-> views, owner-only operational inspectors, public status page, and Playwright accessibility suite
+> search and the reader, fixture-backed views of the other archive data, capture with operation
+> tracking, notes and site administration views, owner-only operational inspectors, public status page, and Playwright accessibility suite
 > are in the tree. `docs/IMPLEMENTATION_PLAN.md` distinguishes live
 > API integrations from fixture-backed slices and unbuilt work.
 

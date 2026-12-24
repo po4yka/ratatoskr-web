@@ -38,6 +38,7 @@ function Items({
 }
 
 function Table({ table: { header, rows } }: { readonly table: Of<"table"> }) {
+  if (rows.length === 0) return <p>The table has no rows.</p>
   return (
     <div
       aria-label="Table"
@@ -87,7 +88,7 @@ function Code({ code: { language, text } }: { readonly code: Of<"code"> }) {
       )}
       <pre
         aria-label="Code"
-        className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-body outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="overflow-x-auto rounded-lg border border-border bg-card p-3 font-mono text-body outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         role="region"
         tabIndex={0}
       >
@@ -170,7 +171,7 @@ export function Blocks({
         <p className="border-t border-border pt-3 text-caption text-muted-foreground">
           {inContext
             ? "The analysis saw the text again from here."
-            : "The text did not fit: the analysis did not see the text from here."}
+            : "The analysis did not see the text from here."}
         </p>
       )}
       <div

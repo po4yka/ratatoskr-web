@@ -64,6 +64,20 @@ describe("the parts of a document", () => {
     expect(screen.getAllByText("The source is named.")).toHaveLength(1)
   })
 
+  it("says that a cited passage is not loaded", async () => {
+    open({
+      [routes.document]: ({ query }) =>
+        query?.offset === 0 ? partOf(text.slice(0, 2), 1) : partOf([], 1),
+    })
+
+    // The part does not move on, so the second key point has no way to go.
+    const point = await screen.findByText("Show the gaps.")
+    await screen.findByRole("button", { name: "Load the rest" })
+    expect(point.closest("li")).toHaveTextContent(
+      /a passage is in the part that is not loaded/i
+    )
+  })
+
   it("asks before it loads more than four parts", async () => {
     const calls = open({
       [routes.document]: ({ query }) => {
@@ -79,6 +93,8 @@ describe("the parts of a document", () => {
 
     const more = await screen.findByRole("button", { name: "Load the rest" })
     expect(parts()).toHaveLength(4)
+    const absent = /a passage is in the part that is not loaded/i
+    expect(screen.queryByText(absent)).not.toBeInTheDocument()
     fireEvent.click(more)
 
     expect(await screen.findByText("Part 5")).toBeInTheDocument()

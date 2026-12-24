@@ -85,6 +85,14 @@ describe("the blocks of a document", () => {
     expect(article.getAllByRole("row")).toHaveLength(3)
   })
 
+  it("says that a table has no rows", async () => {
+    const article = await show(
+      block("t", { kind: "table", header: ["Name"], rows: [] })
+    )
+
+    expect(article.getByText("The table has no rows.")).toBeInTheDocument()
+  })
+
   it("shows Markdown, a message and an unknown kind as text", async () => {
     const article = await show(
       block("m", { kind: "markdown", text: "# Hi <b>there</b>" }),

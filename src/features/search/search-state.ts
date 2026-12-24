@@ -10,11 +10,6 @@ export interface SearchState {
   readonly page: number
 }
 
-/** The limit of the server, in characters. */
-const QUERY_LIMIT = 512
-
-export const isTooLong = (query: string) => [...query].length > QUERY_LIMIT
-
 export function parseSearchState(search: string): SearchState {
   const parameters = new URLSearchParams(search)
   const read = parameters.get("read")
