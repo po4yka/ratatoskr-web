@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { useLayoutEffect } from "react"
 import { MemoryRouter } from "react-router"
 import { describe, expect, it } from "vitest"
 import { RouteFocusManager } from "@/app/route-focus"
@@ -66,5 +67,34 @@ describe("route focus", () => {
       expect(screen.getByText("Lazy route")).toBeInTheDocument()
     )
     expect(account).toHaveFocus()
+  })
+
+  it("notices a key that comes as soon as the page is there", async () => {
+    // The browser can deliver the key before React runs the passive effects.
+    function QuickUser() {
+      useLayoutEffect(() => {
+        const account = screen.getByRole("button", { name: "Account" })
+        account.focus()
+        account.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true })
+        )
+      }, [])
+      return null
+    }
+    const view = (heading: boolean) => (
+      <MemoryRouter>
+        <RouteFocusManager />
+        <main id="main">{heading ? <h1>Lazy route</h1> : null}</main>
+        <button type="button">Account</button>
+        <QuickUser />
+      </MemoryRouter>
+    )
+    const rendered = render(view(false))
+    rendered.rerender(view(true))
+
+    // The observer answers in a microtask after the heading is there.
+    await Promise.resolve()
+    expect(screen.getByText("Lazy route")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Account" })).toHaveFocus()
   })
 })
