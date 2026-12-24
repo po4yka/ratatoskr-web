@@ -45,9 +45,11 @@ export function ReaderView({
           ) : null}
         </div>
       ) : null}
-      <TagsSection analysis={analysis} />
-      <CollectSection analysisId={analysis.analysis_id} />
       <ProvenanceSection analysis={analysis} />
+      <div className="grid gap-6 md:grid-cols-2">
+        <TagsSection analysis={analysis} />
+        <CollectSection analysisId={analysis.analysis_id} />
+      </div>
       <AnalysisSection analysis={analysis} blocks={document.blocks} />
       <DocumentSection document={document} preferences={preferences} />
     </>

@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from "react"
+import { useCallback, useState } from "react"
 import { Link } from "react-router"
 import { SelectField } from "@/components/select-field"
 import { Button } from "@/components/ui/button"
@@ -27,8 +27,7 @@ function CollectForm({
   const change = useChange()
   const [chosen, setChosen] = useState(collections[0]?.collection_id ?? "")
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  function put() {
     const name = collections.find(
       ({ collection_id }) => collection_id === chosen
     )?.name
@@ -48,7 +47,7 @@ function CollectForm({
 
   return (
     <>
-      <form className="flex flex-wrap items-end gap-3" onSubmit={submit}>
+      <div className="flex flex-wrap items-end gap-3">
         <SelectField label="Collection" onChange={setChosen} value={chosen}>
           {collections.map(({ collection_id, name }) => (
             <option key={collection_id} value={collection_id}>
@@ -56,10 +55,10 @@ function CollectForm({
             </option>
           ))}
         </SelectField>
-        <Button disabled={change.pending} focusableWhenDisabled type="submit">
+        <Button disabled={change.pending} focusableWhenDisabled onClick={put}>
           {change.pending ? "Saving…" : "Put into the collection"}
         </Button>
-      </form>
+      </div>
       <ChangeOutcome change={change} />
     </>
   )
@@ -108,7 +107,7 @@ export function CollectSection({
   return (
     <section
       aria-labelledby="document-collections"
-      className="flex flex-col gap-3"
+      className="flex min-w-0 flex-col gap-3"
     >
       <h2 className="text-heading-sm font-semibold" id="document-collections">
         Collections

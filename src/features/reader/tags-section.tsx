@@ -67,7 +67,10 @@ export function TagsSection({
   }
 
   return (
-    <section aria-labelledby="document-tags" className="flex flex-col gap-3">
+    <section
+      aria-labelledby="document-tags"
+      className="flex min-w-0 flex-col gap-3"
+    >
       <h2 className="text-heading-sm font-semibold" id="document-tags">
         Tags
       </h2>

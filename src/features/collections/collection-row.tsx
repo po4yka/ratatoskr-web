@@ -55,6 +55,7 @@ export function CollectionRow({
         <Button
           aria-label={`Move ${title} up`}
           disabled={pending || position === 0}
+          className="aria-disabled:opacity-50"
           focusableWhenDisabled
           onClick={() => onMove(placed, position - 1)}
           variant="outline"
@@ -64,6 +65,7 @@ export function CollectionRow({
         <Button
           aria-label={`Move ${title} down`}
           disabled={pending || isLast}
+          className="aria-disabled:opacity-50"
           focusableWhenDisabled
           onClick={() => onMove(placed, position + 1)}
           variant="outline"
@@ -73,6 +75,7 @@ export function CollectionRow({
         <Button
           aria-label={`Take out ${title}`}
           disabled={pending}
+          className="aria-disabled:opacity-50"
           focusableWhenDisabled
           onClick={() => onTakeOut(placed)}
           variant="outline"
