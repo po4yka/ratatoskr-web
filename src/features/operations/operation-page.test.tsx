@@ -23,6 +23,12 @@ function snapshot(over: Partial<Snapshot>): Snapshot {
   }
 }
 
+/** A capture ends with both, in any order. The reader opens the analysis. */
+const results: Snapshot["results"] = [
+  { result_kind: "content.document", target: "document:article-1" },
+  { result_kind: "knowledge.analysis", target: "analysis:analysis-1" },
+]
+
 function streamOf(...chunks: string[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder()
   return new ReadableStream({
@@ -63,7 +69,7 @@ describe("operation recovery", () => {
     renderOperation(
       gateway,
       <Route
-        path="/documents/:documentId"
+        path="/documents/analysis-1"
         element={<h1>Recovered analysis</h1>}
       />
     )
@@ -74,9 +80,7 @@ describe("operation recovery", () => {
     ).toBeInTheDocument()
     resolveTerminal(
       snapshot({
-        results: [
-          { result_kind: "content.document", target: "document:article-1" },
-        ],
+        results,
         status: "succeeded",
         status_changed_at: "2026-08-27T00:01:00Z",
         terminated_at: "2026-08-27T00:01:00Z",
@@ -113,21 +117,9 @@ describe("operation recovery", () => {
       }) as Gateway["request"],
       stream: async () => new ReadableStream(),
     }
-    render(
-      <MemoryRouter initialEntries={["/operations/operation-1"]}>
-        <GatewayProvider gateway={gateway}>
-          <Routes>
-            <Route
-              path="/operations/:operationId"
-              element={<OperationPage />}
-            />
-            <Route
-              path="/operations/operation-2"
-              element={<h1>New operation</h1>}
-            />
-          </Routes>
-        </GatewayProvider>
-      </MemoryRouter>
+    renderOperation(
+      gateway,
+      <Route path="/operations/operation-2" element={<h1>New operation</h1>} />
     )
     fireEvent.click(
       await screen.findByRole("button", { name: /retry capture/i })
@@ -165,9 +157,7 @@ describe("operation presentation", () => {
     const gateway: Gateway = {
       request: (async () =>
         snapshot({
-          results: [
-            { result_kind: "content.document", target: "document:article-1" },
-          ],
+          results,
           status: "partially_succeeded",
           status_changed_at: "2026-08-27T00:01:00Z",
           terminated_at: "2026-08-27T00:01:00Z",
@@ -183,7 +173,7 @@ describe("operation presentation", () => {
     renderOperation(
       gateway,
       <Route
-        path="/documents/:documentId"
+        path="/documents/analysis-1"
         element={<h1>Resulting analysis</h1>}
       />
     )
@@ -197,5 +187,23 @@ describe("operation presentation", () => {
     expect(
       await screen.findByRole("heading", { name: /resulting analysis/i })
     ).toBeInTheDocument()
+  })
+
+  it("says that a document without an analysis is not in the archive", async () => {
+    renderOperation({
+      request: (async () =>
+        snapshot({
+          results: results?.slice(0, 1),
+          status: "partially_succeeded",
+          terminated_at: "2026-08-27T00:01:00Z",
+        })) as Gateway["request"],
+    })
+
+    expect(
+      await screen.findByText(/saved, but it has no analysis/i)
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /open resulting analysis/i })
+    ).not.toBeInTheDocument()
   })
 })
