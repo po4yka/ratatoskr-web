@@ -7,6 +7,7 @@ import {
   session,
   setUp,
   unauthenticated,
+  markAt,
 } from "./provider-fixtures"
 
 describe("the browser session", () => {
@@ -92,7 +93,7 @@ describe("the browser session", () => {
       const { provider, record, calls } = setUp(() =>
         Promise.resolve(undefined)
       )
-      record.write({ sessionId: session.session_id, refreshedAt: NOW })
+      record.write(markAt(NOW))
 
       await expect(provider.signOut()).resolves.toEqual({
         status: "signed-out",
@@ -115,7 +116,7 @@ describe("the browser session", () => {
       "keeps the session when the server did not confirm: %o",
       async (failure, status) => {
         const { provider, record } = setUp(answering(failure))
-        record.write({ sessionId: session.session_id, refreshedAt: NOW })
+        record.write(markAt(NOW))
         const before = record.generation()
 
         await expect(provider.signOut()).resolves.toEqual({ status })

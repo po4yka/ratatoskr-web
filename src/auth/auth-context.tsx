@@ -5,6 +5,8 @@ import * as React from "react"
 import type { AuthProvider as Provider } from "./provider"
 import type { SignInOutcome, SignOutOutcome } from "./provider"
 import type { SessionWiring } from "./session-gateway"
+import { createUnsavedText } from "./unsaved"
+import { UnsavedContext } from "./use-unsaved"
 
 /**
  * Where the application stands while and after boot resolves. The four
@@ -58,6 +60,7 @@ function keepSessionFresh(provider: Provider): () => void {
  */
 export function AuthProvider({ wiring, children }: AuthProviderProps) {
   const [state, setState] = React.useState<AuthState>({ status: "booting" })
+  const [unsaved] = React.useState(createUnsavedText)
   // Retrying boot means running the same effect again; the attempt counter
   // is what re-triggers it, and retry itself moves the surface to pending.
   const [attempt, setAttempt] = React.useState(0)
@@ -69,7 +72,9 @@ export function AuthProvider({ wiring, children }: AuthProviderProps) {
 
   React.useEffect(
     () =>
-      wiring.watch((change) => {
+      wiring.watch((change, userId) => {
+        if (change === "signed-out") unsaved.clear()
+        else unsaved.keep(userId)
         // Another session can belong to another user, so nothing that this
         // tab shows may stay.
         if (change === "replaced") return boot()
@@ -79,14 +84,16 @@ export function AuthProvider({ wiring, children }: AuthProviderProps) {
             : current
         )
       }),
-    [wiring, boot]
+    [wiring, boot, unsaved]
   )
 
   React.useEffect(() => {
     let alive = true
     wiring.provider.probe().then(
       (status) => {
-        if (alive) setState({ status })
+        if (!alive) return
+        if (status === "authenticated") unsaved.claim(wiring.userId())
+        setState({ status })
       },
       () => {
         // The provider maps its failures already; this backstop keeps an
@@ -97,7 +104,7 @@ export function AuthProvider({ wiring, children }: AuthProviderProps) {
     return () => {
       alive = false
     }
-  }, [wiring, attempt])
+  }, [wiring, attempt, unsaved])
 
   const signedIn = state.status === "authenticated"
   React.useEffect(
@@ -110,22 +117,32 @@ export function AuthProvider({ wiring, children }: AuthProviderProps) {
       state,
       async signIn(code) {
         const outcome = await wiring.provider.signIn(code)
-        if (outcome.status === "signed-in")
+        if (outcome.status === "signed-in") {
+          unsaved.claim(wiring.userId())
           setState({ status: "authenticated" })
+        }
         return outcome
       },
       async signOut() {
         const outcome = await wiring.provider.signOut()
-        if (outcome.status === "signed-out")
+        if (outcome.status === "signed-out") {
+          unsaved.clear()
           setState({ status: "unauthenticated", notice: "signed-out" })
+        }
         return outcome
       },
       retryBoot: boot,
     }),
-    [state, wiring, boot]
+    [state, wiring, boot, unsaved]
   )
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={value}>
+      <UnsavedContext.Provider value={unsaved}>
+        {children}
+      </UnsavedContext.Provider>
+    </AuthContext.Provider>
+  )
 }
 
 export function useAuth(): AuthContextValue {

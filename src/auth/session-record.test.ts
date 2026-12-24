@@ -5,6 +5,7 @@ const HOUR = 60 * 60 * 1000
 const NOW = Date.UTC(2026, 11, 24)
 const mark = (sessionId: string, refreshedAt = NOW) => ({
   sessionId,
+  userId: "user-1",
   refreshedAt,
 })
 
@@ -19,11 +20,15 @@ describe("the record of the session that all tabs share", () => {
     localStorage.clear()
   })
 
-  it("holds the session id and the time of the refresh, and no credential", () => {
+  it("holds the session, its user and the time of the refresh, and no credential", () => {
     createSessionRecord().write(mark("session-1"))
 
     expect(Object.values({ ...localStorage })).toEqual([
-      JSON.stringify({ sessionId: "session-1", refreshedAt: NOW }),
+      JSON.stringify({
+        sessionId: "session-1",
+        userId: "user-1",
+        refreshedAt: NOW,
+      }),
     ])
   })
 
@@ -67,11 +72,30 @@ describe("the record of the session that all tabs share", () => {
 
     fromAnotherTab(() => other.clear())
     fromAnotherTab(() => other.write(mark("session-2")))
-    expect(listener.mock.calls).toEqual([["ended"], ["replaced"]])
+    expect(listener.mock.calls).toEqual([
+      ["signed-out", "user-1"],
+      ["replaced", null],
+    ])
 
     stop()
     fromAnotherTab(() => other.clear())
     expect(listener).toHaveBeenCalledTimes(2)
+  })
+
+  it("tells an end by the server apart from a sign-out, and names the user", () => {
+    const other = createSessionRecord()
+    other.write(mark("session-1"))
+    const record = createSessionRecord()
+    const listener = vi.fn()
+    record.watch(listener)
+    expect(record.userId()).toBe("user-1")
+
+    fromAnotherTab(() => other.end())
+
+    expect(listener.mock.calls).toEqual([["ended", "user-1"]])
+    expect(record.generation()).toBeNull()
+    expect(record.userId()).toBeNull()
+    expect(record.refreshIsDue(NOW)).toBe(true)
   })
 
   it("does not report what this tab wrote itself", () => {
@@ -97,7 +121,7 @@ describe("the record of the session that all tabs share", () => {
     other.clear()
     window.dispatchEvent(new Event("pageshow"))
 
-    expect(listener.mock.calls).toEqual([["ended"]])
+    expect(listener.mock.calls).toEqual([["signed-out", "user-1"]])
   })
 
   it("works without storage", () => {

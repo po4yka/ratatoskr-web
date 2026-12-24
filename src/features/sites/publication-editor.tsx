@@ -1,4 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react"
+import { useUnsaved } from "@/auth/use-unsaved"
+import { RestoredNote } from "@/components/restored-note"
 import { Button } from "@/components/ui/button"
 import type { NotesConnection } from "@/features/notes/notes-source"
 import { describeSitesFailure } from "./sites-source"
@@ -6,6 +8,7 @@ import {
   DEFAULT_FRONTMATTER,
   type PublicationSettings,
 } from "./publications-source"
+import { PublicationState } from "./publication-state"
 import {
   draftOf,
   settingsOf,
@@ -28,39 +31,17 @@ function Choice({
   )
 }
 
-/** The state of a stored publication, as display text. */
-const STATE_TEXT: Readonly<Record<string, string>> = {
-  active: "Active",
-  suspended: "Suspended",
-}
-
-/** The state of a stored publication, and what a suspension means. */
-function PublicationState({ state }: { readonly state: string }) {
-  return (
-    <>
-      <p className="text-body">
-        State: <span className="font-medium">{STATE_TEXT[state] ?? state}</span>
-      </p>
-      {state === "suspended" ? (
-        <p className="text-body text-destructive" role="note">
-          The vault connection of this publication was removed. A new release
-          fails until you select a vault connection and save the publication.
-          The current release keeps its pages.
-        </p>
-      ) : null}
-    </>
-  )
-}
-
 /** The editor of one publication of a site. */
 // eslint-disable-next-line max-lines-per-function -- one form owns its fields and its save.
 export function PublicationEditor({
+  siteId,
   publicationId,
   settings,
   state,
   vaults,
   onSave,
 }: {
+  readonly siteId: string
   readonly publicationId: string
   readonly settings: PublicationSettings
   /** The state of the stored publication; absent before the first save. */
@@ -68,12 +49,16 @@ export function PublicationEditor({
   readonly vaults: readonly NotesConnection[]
   readonly onSave: (settings: PublicationSettings) => Promise<void>
 }) {
-  const [draft, setDraft] = useState(() => draftOf(settings))
+  const unsaved = useUnsaved({
+    key: `publication\n${siteId}\n${publicationId}`,
+    initial: () => draftOf(settings),
+  })
+  const draft = unsaved.value
   const [pending, setPending] = useState(false)
   const [outcome, setOutcome] = useState<string | null>(null)
   const id = (field: string) => `publication-${publicationId}-${field}`
   const set = (patch: Partial<Draft>) =>
-    setDraft((current) => ({ ...current, ...patch }))
+    unsaved.set((current) => ({ ...current, ...patch }))
   const list = (key: ListKey, label: string) => (
     <div className="flex flex-col gap-2">
       <label className="text-body font-medium" htmlFor={id(key)}>
@@ -112,6 +97,7 @@ export function PublicationEditor({
     setPending(true)
     try {
       await onSave(settingsOf(draft))
+      unsaved.settle(draft)
       setOutcome("The publication is saved.")
     } catch (failure) {
       setOutcome(
@@ -132,6 +118,7 @@ export function PublicationEditor({
         Publication {publicationId}
       </h3>
       {state === undefined ? null : <PublicationState state={state} />}
+      {unsaved.restored ? <RestoredNote /> : null}
       <div className="flex flex-col gap-2">
         <label className="text-body font-medium" htmlFor={id("vault")}>
           Vault connection

@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { useGateway } from "@/api/gateway/context"
+import { useUnsaved } from "@/auth/use-unsaved"
+import { RestoredNote } from "@/components/restored-note"
 import { Button } from "@/components/ui/button"
 import {
   TEXT_MEDIA_TYPES,
@@ -57,6 +59,12 @@ function startText(conflict: NotesConflict): string {
   return texts.merged ?? texts.writer ?? texts.current ?? ""
 }
 
+/** What the owner entered: the choice, and the content of a custom one. */
+interface Draft {
+  readonly choice: ResolutionChoice | null
+  readonly custom: string
+}
+
 interface Resolving {
   readonly writes: NotesWrites
   readonly conflict: NotesConflict
@@ -92,8 +100,11 @@ export function ResolutionForm({
 }) {
   const gateway = useGateway()
   const [writes] = useState(() => notesWrites(gateway))
-  const [choice, setChoice] = useState<ResolutionChoice | null>(null)
-  const [custom, setCustom] = useState(() => startText(conflict))
+  const draft = useUnsaved<Draft>({
+    key: `conflict\n${conflict.conflict_id}`,
+    initial: () => ({ choice: null, custom: startText(conflict) }),
+  })
+  const { choice, custom } = draft.value
   const [pending, setPending] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [operationId, setOperationId] = useState<string | null>(null)
@@ -130,6 +141,7 @@ export function ResolutionForm({
       <h2 className="text-subheading font-semibold" id="notes-resolution">
         Resolve the conflict
       </h2>
+      {draft.restored && operationId === null ? <RestoredNote /> : null}
       <div
         aria-labelledby="notes-resolution"
         className="flex flex-col gap-2"
@@ -144,7 +156,9 @@ export function ResolutionForm({
               checked={choice === entry.choice}
               className="size-4"
               name="notes-resolution"
-              onChange={() => setChoice(entry.choice)}
+              onChange={() =>
+                draft.set((now) => ({ ...now, choice: entry.choice }))
+              }
               type="radio"
             />
             {entry.label}
@@ -160,7 +174,9 @@ export function ResolutionForm({
           <textarea
             className="min-h-48 max-w-[70ch] rounded-lg border border-border bg-background p-3 font-sans text-body"
             id="notes-custom"
-            onChange={(event) => setCustom(event.target.value)}
+            onChange={(event) =>
+              draft.set((now) => ({ ...now, custom: event.target.value }))
+            }
             minLength={1}
             required
             value={custom}

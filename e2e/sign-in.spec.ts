@@ -175,6 +175,7 @@ test("two open tabs replace a day-old cookie once and both stay signed in", asyn
         "ratatoskr.session",
         JSON.stringify({
           sessionId: "018f0000-0000-7000-8000-000000000001",
+          userId: "018f0000-0000-7000-8000-000000000001",
           refreshedAt,
         })
       ),

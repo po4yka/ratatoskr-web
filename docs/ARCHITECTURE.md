@@ -265,8 +265,8 @@ submit -> operation ID -> stream phases -> terminal state
   so no view flashes; the decision is one probe against an authenticated read;
 - the session is an `HttpOnly` cookie of the shared origin, opened with a one-time code
   ([ADR-0013](adr/0013-browser-session-cookie.md)). No module holds a credential;
-- `localStorage` holds a note that all tabs share: the session id and the time of the last refresh. It
-  tells a tab what another one did, and proves nothing;
+- `localStorage` holds a note that all tabs share: the session id, the user id and the time of the last
+  refresh. It tells a tab what another one did, and proves nothing;
 - sign-in, refresh and sign-out run under one Web Lock, because each of them sets the same cookie;
 - sign-out asks first and calls `DELETE /v1/sessions/browser`. The client counts as signed out only
   after the server confirmed it;

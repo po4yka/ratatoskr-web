@@ -27,11 +27,11 @@ The page `/devices`, where a user connects the browser extension or the mobile a
 
 ## Failures
 
-| Answer | Message |
-|---|---|
-| `429` | Try again after the time in `Retry-After`, or in a minute without that header |
-| `504` | The server did not answer in time, and nothing was changed |
-| No connection | You are offline |
-| `401` | The sign-in page opens, as [session-auth.md](session-auth.md) describes |
+| Answer        | Message                                                                       |
+| ------------- | ----------------------------------------------------------------------------- |
+| `429`         | Try again after the time in `Retry-After`, or in a minute without that header |
+| `504`         | The server did not answer in time, and nothing was changed                    |
+| No connection | You are offline                                                               |
+| `401`         | The sign-in page opens, as [session-auth.md](session-auth.md) describes       |
 
 Tests: `src/features/devices/pairing.test.tsx`, `src/features/devices/device-list.test.tsx`, `src/features/devices/device-revocation.test.tsx`, `e2e/devices.spec.ts`.

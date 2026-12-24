@@ -4,7 +4,7 @@ import { ThemeProvider } from "@/components/theme-provider"
 import type { RouteModules } from "@/app/router"
 import type { NavEntry } from "@/app/navigation"
 import { createBrowserSession, type AuthProvider } from "@/auth/provider"
-import { NOW } from "@/auth/provider-fixtures"
+import { markAt, NOW } from "@/auth/provider-fixtures"
 import type { SessionWiring } from "@/auth/session-gateway"
 import { createSessionRecord } from "@/auth/session-record"
 import type { Gateway, GatewayRequest } from "@/api/gateway/client"
@@ -44,7 +44,7 @@ export function renderApp(options: HarnessOptions): {
 } & ReturnType<typeof render> {
   const now = options.now ?? (() => NOW)
   const record = createSessionRecord()
-  record.write({ sessionId: "session-1", refreshedAt: now() })
+  record.write(markAt(now()))
   const provider = {
     ...createBrowserSession({ gateway: options.gateway, record, now }),
     ...options.provider,
@@ -52,6 +52,7 @@ export function renderApp(options: HarnessOptions): {
   const wiring: SessionWiring = {
     gateway: options.gateway,
     provider,
+    userId: record.userId,
     watch: record.watch,
   }
 

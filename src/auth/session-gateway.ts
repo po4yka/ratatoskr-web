@@ -4,17 +4,19 @@ import {
   type GatewayDeps,
 } from "@/api/gateway/client"
 import { createBrowserSession, type AuthProvider } from "./provider"
-import { createSessionRecord, type SessionChange } from "./session-record"
+import { createSessionRecord, type SessionListener } from "./session-record"
 
 export interface SessionWiring {
   /** The gateway of every feature call and of the session calls. */
   gateway: Gateway
   provider: AuthProvider
+  /** The user of the session, when this browser knows it. */
+  userId(): string | null
   /**
    * Report a session that ended or changed without an action in this tab.
    * Answers how to stop.
    */
-  watch(listener: (change: SessionChange) => void): () => void
+  watch(listener: SessionListener): () => void
 }
 
 /**
@@ -26,7 +28,7 @@ export function wireSessions(
   deps: Omit<GatewayDeps, "session">
 ): SessionWiring {
   const record = createSessionRecord()
-  const listeners = new Set<(change: SessionChange) => void>()
+  const listeners = new Set<SessionListener>()
 
   const gateway = createGateway({
     ...deps,
@@ -36,8 +38,9 @@ export function wireSessions(
       // before the first request, and by then the provider exists.
       refresh: () => provider.refresh(),
       onEnded() {
-        record.clear()
-        for (const listener of listeners) listener("ended")
+        const userId = record.userId()
+        record.end()
+        for (const listener of listeners) listener("ended", userId)
       },
     },
   })
@@ -46,6 +49,7 @@ export function wireSessions(
   return {
     gateway,
     provider,
+    userId: record.userId,
     watch(listener) {
       listeners.add(listener)
       const stop = record.watch(listener)

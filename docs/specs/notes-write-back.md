@@ -8,6 +8,7 @@ How the owner changes a connected vault: the editor of a note, the write-back sw
 - The saved content becomes the base of the next save only when its write operation succeeds. After a failed write, the next save names the old base.
 - Save is disabled from the click until the write operation ends, so two saves never run at once.
 - An empty note cannot be saved.
+- What happens to unsaved text when the session ends is in [session-auth.md](session-auth.md).
 - The end of an operation is reported to the view once, also when the view renders again.
 
 ## Idempotency keys

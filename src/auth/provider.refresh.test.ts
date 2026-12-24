@@ -8,6 +8,7 @@ import {
   session,
   setUp,
   unauthenticated,
+  markAt,
 } from "./provider-fixtures"
 
 describe("the cookie of the browser session", () => {
@@ -18,7 +19,7 @@ describe("the cookie of the browser session", () => {
   describe("refresh", () => {
     it("replaces the cookie and lets the request outlive the page", async () => {
       const { provider, record, calls } = setUp(answering())
-      record.write({ sessionId: session.session_id, refreshedAt: NOW - HOUR })
+      record.write(markAt(NOW - HOUR))
       const before = record.generation()
 
       await expect(provider.refresh()).resolves.toEqual({ status: "refreshed" })
@@ -48,7 +49,7 @@ describe("the cookie of the browser session", () => {
       "gives a verdict only when the server did: %o",
       async (failure, result) => {
         const { provider, record } = setUp(answering(failure))
-        record.write({ sessionId: session.session_id, refreshedAt: NOW })
+        record.write(markAt(NOW))
         const before = record.generation()
 
         await expect(provider.refresh()).resolves.toEqual(result)
@@ -75,7 +76,7 @@ describe("the cookie of the browser session", () => {
     it("is refused without a call when another tab signed out meanwhile", async () => {
       const here = setUp(answering())
       const there = setUp(answering())
-      here.record.write({ sessionId: session.session_id, refreshedAt: NOW })
+      here.record.write(markAt(NOW))
 
       const signedOut = there.provider.signOut()
       const refreshed = here.provider.refresh()

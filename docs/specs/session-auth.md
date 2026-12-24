@@ -15,7 +15,7 @@ The client asks Platform with `GET /v1/capabilities` before it shows any page. A
 ## The session
 
 - The credential is only in the cookie `__Host-ratatoskr-session`, which no script can read. The client holds no credential and sends no `Authorization` header.
-- The key `ratatoskr.session` in `localStorage` holds the session id and the time of the last refresh. All tabs share it. It is a note and no proof of a session.
+- The key `ratatoskr.session` in `localStorage` holds the session id, the user id and the time of the last refresh, or the word `ended` after the server refused the session. All tabs share it. It is a note and no proof of a session.
 - The client and the API have one origin. In development the Vite server forwards `/v1` to `RATATOSKR_PLATFORM_URL`, by default `http://127.0.0.1:8080`.
 - Sign-in, refresh and sign-out run one at a time over all tabs of a browser. Each gives up after 15 seconds.
 
@@ -58,6 +58,15 @@ The client asks Platform with `GET /v1/capabilities` before it shows any page. A
 - A tab that comes back from the back/forward cache compares the shared note and does the same.
 - In a browser that denies storage, a tab learns this from its next request.
 
+## Unsaved text
+
+- When a session ends without a sign-out, the client keeps what the open editors hold: the text of a note, the resolution of a conflict and the settings of a publication. The same holds when another tab opens a different session.
+- After a sign-in of the same user, the same editor opens with that text and says that it is not saved. The client sends nothing by itself. A note keeps the revision that it started from, so a save cannot silently overwrite a newer one.
+- A sign-in of another user deletes the text. So does a sign-out that the user asked for, in this tab or in another one.
+- The text is only in the memory of the tab, never in the storage of the browser and never at the server. It stays there until an editor takes it back, and at the longest until the tab is closed or reloaded.
+- When the client does not know whose session ended, for example because the browser denies storage, it keeps nothing.
+- Closing an editor or leaving its page during a session discards the text, as before.
+
 ## The shell
 
 - Every page except `/login` and `/status` is inside the shell: navigation, a theme switcher (light, dark, system) and the account menu.
@@ -66,4 +75,4 @@ The client asks Platform with `GET /v1/capabilities` before it shows any page. A
 - The shell works with the keyboard alone, including sign-out. It has visible focus and a skip link.
 - Each page loads its own code. On a cold start a loading state fills the page area. From another page, the earlier view stays until the new one is ready.
 
-Tests: `src/auth/auth-context.test.tsx`, `src/auth/provider.test.ts`, `src/auth/provider.refresh.test.ts`, `src/auth/session-gateway.test.ts`, `src/auth/session-lock.test.ts`, `src/auth/session-record.test.ts`, `src/components/shell/shell.test.tsx`, `src/components/shell/lazy-route.test.tsx`, `src/features/login/login-page.test.tsx`, `src/features/signout/sign-out.test.tsx`, `e2e/sign-in.spec.ts`.
+Tests: `src/auth/auth-context.test.tsx`, `src/auth/provider.test.ts`, `src/auth/provider.refresh.test.ts`, `src/auth/session-gateway.test.ts`, `src/auth/session-lock.test.ts`, `src/auth/session-record.test.ts`, `src/auth/unsaved.test.ts`, `src/auth/unsaved-text.test.tsx`, `src/components/shell/shell.test.tsx`, `src/components/shell/lazy-route.test.tsx`, `src/features/login/login-page.test.tsx`, `src/features/signout/sign-out.test.tsx`, `e2e/sign-in.spec.ts`.
