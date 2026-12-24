@@ -5,35 +5,53 @@ import { Button } from "@/components/ui/button"
 import { describeWriteFailure } from "@/lib/request-failure"
 import type { ReaderSource, ReadState } from "./reader-source"
 
-const CHOICES: readonly { state: ReadState; label: string; done: string }[] = [
-  { state: "read", label: "Mark as read", done: "Marked as read." },
-  { state: "unread", label: "Mark as unread", done: "Marked as unread." },
-]
+const WORDS: Readonly<
+  Record<
+    ReadState,
+    { is: string; done: string; next: ReadState; change: string }
+  >
+> = {
+  read: {
+    is: "Read",
+    done: "Marked as read.",
+    next: "unread",
+    change: "Mark as unread",
+  },
+  unread: {
+    is: "Unread",
+    done: "Marked as unread.",
+    next: "read",
+    change: "Mark as read",
+  },
+}
 
-/**
- * Stores whether the user has read the analysis. The answer about an analysis
- * does not hold its state, so both choices stand until the server has named it.
- */
+/** Whether the user has read the analysis, as the server knows it. */
 export function ReadStateControl({
   source,
+  initial,
 }: {
   readonly source: ReaderSource
+  readonly initial: ReadState
 }) {
   const gate = evaluateGate(
     { requires: "library.read_state" },
     useCapabilities()
   )
-  const [stored, setStored] = useState<ReadState | null>(null)
+  const [state, setState] = useState(initial)
+  const [hasChanged, setHasChanged] = useState(false)
   const [pending, setPending] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const words = WORDS[state]
 
-  async function store(state: ReadState) {
+  async function store() {
     setPending(true)
     setProblem(null)
     try {
-      const answer = await source.setReadState(state)
-      setStored(answer?.read_state ?? null)
+      const answer = await source.setReadState(words.next)
+      setState(answer?.read_state ?? state)
+      setHasChanged(answer !== undefined)
     } catch (failure) {
+      setHasChanged(false)
       setProblem(
         describeWriteFailure(failure, {
           refused: "The read state was not changed.",
@@ -45,28 +63,24 @@ export function ReadStateControl({
     }
   }
 
-  if (gate.state !== "available")
-    return (
-      <p className="text-body text-muted-foreground">
-        Your deployment does not store what you read at the moment.
-      </p>
-    )
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <p className="text-body empty:hidden" role="status">
-        {CHOICES.find(({ state }) => state === stored)?.done}
+      <p className="text-body" role="status">
+        {hasChanged ? words.done : words.is}
       </p>
-      {CHOICES.filter(({ state }) => state !== stored).map(
-        ({ state, label }) => (
-          <Button
-            disabled={pending}
-            key={state}
-            onClick={() => void store(state)}
-            variant="outline"
-          >
-            {label}
-          </Button>
-        )
+      {gate.state === "available" ? (
+        <Button
+          disabled={pending}
+          focusableWhenDisabled
+          onClick={() => void store()}
+          variant="outline"
+        >
+          {words.change}
+        </Button>
+      ) : (
+        <p className="text-body text-muted-foreground">
+          Your deployment does not store what you read at the moment.
+        </p>
       )}
       {problem === null ? null : (
         <p className="text-body text-destructive" role="alert">

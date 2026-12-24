@@ -42,6 +42,9 @@ export const analysis: Schemas["LibraryAnalysis"] = {
   title: "Evidence at the boundary",
   analyzed_at: "2026-12-20T09:00:00Z",
   source_url: "https://archive.example/evidence",
+  read_state: "unread",
+  favorite: false,
+  tags: [],
   result: {
     summary: "A reader needs evidence.",
     key_points: [
@@ -53,6 +56,33 @@ export const analysis: Schemas["LibraryAnalysis"] = {
     { path: "/key_points/0", block_id: "b1" },
     { path: "/key_points/1", block_id: "b2" },
   ],
+}
+
+export const listOf = <Item>(items: Item[], has_more = false) => ({
+  items,
+  limit: 25,
+  offset: 0,
+  has_more,
+})
+const TAG = "018f0000-0000-7000-8000-00000000f201"
+export const tag: Schemas["LibraryTagSummary"] = {
+  tag_id: TAG,
+  name: "Evidence",
+  item_count: 3,
+}
+const COLLECTION = "018f0000-0000-7000-8000-00000000f301"
+export const collection: Schemas["LibraryCollectionSummary"] = {
+  collection_id: COLLECTION,
+  name: "Reading",
+  item_count: 2,
+  updated_at: "2026-12-20T09:00:00Z",
+}
+
+/** What the gateway throws for a name that is in use. */
+export const nameTaken = {
+  kind: "conflict",
+  status: 409,
+  code: "platform.library.name_taken",
 }
 
 type Block = Schemas["LibraryBlock"]
@@ -88,6 +118,14 @@ export const routes = {
   analysis: `GET ${ITEM}`,
   document: `GET ${ITEM}/document`,
   readState: `PUT ${ITEM}/read-state`,
+  tags: "GET /v1/library/tags",
+  createTag: "POST /v1/library/tags",
+  tag: `/v1/library/tags/${TAG}`,
+  itemTag: `${ITEM}/tags/${TAG}`,
+  collections: "GET /v1/library/collections",
+  createCollection: "POST /v1/library/collections",
+  collection: `/v1/library/collections/${COLLECTION}`,
+  collectionItem: `/v1/library/collections/${COLLECTION}/items/${ANALYSIS}`,
 }
 
 const defaults: Answers = {
@@ -98,6 +136,8 @@ const defaults: Answers = {
   [routes.analysis]: () => analysis,
   [routes.document]: () => partOf(text),
   [routes.readState]: ({ body }) => body,
+  [routes.tags]: () => listOf([tag]),
+  [routes.collections]: () => listOf([collection]),
 }
 
 /** Mount the application at `path`. The list records every request. */

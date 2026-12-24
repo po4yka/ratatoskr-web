@@ -1,11 +1,13 @@
 import { Button } from "@/components/ui/button"
 import { AnalysisSection } from "./analysis-section"
+import { CollectSection } from "./collect-section"
 import { DocumentSection } from "./document-section"
 import { ProvenanceSection } from "./provenance-section"
 import { ReadStateControl } from "./read-state-control"
 import type { ReaderPreferences } from "./reader-preferences"
 import { ReaderSettings } from "./reader-settings"
 import type { LibraryAnalysis, ReaderSource } from "./reader-source"
+import { TagsSection } from "./tags-section"
 import { useDocument } from "./use-document"
 import { useReadingProgress } from "./use-reading-progress"
 
@@ -31,7 +33,7 @@ export function ReaderView({
     <>
       <div className="flex flex-wrap items-center gap-3">
         <ReaderSettings onChange={onPreferences} preferences={preferences} />
-        <ReadStateControl source={source} />
+        <ReadStateControl initial={analysis.read_state} source={source} />
       </div>
       {document.isWhole ? (
         <div className="flex flex-wrap items-center gap-3 text-body text-muted-foreground">
@@ -44,6 +46,10 @@ export function ReaderView({
         </div>
       ) : null}
       <ProvenanceSection analysis={analysis} />
+      <div className="grid gap-6 md:grid-cols-2">
+        <TagsSection analysis={analysis} />
+        <CollectSection analysisId={analysis.analysis_id} />
+      </div>
       <AnalysisSection analysis={analysis} blocks={document.blocks} />
       <DocumentSection document={document} preferences={preferences} />
     </>

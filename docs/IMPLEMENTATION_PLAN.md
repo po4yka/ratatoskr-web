@@ -13,14 +13,11 @@
    a failed read its own retryable state.
 6. ~~Implement search and the article reader with provenance and warnings.~~ Done: both read
    the library routes of the pinned contract. These routes carry no extraction warnings yet.
-7. ~~Add collections and tags.~~ Done as a fixture-backed first slice: the
-   protected collections list/detail and tags routes support curation flows,
-   optimistic rollback, merge review, and URL-addressable tag filtering.
-   Integration is pending: Knowledge prompt 6 still needs owner approval and
-   the generated Edge contract declares neither the user-content operations nor
-   their capability names, so the client does not invent either. Nested and
-   smart collections, public links, and collaborators remain deferred
-   server-side follow-ups.
+7. ~~Add collections and tags.~~ Done against the library routes of the pinned contract:
+   creation, new names, deletion, the order of a collection, the tags of a
+   document and the tag filter of the search. The contract has no merge of two
+   tags. Nested and smart collections, public links, and collaborators remain
+   deferred server-side follow-ups.
 8. ~~Add capture by URL and operation tracking with streaming and polling recovery.~~ Done against
    `/v1/captures` and `/v1/operations`.
 9. ~~Add the GitHub catalog and Git Vault views, including restore verification evidence.~~ Done as a

@@ -4,12 +4,12 @@ Observed on 2026-08-27 with Playwright Chromium 151 and axe-core 4.13 through
 `npx playwright test e2e/accessibility.spec.ts e2e/keyboard-navigation.spec.ts`.
 This file records checks that were run. It does not stand in for assistive-technology testing.
 The `/sites/blog/sign-in` and `/sessions` rows were observed on 2026-10-15 with Chromium 151 and the same suite.
-The `/devices`, `/passkeys`, `/` and `/documents/<id>` rows were observed on 2026-12-24 with the Playwright Chromium of that day and the same suite.
+The `/devices`, `/passkeys`, `/`, `/documents/<id>`, `/tags`, `/collections` and `/collections/<id>` rows were observed on 2026-12-24 with the Playwright Chromium of that day and the same suite.
 
 ## Route matrix
 
 The automated matrix covers each route in light and dark themes at 320 by 720 and 1280 by 800 CSS
-pixels. All 48 combinations passed after the fixes below.
+pixels. All 64 combinations passed after the fixes below.
 
 | Surface               | State exercised                         | Result     |
 | --------------------- | --------------------------------------- | ---------- |
@@ -25,6 +25,9 @@ pixels. All 48 combinations passed after the fixes below.
 | `/login`              | unauthenticated form                    | 4/4 passed |
 | `/`                   | one result of the mock library          | 4/4 passed |
 | `/documents/<id>`     | article with code, table, list, quote   | 4/4 passed |
+| `/tags`               | one tag of one document                 | 4/4 passed |
+| `/collections`        | one collection of two documents         | 4/4 passed |
+| `/collections/<id>`   | two documents with their controls       | 4/4 passed |
 | `/operations/<id>`    | capture whose analysis runs             | 4/4 passed |
 
 Each combination asserts:

@@ -39,6 +39,24 @@ const routes = [
     content: "The analysis did not get this sentence.",
   },
   {
+    name: "tags",
+    path: "/tags",
+    credential: "owner-credential",
+    content: "1 document",
+  },
+  {
+    name: "collections",
+    path: "/collections",
+    credential: "owner-credential",
+    content: "2 documents. Changed",
+  },
+  {
+    name: "one collection",
+    path: "/collections/018f0000-0000-7000-8000-00000000f301",
+    credential: "owner-credential",
+    content: "A second document",
+  },
+  {
     name: "capture operation",
     path: "/operations/018f0000-0000-7000-8000-000000000103",
     credential: "owner-credential",

@@ -42,7 +42,9 @@ describe("document reader route", () => {
         Promise.resolve({ default: () => <h1>Tags fixture arrived</h1> }),
     } as RouteModules
     renderApp({
-      gateway: gatewayOf(() => Promise.resolve({ capabilities: [] })),
+      gateway: gatewayOf(() =>
+        Promise.resolve({ capabilities: ["library.search"] })
+      ),
       routeModules,
     })
 

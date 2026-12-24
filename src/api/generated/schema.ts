@@ -464,6 +464,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/library/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the collections
+         * @description Returns a bounded page of the caller's collections, the last changed first.
+         */
+        get: operations["listLibraryCollections"];
+        put?: never;
+        /**
+         * Create a collection
+         * @description Creates an empty collection. A name is unique for the caller, so a repeated request creates no second collection and gets the conflict.
+         */
+        post: operations["createLibraryCollection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/library/collections/{collection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the items of a collection
+         * @description Returns a bounded page of the collection, by position. An item with a null `analysis_id` names a source without an analysis.
+         */
+        get: operations["readLibraryCollection"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a collection
+         * @description Deletes the collection with its list of items. It deletes no analysis.
+         */
+        delete: operations["deleteLibraryCollection"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a collection
+         * @description Renames a collection and never merges two collections. A collection can change the case of its own name.
+         */
+        patch: operations["renameLibraryCollection"];
+        trace?: never;
+    };
+    "/v1/library/collections/{collection_id}/items/{analysis_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add an analysis to a collection, or move it
+         * @description Puts the analysis at `position`; the other items keep their order. Without `position`, a new item goes to the end and an item that is in the collection stays. Repeating the request changes nothing.
+         */
+        put: operations["placeLibraryCollectionItem"];
+        post?: never;
+        /**
+         * Remove an analysis from a collection
+         * @description Takes the analysis from the collection and closes its gap. The analysis itself stays.
+         */
+        delete: operations["removeLibraryCollectionItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/library/items/{analysis_id}": {
         parameters: {
             query?: never;
@@ -524,6 +600,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/library/items/{analysis_id}/tags/{tag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Tag one analysis
+         * @description Gives the analysis the tag. Repeating the request changes nothing.
+         */
+        put: operations["tagLibraryItem"];
+        post?: never;
+        /**
+         * Remove a tag from one analysis
+         * @description Takes the tag from the analysis. The tag itself stays.
+         */
+        delete: operations["untagLibraryItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/library/search": {
         parameters: {
             query?: never;
@@ -542,6 +642,54 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/library/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the tags
+         * @description Returns a bounded page of the caller's tags, by name.
+         */
+        get: operations["listLibraryTags"];
+        put?: never;
+        /**
+         * Create a tag
+         * @description Creates a tag. A name is unique for the caller, so a repeated request creates no second tag and gets the conflict.
+         */
+        post: operations["createLibraryTag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/library/tags/{tag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a tag
+         * @description Removes the tag from every analysis and deletes it. It deletes no analysis.
+         */
+        delete: operations["deleteLibraryTag"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a tag
+         * @description Renames a tag and never merges two tags. A tag can change the case of its own name.
+         */
+        patch: operations["renameLibraryTag"];
         trace?: never;
     };
     "/v1/notes/conflicts/{conflict_id}/resolution": {
@@ -2006,16 +2154,37 @@ export interface components {
              *     `ai_archive_conversation`, `ai_archive_project` or `note`. A later family can appear.
              */
             family: string;
+            /** @description Whether the caller marked the analysis as a favorite. */
+            favorite: boolean;
             /** @description The model of the accepted answer. */
             model: string;
             /** @description The provider of the accepted answer. */
             provider: string;
-            /** @description The result, in the shape of `contract_version`. */
+            /** @description The read state of the caller. */
+            read_state: components["schemas"]["ReadState"];
+            /**
+             * @description The result, in the shape of `contract_version`. `ratatoskr-knowledge` owns the shapes, and
+             *     the table in its `docs/specs/analysis-read.md` lists the versions. A later one can appear.
+             *
+             *     - `article_v1`: `summary`, `key_points` (`text`, `source_block_indexes`)
+             *     - `repository_analysis_v1`: `summary`, `topics`, `evidence_excerpt`, `readme_evidence`
+             *       (`present` or `absent`)
+             *     - `social_analysis_v1`: `summary`, `topics`, `evidence_excerpt`, `confidence` (`grounded` or
+             *       `limited`)
+             *     - `archive_analysis_v1`: `summary`, `summary_message_ids`, `decisions` (`text`, `message_id`)
+             *     - `archive_project_analysis_v1`: `summary`, `topics`, `evidence_excerpt`
+             *     - `note_analysis_v1`: `summary`, `topics`, `evidence_excerpt`
+             *
+             *     `topics`, `summary_message_ids` and `source_block_indexes` are lists; the other fields are
+             *     text. Every text comes from a model or from the source, so a client must escape it.
+             */
             result: {
                 [key: string]: unknown;
             };
             /** @description The `http` or `https` address of the source, absent when the source has none. */
             source_url?: string | null;
+            /** @description The tags of the caller on this analysis, by name. */
+            tags: components["schemas"]["LibraryTag"][];
             /** @description The title of the document at the time of the analysis. */
             title?: string | null;
         };
@@ -2050,6 +2219,87 @@ export interface components {
             block_id: string;
             /** @description JSON Pointer (RFC 6901) into `result`. */
             path: string;
+        };
+        /** @description The answer to a new collection. */
+        LibraryCollection: {
+            /**
+             * Format: uuid
+             * @description The identity of the collection.
+             */
+            collection_id: string;
+            /** @description The name, trimmed. */
+            name: string;
+        };
+        /** @description One item of a collection. */
+        LibraryCollectionItem: {
+            /**
+             * Format: uuid
+             * @description The analysis, or null for an item that names a source without one. No public route adds or
+             *     removes such an item.
+             */
+            analysis_id?: string | null;
+            /** @description Opaque identity of the document. */
+            document_id: string;
+            /**
+             * Format: uint32
+             * @description Zero-based position.
+             */
+            position: number;
+            /** @description The read state of the analysis, null when there is no analysis. */
+            read_state?: components["schemas"]["ReadState"] | null;
+            /** @description A bounded display title. */
+            title?: string | null;
+        };
+        /** @description A bounded page of one collection, by position. */
+        LibraryCollectionItemPage: {
+            /** @description Whether at least one later item exists. */
+            has_more: boolean;
+            /** @description The items of this page. */
+            items: components["schemas"]["LibraryCollectionItem"][];
+            /**
+             * Format: uint32
+             * @description Applied page size.
+             */
+            limit: number;
+            /**
+             * Format: uint64
+             * @description Applied zero-based offset.
+             */
+            offset: number;
+        };
+        /** @description A bounded page of collections, the last changed first. */
+        LibraryCollectionPage: {
+            /** @description Whether at least one later collection exists. */
+            has_more: boolean;
+            /** @description The collections of this page. */
+            items: components["schemas"]["LibraryCollectionSummary"][];
+            /**
+             * Format: uint32
+             * @description Applied page size.
+             */
+            limit: number;
+            /**
+             * Format: uint64
+             * @description Applied zero-based offset.
+             */
+            offset: number;
+        };
+        /** @description One collection in the list of the caller. */
+        LibraryCollectionSummary: {
+            /**
+             * Format: uuid
+             * @description The identity of the collection.
+             */
+            collection_id: string;
+            /**
+             * Format: uint64
+             * @description The number of its items.
+             */
+            item_count: number;
+            /** @description The name as the user wrote it. */
+            name: string;
+            /** @description When its name or its items last changed. */
+            updated_at: components["schemas"]["WireTimestamp"];
         };
         /** @description One bounded page of the document of an analysis. */
         LibraryDocumentPage: {
@@ -2091,10 +2341,21 @@ export interface components {
              * @description A finite positive relevance score, absent for browse results.
              */
             score?: number | null;
-            /** @description A bounded result excerpt, absent for browse results. */
+            /**
+             * @description A bounded result excerpt, absent for browse results.
+             *
+             *     `<b>` and `</b>` mark each matched word. Everything else is plain text of the source, which a
+             *     client must escape. The source can contain the same two marks, and an excerpt that was cut
+             *     at 512 characters can end without the closing mark or inside a mark.
+             */
             snippet?: string | null;
             /** @description A bounded display title. */
             title: string;
+        };
+        /** @description The name of a tag or a collection. */
+        LibraryName: {
+            /** @description Not empty after trimming, without U+0000. A tag has at most 128 characters, a collection 256. */
+            name: string;
         };
         /** @description A bounded public page. */
         LibraryPage: {
@@ -2112,6 +2373,48 @@ export interface components {
              * @description Applied zero-based offset.
              */
             offset: number;
+        };
+        /** @description One tag of an analysis, and the answer to a new tag. */
+        LibraryTag: {
+            /** @description The name as the user wrote it, trimmed. */
+            name: string;
+            /**
+             * Format: uuid
+             * @description The identity of the tag.
+             */
+            tag_id: string;
+        };
+        /** @description A bounded page of tags, by name. */
+        LibraryTagPage: {
+            /** @description Whether at least one later tag exists. */
+            has_more: boolean;
+            /** @description The tags of this page. */
+            items: components["schemas"]["LibraryTagSummary"][];
+            /**
+             * Format: uint32
+             * @description Applied page size.
+             */
+            limit: number;
+            /**
+             * Format: uint64
+             * @description Applied zero-based offset.
+             */
+            offset: number;
+        };
+        /** @description One tag in the list of the caller. */
+        LibraryTagSummary: {
+            /**
+             * Format: uint64
+             * @description The number of items that a search with this tag returns.
+             */
+            item_count: number;
+            /** @description The name as the user wrote it. */
+            name: string;
+            /**
+             * Format: uuid
+             * @description The identity of the tag.
+             */
+            tag_id: string;
         };
         /**
          * MediaType
@@ -2603,6 +2906,15 @@ export interface components {
              * @description The passkey, for its removal.
              */
             passkey_id: string;
+        };
+        /** @description The place of an analysis in a collection. */
+        PlaceCollectionItem: {
+            /**
+             * Format: uint32
+             * @description Zero-based position. Without it, a new item goes to the end and an item that is in the
+             *     collection stays where it is.
+             */
+            position?: number | null;
         };
         /** @description Digest-first archive metadata. The body bytes arrive only at the operation-bound upload path. */
         PrepareArchive: {
@@ -4823,6 +5135,557 @@ export interface operations {
             };
         };
     };
+    listLibraryCollections: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description Non-negative zero-based page offset; defaults to 0. */
+                offset?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A bounded page of collections. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryCollectionPage"];
+                };
+            };
+            /** @description The page bounds are not valid, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    createLibraryCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryName"];
+            };
+        };
+        responses: {
+            /** @description The new collection. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryCollection"];
+                };
+            };
+            /** @description The name is empty, has U+0000 or more than 256 characters, or a member is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.library.name_taken`: another collection of the caller has this name, without regard to case. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readLibraryCollection: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description Non-negative zero-based page offset; defaults to 0. */
+                offset?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The identity of a collection of the caller. */
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A bounded page of items. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryCollectionItemPage"];
+                };
+            };
+            /** @description The identifier is not a UUID, the page bounds are not valid, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The collection is absent or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    deleteLibraryCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of a collection of the caller. */
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The collection is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An identifier is not a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The collection is absent or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    renameLibraryCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of a collection of the caller. */
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryName"];
+            };
+        };
+        responses: {
+            /** @description The collection has the name. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The identifier is not a UUID, or the name is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The collection is absent or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.library.name_taken`: another collection of the caller has this name, without regard to case. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    placeLibraryCollectionItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of a collection of the caller. */
+                collection_id: string;
+                /** @description The `analysis_id` of a library item. */
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceCollectionItem"];
+            };
+        };
+        responses: {
+            /** @description The analysis is in the collection. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An identifier is not a UUID, the body is not valid, or the position is after the end of the collection. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The collection or the analysis is absent or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    removeLibraryCollectionItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of a collection of the caller. */
+                collection_id: string;
+                /** @description The `analysis_id` of a library item. */
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The analysis is no longer in the collection. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An identifier is not a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The item is not in the collection, or the collection is absent or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     readLibraryAnalysis: {
         parameters: {
             query?: never;
@@ -5061,6 +5924,169 @@ export interface operations {
             };
         };
     };
+    tagLibraryItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `analysis_id` of a library item. */
+                analysis_id: string;
+                /** @description The identity of a tag of the caller. */
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The analysis has the tag. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An identifier is not a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The analysis or the tag is absent or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.library.tag_limit_reached`: the analysis has 100 tags already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    untagLibraryItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `analysis_id` of a library item. */
+                analysis_id: string;
+                /** @description The identity of a tag of the caller. */
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The analysis no longer has the tag. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An identifier is not a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The analysis does not have the tag, or one of them is absent or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     searchLibrary: {
         parameters: {
             query?: {
@@ -5068,6 +6094,8 @@ export interface operations {
                 q?: string;
                 /** @description Optional effective state: read or unread. */
                 read_state?: string;
+                /** @description Optional tag of the caller. An unknown tag gives an empty page. */
+                tag_id?: string;
                 /** @description Page size from 1 through 100; defaults to 25. */
                 limit?: string;
                 /** @description Non-negative zero-based page offset; defaults to 0. */
@@ -5099,6 +6127,317 @@ export interface operations {
             };
             /** @description The session does not authenticate here. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listLibraryTags: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description Non-negative zero-based page offset; defaults to 0. */
+                offset?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A bounded page of tags. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryTagPage"];
+                };
+            };
+            /** @description The page bounds are not valid, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    createLibraryTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryName"];
+            };
+        };
+        responses: {
+            /** @description The new tag. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryTag"];
+                };
+            };
+            /** @description The name is empty, has U+0000 or more than 128 characters, or a member is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.library.name_taken`: another tag of the caller has this name, without regard to case. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    deleteLibraryTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of a tag of the caller. */
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tag is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An identifier is not a UUID. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The tag is absent or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    renameLibraryTag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of a tag of the caller. */
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryName"];
+            };
+        };
+        responses: {
+            /** @description The tag has the name. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The identifier is not a UUID, or the name is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The tag is absent or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.library.name_taken`: another tag of the caller has this name, without regard to case. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7375,6 +8714,8 @@ export interface operations {
                 q?: string;
                 /** @description Optional effective state: read or unread. */
                 read_state?: string;
+                /** @description Optional tag of the caller. An unknown tag gives an empty page. */
+                tag_id?: string;
                 /** @description Page size from 1 through 100; defaults to 25. */
                 limit?: string;
                 /** @description Non-negative zero-based page offset; defaults to 0. */
@@ -7440,6 +8781,8 @@ export interface operations {
                 q?: string;
                 /** @description Optional effective state: read or unread. */
                 read_state?: string;
+                /** @description Optional tag of the caller. An unknown tag gives an empty page. */
+                tag_id?: string;
                 /** @description Page size from 1 through 100; defaults to 25. */
                 limit?: string;
                 /** @description Non-negative zero-based page offset; defaults to 0. */

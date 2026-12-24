@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react"
+import { SelectField } from "@/components/select-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { ReadState, SearchState } from "./search-state"
+import { TagFilter } from "./tag-filter"
 
 /** The limit of the server. A pattern counts characters, `maxLength` does not. */
 const QUERY_PATTERN = ".{0,512}"
@@ -64,23 +66,18 @@ export function SearchControls({
           </p>
         ) : null}
       </div>
-      <div className="flex flex-col gap-1.5">
-        <label className="text-caption font-medium" htmlFor="read-state">
-          Read state
-        </label>
-        <select
-          className="h-8 rounded-lg border border-input bg-background px-2.5 text-body outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          id="read-state"
-          onChange={(event) =>
-            onChange({ read: (event.target.value || null) as ReadState | null })
-          }
-          value={state.read ?? ""}
-        >
-          <option value="">Read and unread</option>
-          <option value="unread">Unread</option>
-          <option value="read">Read</option>
-        </select>
-      </div>
+      <SelectField
+        label="Read state"
+        onChange={(read) =>
+          onChange({ read: (read || null) as ReadState | null })
+        }
+        value={state.read ?? ""}
+      >
+        <option value="">Read and unread</option>
+        <option value="unread">Unread</option>
+        <option value="read">Read</option>
+      </SelectField>
+      <TagFilter onChange={(tag) => onChange({ tag })} tag={state.tag} />
       <Button
         className="sm:mt-6"
         disabled={pending}
