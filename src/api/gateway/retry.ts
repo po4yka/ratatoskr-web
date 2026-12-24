@@ -19,6 +19,8 @@ export interface AttemptOutcome {
   networkError?: boolean
   status?: number
   detail?: EnvelopeDetail
+  /** The wait that a `Retry-After` header asks for. */
+  retryAfterSeconds?: number
 }
 
 /** Whether the answer itself is worth another attempt, given a safe method. */
@@ -63,6 +65,15 @@ export function backoffDelayMs(
   return Math.min(options.capMs, raw)
 }
 
+/** A page shows only that it loads, so it does not wait longer than this. */
+const LONGEST_WAIT_MS = 5000
+
+/** The wait before the next attempt, or null when the caller has to decide. */
+function waitBefore(used: number, outcome: AttemptOutcome): number | null {
+  const asked = (outcome.retryAfterSeconds ?? 0) * 1000
+  return asked > LONGEST_WAIT_MS ? null : Math.max(backoffDelayMs(used), asked)
+}
+
 export interface BoundedSendResult {
   attemptsUsed: number
   outcome: AttemptOutcome
@@ -85,7 +96,9 @@ export async function sendWithBoundedRetries(args: {
     isTransientFailure(outcome) &&
     used < args.attempts
   ) {
-    await args.sleep(backoffDelayMs(used))
+    const wait = waitBefore(used, outcome)
+    if (wait === null) break
+    await args.sleep(wait)
     outcome = await args.attempt()
     used += 1
   }

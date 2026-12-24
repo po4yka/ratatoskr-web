@@ -25,11 +25,24 @@ const routes = [
   { name: "devices", path: "/devices", credential: "owner-credential" },
   { name: "passkeys", path: "/passkeys", credential: "owner-credential" },
   { name: "login", path: "/login", credential: null },
-  { name: "search", path: "/", credential: "owner-credential" },
+  {
+    name: "search",
+    path: "/",
+    credential: "owner-credential",
+    content: "Evidence at the boundary",
+  },
   {
     name: "reader",
     path: "/documents/018f0000-0000-7000-8000-00000000f001",
     credential: "owner-credential",
+    // It is in the last part, so the whole document is there.
+    content: "The analysis did not get this sentence.",
+  },
+  {
+    name: "capture operation",
+    path: "/operations/018f0000-0000-7000-8000-000000000103",
+    credential: "owner-credential",
+    content: "Stop…",
   },
 ] as const
 
@@ -53,6 +66,9 @@ for (const route of routes) {
         }, theme)
         await page.goto(route.path)
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+        // The heading of these pages is there before their data.
+        if ("content" in route)
+          await expect(page.getByText(route.content)).toBeVisible()
 
         const result = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

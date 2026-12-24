@@ -159,6 +159,46 @@ describe("the bounded attempt loop", () => {
   })
 })
 
+describe("the wait that the server asks for", () => {
+  /** One retryable refusal with this wait, then a success. */
+  async function refusedOnce(retryAfterSeconds: number) {
+    const sleptMs: number[] = []
+    let calls = 0
+    const result = await sendWithBoundedRetries({
+      attempts: 3,
+      sleep: async (ms) => void sleptMs.push(ms),
+      attempt: async () => {
+        calls += 1
+        return calls > 1
+          ? outcome({ settled: true })
+          : outcome({
+              status: 429,
+              detail: { retryable: true },
+              retryAfterSeconds,
+            })
+      },
+    })
+    return { calls, sleptMs, settled: result.outcome.settled }
+  }
+
+  it("is the shortest wait before the next attempt", async () => {
+    expect(await refusedOnce(5)).toEqual({
+      calls: 2,
+      sleptMs: [5000],
+      settled: true,
+    })
+    expect((await refusedOnce(0)).sleptMs).toEqual([150])
+  })
+
+  it("goes to the caller when a page cannot wait so long", async () => {
+    expect(await refusedOnce(6)).toEqual({
+      calls: 1,
+      sleptMs: [],
+      settled: false,
+    })
+  })
+})
+
 describe("backoff arithmetic", () => {
   it("doubles per attempt and clamps at the cap", () => {
     expect(backoffDelayMs(1)).toBe(150)

@@ -26,6 +26,7 @@ All tabs of a browser share one cookie, so a `401` can mean that another tab has
 - Only `GET`, `HEAD` and `OPTIONS` are retried. A changing method is sent once.
 - A retry follows a network error, a `5xx`, or a `429` whose error envelope says `retryable: true`. An envelope with `retryable: false` always stops the retry.
 - A request makes at most 3 attempts by default. The bound is configurable. The wait starts at 150 ms, doubles each time and never exceeds 2 seconds.
+- When the answer has `Retry-After`, the wait is at least that long. If it is longer than 5 seconds, the gateway does not retry, and the caller gets the failure with `retryAfterSeconds`.
 - After the last attempt, the caller gets the last failure.
 
 ## Failure kinds

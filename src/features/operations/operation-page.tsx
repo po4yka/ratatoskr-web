@@ -2,11 +2,13 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router"
 import { useGateway } from "@/api/gateway/context"
+import type { HttpApiError } from "@/api/gateway/errors"
 import { Button } from "@/components/ui/button"
 import {
   captureUrlFor,
   rememberCapture,
 } from "@/features/capture/capture-intent"
+import { AnalysisNote } from "./analysis-note"
 import {
   applyProgress,
   applySnapshot,
@@ -15,8 +17,15 @@ import {
   type TrackedOperation,
 } from "./operation-state"
 import { consumeProgress } from "./operation-stream"
+import { StopOperation } from "./stop-operation"
 
 const pollIntervalMs = 3000
+
+/** The wait that a refusal asks for, at least `shortest`. */
+function waitAfter(failure: unknown, shortest: number): number {
+  const { retryAfterSeconds = 0 } = (failure ?? {}) as Partial<HttpApiError>
+  return Math.max(shortest, retryAfterSeconds * 1000)
+}
 
 export default function OperationPage() {
   const gateway = useGateway()
@@ -40,11 +49,14 @@ export default function OperationPage() {
         if (repeat && !isTerminal(value.status))
           timer = window.setTimeout(() => void read(true), pollIntervalMs)
         return value
-      } catch {
+      } catch (failure) {
         if (alive) {
           setError(true)
           setMode("polling")
-          timer = window.setTimeout(() => void read(true), pollIntervalMs)
+          timer = window.setTimeout(
+            () => void read(true),
+            waitAfter(failure, pollIntervalMs)
+          )
         }
         return null
       }
@@ -67,10 +79,13 @@ export default function OperationPage() {
             setTracked((current) => applyProgress(current, event.snapshot))
         })
         if (alive) void read(true)
-      } catch {
+      } catch (failure) {
         if (alive) {
           setMode("polling")
-          void read(true)
+          timer = window.setTimeout(
+            () => void read(true),
+            waitAfter(failure, 0)
+          )
         }
       }
     })()
@@ -81,19 +96,14 @@ export default function OperationPage() {
   }, [gateway, operationId])
 
   const snapshot = tracked?.snapshot ?? null
-  const ended = snapshot !== null && isTerminal(snapshot.status)
-  const resultOf = (kind: string) =>
-    snapshot?.results?.find((result) => result.result_kind === kind)
   // The reader shows an analysis. The id of the document opens nothing.
-  const analysis = resultOf("knowledge.analysis")
+  const analysis = snapshot?.results?.find(
+    (result) => result.result_kind === "knowledge.analysis"
+  )
   const readerPath =
-    ended && analysis !== undefined
+    snapshot !== null && isTerminal(snapshot.status) && analysis !== undefined
       ? `/documents/${analysis.target.replace(/^analysis:/, "")}`
       : null
-  const hasOnlyDocument =
-    ended &&
-    analysis === undefined &&
-    resultOf("content.document") !== undefined
   const autoReaderPath = snapshot?.status === "succeeded" ? readerPath : null
   const retryUrl = operationId ? captureUrlFor(operationId) : null
 
@@ -151,12 +161,15 @@ export default function OperationPage() {
           {failure.message}
         </p>
       ))}
-      {hasOnlyDocument ? (
-        <p className="text-body">
-          The document is saved, but it has no analysis, so your archive does
-          not show it.
-        </p>
-      ) : null}
+      <AnalysisNote operation={snapshot} />
+      <StopOperation
+        key={snapshot.operation_id}
+        gateway={gateway}
+        onAnswer={(answer) =>
+          setTracked((current) => applySnapshot(current, answer))
+        }
+        operation={snapshot}
+      />
       {snapshot.retryable &&
       isTerminal(snapshot.status) &&
       retryUrl !== null ? (

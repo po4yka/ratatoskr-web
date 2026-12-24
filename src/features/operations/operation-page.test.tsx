@@ -8,11 +8,12 @@ import type { components } from "@/api/generated/schema"
 import { rememberCapture } from "@/features/capture/capture-intent"
 import OperationPage from "./operation-page"
 
-type Snapshot = components["schemas"]["OperationSnapshot"]
+type Snapshot = components["schemas"]["OperationView"]
 
 function snapshot(over: Partial<Snapshot>): Snapshot {
   return {
     accepted_at: "2026-08-27T00:00:00Z",
+    cancellable: false,
     correlation_id: "operation:1",
     kind: "content.capture.submit",
     operation_id: "operation-1",

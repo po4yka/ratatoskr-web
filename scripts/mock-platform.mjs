@@ -17,6 +17,7 @@ const ids = {
   member: "018f0000-0000-7000-8000-000000000002",
   operation: "018f0000-0000-7000-8000-000000000101",
   partial: "018f0000-0000-7000-8000-000000000102",
+  capture: "018f0000-0000-7000-8000-000000000103",
   schedule: "018f0000-0000-7000-8000-000000000201",
   audit: "018f0000-0000-7000-8000-000000000301",
 }
@@ -216,6 +217,40 @@ const analysisId = "018f0000-0000-7000-8000-00000000f001"
 const documentId = "018f0000-0000-7000-8000-00000000f101"
 const articleTitle = "Evidence at the boundary"
 let readState = "unread"
+let captureStatus = "running"
+
+/** The capture of the owner: its analysis runs until the owner stops it. */
+function captureRoutes(request, response, url) {
+  const capture = `/v1/operations/${ids.capture}`
+  const view = () => ({
+    operation_id: ids.capture,
+    kind: "content.capture.submit",
+    status: captureStatus,
+    stage: captureStatus === "running" ? "analysis" : null,
+    correlation_id: `operation:${ids.capture}`,
+    retryable: false,
+    cancellable: captureStatus === "running",
+    accepted_at: now,
+    status_changed_at: now,
+    results: [
+      { result_kind: "content.document", target: `document:${documentId}` },
+    ],
+    ...(captureStatus === "running" ? {} : { terminated_at: now }),
+  })
+  if (url.pathname === capture) return send(response, 200, view())
+  if (url.pathname === `${capture}/cancel` && request.method === "POST") {
+    // The service confirms the stop only after this answer.
+    const before = view()
+    captureStatus = "cancelled"
+    return send(response, 202, before)
+  }
+  return error(
+    response,
+    404,
+    "platform.resource.not_found",
+    "The requested resource does not exist."
+  )
+}
 
 const libraryAnalysis = {
   analysis_id: analysisId,
@@ -543,6 +578,7 @@ async function control(request, response, pathname) {
     passkeys = []
     challenges = new Map()
     readState = "unread"
+    captureStatus = "running"
     webSignIn = true
     return send(response, 200, { scenario })
   }
@@ -617,6 +653,8 @@ async function route(request, response) {
     )
   }
   if (url.pathname === "/v1/sessions") return send(response, 200, sessionList)
+  if (url.pathname.startsWith("/v1/operations/") && isOwner(request))
+    return captureRoutes(request, response, url)
   if (url.pathname.startsWith("/v1/library/") && isOwner(request))
     return libraryRoutes(request, response, url)
   if (url.pathname.startsWith("/v1/passkeys") && isOwner(request))
