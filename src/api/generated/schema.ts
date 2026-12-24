@@ -754,6 +754,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sessions/browser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange a sign-in code for a browser session
+         * @description Sets the session cookie `__Host-ratatoskr-session` (`HttpOnly`, `Secure`, `SameSite=Strict`, host-only). The credential is in the cookie and never in a body. The session ends after seven days without a refresh, and 30 days after the sign-in at the latest.
+         *
+         *     A session that the cookie of the request still names is revoked. A wrong, used, replaced or expired code gets one refusal.
+         */
+        post: operations["openBrowserSession"];
+        /**
+         * Sign this browser out
+         * @description Revokes the session in the cookie and clears the cookie. A repeat, and a cookie that names no live session, get the same answer.
+         */
+        delete: operations["closeBrowserSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/browser/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get a one-time browser sign-in code for a linked Telegram user
+         * @description For `ratatoskr-telegram` alone: it takes the signed assertion of `POST /v1/sessions/telegram`, and answers with a code that the bot shows to the person. The code opens one browser session, expires after five minutes, and replaces the code before it.
+         *
+         *     This route links no account and creates no user. A Telegram account that is not linked to an active user gets 404; it is linked by its first `POST /v1/sessions/telegram`.
+         */
+        post: operations["issueBrowserSignInCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/browser/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extend the browser session and replace its cookie
+         * @description Replaces the credential of the session in the cookie; the old one stops working at once. `issued_at` stays the time of the sign-in, and `expires_at` never passes 30 days after it.
+         *
+         *     A 401 does not clear the cookie: when two tabs refresh at the same moment, the second one gets the 401 while the browser already holds the new cookie. Repeat the original request once before you show the sign-in page.
+         */
+        post: operations["refreshBrowserSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sessions/device": {
         parameters: {
             query?: never;
@@ -1361,6 +1431,30 @@ export interface components {
             /** @description Service that owns the bytes and their lifecycle. */
             owner_service: components["schemas"]["BlobOwner"];
         };
+        /** @description The answer of `POST /v1/sessions/browser/codes`. */
+        BrowserCodeIssued: {
+            /** @description The one-time code, `XXXX-XXXX-XXXX`. It is shown once. */
+            code: string;
+            /** @description When the code expires: five minutes after issue. */
+            expires_at: string;
+        };
+        /** @description A browser session. Its credential is only in the cookie. */
+        BrowserSession: {
+            /** @description When the session ends without a refresh. */
+            expires_at: string;
+            /** @description When the person signed in. A refresh does not change it. */
+            issued_at: string;
+            /**
+             * Format: uuid
+             * @description The session, as `GET /v1/sessions` lists it.
+             */
+            session_id: string;
+            /**
+             * Format: uuid
+             * @description The internal user.
+             */
+            user_id: string;
+        };
         /** @description What a client is told it may do. */
         CapabilityDocument: {
             /** @description The major version of this API surface. */
@@ -1871,6 +1965,11 @@ export interface components {
              *     `update`, `rename`, `move`, `delete`, `set_property` or `resolve_conflict`).
              */
             operation: components["schemas"]["WriteOperation"];
+        };
+        /** @description What the browser sends to `POST /v1/sessions/browser`. */
+        OpenBrowserSession: {
+            /** @description The code from the bot. Case, spaces and dashes do not matter. */
+            code: string;
         };
         /** @description What a logging-in device presents. */
         OpenDeviceSession: {
@@ -5285,6 +5384,278 @@ export interface operations {
                 };
             };
             /** @description A dependency did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    openBrowserSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Always `1`. Another origin cannot send it without a CORS preflight, which Edge never answers. */
+                "X-Ratatoskr-Web-Request": string;
+                /** @description The configured web origin, exactly. The browser sets it. */
+                Origin: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenBrowserSession"];
+            };
+        };
+        responses: {
+            /** @description Signed in. `Set-Cookie` carries the credential. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowserSession"];
+                };
+            };
+            /** @description The body is not readable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The code opens no session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The request header is missing, or the origin is not the web origin. Nothing was changed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment has no web origin. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many sign-in attempts at this server. Retry later. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description A dependency did not answer in time. Nothing was changed. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    closeBrowserSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Always `1`. Another origin cannot send it without a CORS preflight, which Edge never answers. */
+                "X-Ratatoskr-Web-Request": string;
+                /** @description The configured web origin, exactly. The browser sets it. */
+                Origin: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out. `Set-Cookie` clears the cookie. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request header is missing, or the origin is not the web origin. Nothing was changed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment has no web origin. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description A dependency did not answer in time. Nothing was changed. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    issueBrowserSignInCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExchangeAssertion"];
+            };
+        };
+        responses: {
+            /** @description The code. It appears in this response and nowhere else. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowserCodeIssued"];
+                };
+            };
+            /** @description The body is not readable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The assertion was not believed, for a reason this API does not disclose. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.resource.not_found`: the account is not linked to an active user. `platform.route.not_found`: this deployment has no web origin. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description More than five codes in a minute for this user. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description A dependency did not answer in time. Nothing was changed. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    refreshBrowserSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Always `1`. Another origin cannot send it without a CORS preflight, which Edge never answers. */
+                "X-Ratatoskr-Web-Request": string;
+                /** @description The configured web origin, exactly. The browser sets it. */
+                Origin: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The same session. `Set-Cookie` carries its new credential. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowserSession"];
+                };
+            };
+            /** @description The cookie is absent or authenticates nothing. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The request header is missing, or the origin is not the web origin. Nothing was changed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment has no web origin. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The allowance of this user is spent. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description A dependency did not answer in time. Nothing was changed. */
             504: {
                 headers: {
                     [name: string]: unknown;
