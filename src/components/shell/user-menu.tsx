@@ -29,6 +29,9 @@ export function UserMenu() {
           <DropdownMenuItem onClick={() => void navigate("/sessions")}>
             Sessions
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => void navigate("/devices")}>
+            Devices
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 

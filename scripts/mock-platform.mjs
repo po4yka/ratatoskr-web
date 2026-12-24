@@ -169,6 +169,46 @@ const sessionList = {
   next_cursor: null,
 }
 
+const firstDevices = () => [
+  {
+    device_id: "018f0000-0000-7000-8000-00000000d001",
+    kind: "browser_extension",
+    display_name: "Work laptop",
+    created_at: now,
+    last_seen_at: now,
+  },
+  {
+    device_id: "018f0000-0000-7000-8000-00000000d002",
+    kind: "mobile",
+    display_name: null,
+    created_at: now,
+    last_seen_at: null,
+  },
+]
+let devices = firstDevices()
+
+function deviceRoutes(request, response, pathname) {
+  if (pathname === "/v1/devices" && request.method === "GET")
+    return send(response, 200, { devices, next_cursor: null })
+  if (pathname === "/v1/devices/pairing-codes" && request.method === "POST")
+    return send(response, 201, {
+      code: "synthetic-pairing-code-000000000000000000001",
+      expires_at: "2099-01-01T00:00:00Z",
+    })
+  const left = devices.filter(
+    (device) => pathname !== `/v1/devices/${device.device_id}`
+  )
+  if (request.method !== "DELETE" || left.length === devices.length)
+    return error(
+      response,
+      404,
+      "platform.resource.not_found",
+      "The requested resource does not exist."
+    )
+  devices = left
+  return send(response, 204)
+}
+
 function send(response, code, body, cookie) {
   response.writeHead(code, {
     "Cache-Control": "no-store",
@@ -276,6 +316,7 @@ async function control(request, response, pathname) {
     scenario = "owner"
     sessions = firstSessions()
     codes = firstCodes()
+    devices = firstDevices()
     webSignIn = true
     return send(response, 200, { scenario })
   }
@@ -345,6 +386,8 @@ async function route(request, response) {
     )
   }
   if (url.pathname === "/v1/sessions") return send(response, 200, sessionList)
+  if (url.pathname.startsWith("/v1/devices"))
+    return deviceRoutes(request, response, url.pathname)
   if (url.pathname.startsWith("/v1/sites") && !isOwner(request)) {
     return error(
       response,

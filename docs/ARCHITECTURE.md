@@ -220,6 +220,7 @@ completes invalidates the searches and collections it touched.
 /connections              provider accounts
 /operations/:id           user operation monitoring
 /sessions                 the sessions of the user
+/devices                  pairing codes and the paired devices
 /ops                      owner deployment operation inspector
 /ops/operations/:id       owner operation detail
 /ops/schedules            owner schedule visibility
@@ -270,8 +271,10 @@ submit -> operation ID -> stream phases -> terminal state
 - sign-out asks first and calls `DELETE /v1/sessions/browser`. The client counts as signed out only
   after the server confirmed it;
 - a session that ends outside this tab, at the server or in another tab, opens the sign-in page;
-- `/sessions` lists the sessions and ends the `site_owner` ones; ending any other session and a list
-  of paired devices are target architecture;
+- `/sessions` lists the sessions and ends the `site_owner` ones; ending any other session is target
+  architecture;
+- `/devices` creates a pairing code, lists the paired devices and revokes one, which ends its
+  sessions. The code is only in the state of the open page;
 - provider tokens never reach the browser at all.
 
 ## 12. Truthful rendering

@@ -1,4 +1,5 @@
 import type { SignInOutcome } from "@/auth/provider"
+import { waitText } from "@/lib/wait-text"
 
 /** What the form shows after an attempt; `incomplete` never left the page. */
 export type SignInProblem =
@@ -24,18 +25,9 @@ const MESSAGES: Record<
     "The server could not finish the sign-in. Try the same code again in a moment.",
 }
 
-/** The server allows 20 attempts in a minute, for all users together. */
-const DEFAULT_WAIT_SECONDS = 60
-
-function waitText(seconds: number): string {
-  if (seconds < 60) return `${seconds} seconds`
-  const minutes = Math.ceil(seconds / 60)
-  return minutes === 1 ? "a minute" : `${minutes} minutes`
-}
-
 export function describeSignInProblem(problem: SignInProblem): string {
   if (problem.status !== "rate-limited") return MESSAGES[problem.status]
-  const wait = waitText(problem.retryAfterSeconds ?? DEFAULT_WAIT_SECONDS)
+  const wait = waitText(problem.retryAfterSeconds)
   return `There were too many sign-in attempts at this server. Try again in ${wait}.`
 }
 

@@ -160,8 +160,10 @@ elapsed time, and it never reports success it has not been told about.
 - sign-out asks first and ends the session at the server and in every tab. It claims nothing until the
   server has confirmed it;
 - provider tokens are never delivered to the browser at all;
-- `/sessions` lists every session and ends the `site_owner` sessions. Ending the other sessions, and
-  a list of paired devices, are not built.
+- `/sessions` lists every session and ends the `site_owner` sessions. Ending the other sessions is not
+  built;
+- `/devices` creates a pairing code for the browser extension or the mobile app, lists the paired
+  devices and revokes one.
 
 ## Truthfulness invariants
 
