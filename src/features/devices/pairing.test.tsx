@@ -88,8 +88,11 @@ describe("a pairing code", () => {
       { kind: "terminal", status: 429, retryAfterSeconds: 7 },
       /try again in 7 seconds/i,
     ],
-    [{ kind: "offline" }, /you are offline/i],
-    [{ kind: "terminal", status: 504 }, /in time/i],
+    [{ kind: "offline" }, /no answer.*not known whether a code was created/i],
+    [
+      { kind: "terminal", status: 504 },
+      /no answer.*not known whether a code was created/i,
+    ],
     [{ kind: "invalid", status: 400 }, /no code was created/i],
   ])("explains the failure %j and shows no code", async (failure, message) => {
     renderDevices({ [CREATE]: failing(failure) })

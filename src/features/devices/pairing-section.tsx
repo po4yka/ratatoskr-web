@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { describeFailure } from "@/lib/request-failure"
+import { describeWriteFailure } from "@/lib/request-failure"
 import type { DevicesSource, PairingCodeIssued } from "./devices-source"
 import { PairingCode } from "./pairing-code"
 
@@ -36,7 +36,12 @@ function usePairingCode(source: DevicesSource) {
       if (issued === undefined) setProblem("No code was created.")
       else setShown({ client, issued })
     } catch (failure) {
-      setProblem(describeFailure(failure, "No code was created."))
+      setProblem(
+        describeWriteFailure(failure, {
+          refused: "No code was created.",
+          unknown: "a code was created. Create a new one: it replaces the last",
+        })
+      )
     } finally {
       setPending(false)
     }

@@ -1,4 +1,4 @@
-import type { HttpApiError } from "@/api/gateway/errors"
+import type { ApiError, HttpApiError } from "@/api/gateway/errors"
 import { waitText } from "./wait-text"
 
 const FAILURES: Readonly<Record<string, string>> = {
@@ -19,4 +19,27 @@ export function describeFailure(failure: unknown, fallback: string): string {
   if (status === 504)
     return `The server did not answer in time. ${fallback} Try again.`
   return FAILURES[kind ?? ""] ?? fallback
+}
+
+/**
+ * Whether a write can have been done all the same: no answer came, or one that
+ * says only that the server did not finish in time or at all.
+ */
+export function isUnclear(failure: unknown): boolean {
+  if ((failure as Partial<ApiError> | null)?.kind === "revoked") return false
+  const { status } = (failure ?? {}) as Partial<HttpApiError>
+  return status === undefined || status >= 500
+}
+
+/**
+ * One sentence for a failed write. `refused` is for an answer that rules the
+ * change out, and `unknown` for one that leaves it open.
+ */
+export function describeWriteFailure(
+  failure: unknown,
+  { refused, unknown }: { readonly refused: string; readonly unknown: string }
+): string {
+  if (isUnclear(failure))
+    return `No answer came from the server in time, so it is not known whether ${unknown}.`
+  return describeFailure(failure, refused)
 }

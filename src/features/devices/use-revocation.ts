@@ -1,5 +1,5 @@
 import type { HttpApiError } from "@/api/gateway/errors"
-import { describeFailure } from "@/lib/request-failure"
+import { describeWriteFailure } from "@/lib/request-failure"
 import { useRemoval } from "@/lib/use-removal"
 import {
   deviceName,
@@ -28,6 +28,9 @@ export function useRevocation(
     },
     onGone,
     describe: (failure) =>
-      `${describeFailure(failure, "The device was not revoked.")} The device may still have access.`,
+      `${describeWriteFailure(failure, {
+        refused: "The device was not revoked.",
+        unknown: "the device was revoked",
+      })} The device may still have access.`,
   })
 }

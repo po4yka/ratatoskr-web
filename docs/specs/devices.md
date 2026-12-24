@@ -21,17 +21,17 @@ The page `/devices`, where a user connects the browser extension or the mobile a
 
 - The question names the device, when it was paired and the consequence: the device is signed out at once and needs a new code. The safe answer has the focus.
 - `DELETE /v1/devices/{device_id}` revokes the device and its sessions. The question stays open and cannot be closed until the server has answered.
-- Only a confirmed answer removes the device from the page. After another failure the question says that the device may still have access, and offers to try again.
+- Only a confirmed answer removes the device from the page. After another failure the question says that the device may still have access, and offers to try again. When no clear answer came, it says that the outcome is not known.
 - `404` means that the server does not know the device any more. The page says so and removes it.
 - After the removal the focus moves to the sentence with the outcome. A list that was asked for before the revocation does not bring the device back.
 
 ## Failures
 
-| Answer        | Message                                                                       |
-| ------------- | ----------------------------------------------------------------------------- |
-| `429`         | Try again after the time in `Retry-After`, or in a minute without that header |
-| `504`         | The server did not answer in time, and nothing was changed                    |
-| No connection | You are offline                                                               |
-| `401`         | The sign-in page opens, as [session-auth.md](session-auth.md) describes       |
+| Answer        | Message                                                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `429`         | Try again after the time in `Retry-After`, or in a minute without that header                                                           |
+| `504`         | The server did not answer in time. After a request for a code or a revocation it is not known whether it was done, and the page says so |
+| No connection | You are offline. For a code or a revocation the same as after `504`                                                                     |
+| `401`         | The sign-in page opens, as [session-auth.md](session-auth.md) describes                                                                 |
 
 Tests: `src/features/devices/pairing.test.tsx`, `src/features/devices/device-list.test.tsx`, `src/features/devices/device-revocation.test.tsx`, `e2e/devices.spec.ts`.
