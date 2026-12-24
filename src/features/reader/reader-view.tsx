@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button"
 import { AnalysisSection } from "./analysis-section"
 import { CollectSection } from "./collect-section"
 import { DocumentSection } from "./document-section"
+import { FavoriteControl } from "./favorite-control"
 import { ProvenanceSection } from "./provenance-section"
 import { ReadStateControl } from "./read-state-control"
 import type { ReaderPreferences } from "./reader-preferences"
@@ -34,6 +35,7 @@ export function ReaderView({
       <div className="flex flex-wrap items-center gap-3">
         <ReaderSettings onChange={onPreferences} preferences={preferences} />
         <ReadStateControl initial={analysis.read_state} source={source} />
+        <FavoriteControl initial={analysis.favorite} source={source} />
       </div>
       {document.isWhole ? (
         <div className="flex flex-wrap items-center gap-3 text-body text-muted-foreground">

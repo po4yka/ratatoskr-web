@@ -217,6 +217,7 @@ const analysisId = "018f0000-0000-7000-8000-00000000f001"
 const documentId = "018f0000-0000-7000-8000-00000000f101"
 const articleTitle = "Evidence at the boundary"
 let readState = "unread"
+let favorite = false
 let captureStatus = "running"
 
 /** The capture of the owner: its analysis runs until the owner stops it. */
@@ -396,10 +397,10 @@ async function collectionItems(request, response, { url, id, item }) {
   const collection = collections.find((known) => known.id === id)
   if (collection === undefined) return missing(response)
   if (item === undefined)
-    return send(
-      response,
-      200,
-      pageOf(
+    return send(response, 200, {
+      name: collection.name,
+      item_count: collection.items.length,
+      ...pageOf(
         url,
         collection.items.map((analysis, position) => ({
           position,
@@ -408,8 +409,8 @@ async function collectionItems(request, response, { url, id, item }) {
           title: analysis === analysisId ? articleTitle : "A second document",
           read_state: analysis === analysisId ? readState : "unread",
         }))
-      )
-    )
+      ),
+    })
   const rest = collection.items.filter((analysis) => analysis !== item)
   if (request.method === "DELETE") {
     collection.items = rest
@@ -470,7 +471,7 @@ async function libraryRoutes(request, response, url) {
     return send(response, 200, {
       ...libraryAnalysis,
       read_state: readState,
-      favorite: false,
+      favorite,
       tags: tags
         .filter(({ id }) => itemTags.includes(id))
         .map(({ id, name }) => ({ tag_id: id, name })),
@@ -489,6 +490,10 @@ async function libraryRoutes(request, response, url) {
   if (url.pathname === `${item}/read-state` && request.method === "PUT") {
     readState = (await readJson(request)).read_state
     return send(response, 200, { read_state: readState })
+  }
+  if (url.pathname === `${item}/favorite` && request.method === "PUT") {
+    favorite = (await readJson(request)).favorite
+    return send(response, 200, { favorite })
   }
   return error(
     response,
@@ -714,6 +719,7 @@ async function control(request, response, pathname) {
     passkeys = []
     challenges = new Map()
     readState = "unread"
+    favorite = false
     resetLibrary()
     captureStatus = "running"
     webSignIn = true

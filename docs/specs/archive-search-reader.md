@@ -40,9 +40,15 @@ Both need the capability `library.search`, because the routes of one analysis ha
 - The reader shows the state from the answer about the analysis and offers the other one. "Mark as read" and "Mark as unread" send `PUT /v1/library/items/{analysis_id}/read-state`. The page shows the state that the server stored.
 - After a failure without a clear answer, the page says that the outcome is not known.
 
+## Favorite
+
+- The reader shows whether the document is a favorite. "Add to favorites" and "Remove from favorites" send `PUT /v1/library/items/{analysis_id}/favorite`. The route has no capability name, so the control is there with the reader.
+- The page shows the flag that the server stored. A click while a change is on its way does nothing.
+- After a failure the page keeps the last flag that the server named and says that the change was refused or that its outcome is not known. The next click asks for the same change again, which is safe to repeat.
+
 ## Settings and progress
 
 - Font size, line height, line width, theme and font family are kept in local storage and come back at the next visit. If a stored value is not valid, the reader uses the default settings.
 - For a document that is loaded whole, the reader shows the progress and stores it as a ratio of the scrollable distance. "Resume" goes to the ratio of the last visit: one half of 800 pixels gives 400 pixels. A stored value that is not valid is ignored.
 
-Tests: `src/features/search/search-page.test.tsx`, `src/features/search/search-tag.test.tsx`, `src/features/reader/reader-page.test.tsx`, `src/features/reader/reader-organize.test.tsx`, `src/features/reader/document-parts.test.tsx`, `src/features/reader/reader-blocks.test.tsx`, `src/features/reader/reader-preferences.test.ts`, `src/features/reader/reader-progress.test.ts`, `e2e/library.spec.ts`, `e2e/organize.spec.ts`.
+Tests: `src/features/search/search-page.test.tsx`, `src/features/search/search-tag.test.tsx`, `src/features/reader/reader-page.test.tsx`, `src/features/reader/reader-organize.test.tsx`, `src/features/reader/favorite.test.tsx`, `src/features/reader/document-parts.test.tsx`, `src/features/reader/reader-blocks.test.tsx`, `src/features/reader/reader-preferences.test.ts`, `src/features/reader/reader-progress.test.ts`, `e2e/library.spec.ts`, `e2e/organize.spec.ts`.
