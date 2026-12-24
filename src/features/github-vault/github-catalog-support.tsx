@@ -25,6 +25,8 @@ export function ConnectionCard({
     if (!token.trim()) return setError("A personal access token is required.")
     try {
       setPending(true)
+      // The request holds the token now, and the page has no more use for it.
+      setToken("")
       await onConnect(token)
       setError(null)
       setStatus("GitHub connection submitted.")
@@ -32,7 +34,6 @@ export function ConnectionCard({
       setError(describeFailure(reason))
     } finally {
       setPending(false)
-      setToken("")
     }
   }
 

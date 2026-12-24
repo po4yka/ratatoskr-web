@@ -66,6 +66,19 @@ describe("GitHubCatalogPage", () => {
     expect(document.body).not.toHaveTextContent("ghp_never_render_this")
   })
 
+  it("drops the token when it is sent, not when the answer comes", async () => {
+    renderCatalog(sourceOf({ connectPat: () => new Promise(() => {}) }))
+    const field = await screen.findByLabelText(/personal access token/i)
+    fireEvent.change(field, { target: { value: "ghp_never_render_this" } })
+
+    fireEvent.click(screen.getByRole("button", { name: /connect with token/i }))
+
+    expect(field).toHaveValue("")
+    expect(
+      screen.getByRole("button", { name: /connecting github/i })
+    ).toBeDisabled()
+  })
+
   it("offers the supplied OAuth PKCE redirect", async () => {
     renderCatalog(sourceOf())
 
