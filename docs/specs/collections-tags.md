@@ -23,7 +23,7 @@ The routes have no capability name of their own. The pages need `library.search`
 - "Take out" removes the document from the collection only. It needs no question, because the document stays in the archive.
 - An item without an analysis has no link and no control, and the page says why.
 - An unknown id, the id of another user and an address that is no id show "No such collection".
-- The answer about a collection does not hold its name. The client looks it up in the list of the collections.
+- The page shows the name of the collection and the number of all its documents, both from the answer about the collection.
 - Documents come into a collection from the reader. See [archive-search-reader.md](archive-search-reader.md).
 
 ## Deletion

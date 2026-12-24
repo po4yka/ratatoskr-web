@@ -60,3 +60,15 @@ test("the keyboard moves a document and keeps its place", async ({ page }) => {
   await page.reload()
   await expect(documents.getByRole("link").last()).toHaveText(title)
 })
+
+test("a favorite stays after a reload", async ({ page }) => {
+  await page.goto(reader)
+  await page.getByRole("button", { name: "Add to favorites" }).press("Enter")
+  await expect(page.getByText("Added to favorites.")).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Remove from favorites" })
+  ).toBeFocused()
+
+  await page.reload()
+  await expect(page.getByText("Favorite", { exact: true })).toBeVisible()
+})

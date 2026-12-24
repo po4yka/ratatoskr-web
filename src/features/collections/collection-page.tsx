@@ -12,6 +12,7 @@ import {
   describeOrganizeFailure,
   untilGone,
 } from "@/features/organize/write-failure"
+import { documentCount } from "@/lib/document-count"
 import { usePageNumber } from "@/lib/use-page-number"
 import { useRemoval } from "@/lib/use-removal"
 import { CollectionRow } from "./collection-row"
@@ -129,11 +130,16 @@ export function CollectionPage({
       ) : (
         <>
           {value === null ? null : (
-            <CollectionActions
-              collectionId={collectionId}
-              name={value.name}
-              onRenamed={list.refresh}
-            />
+            <>
+              <p className="text-body text-muted-foreground">
+                {documentCount(value.item_count)}
+              </p>
+              <CollectionActions
+                collectionId={collectionId}
+                name={value.name}
+                onRenamed={list.refresh}
+              />
+            </>
           )}
           <ChangeOutcome change={change} focusRef={outcome} />
           <ListSection

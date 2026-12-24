@@ -8,14 +8,11 @@ export type TagSummary = Schemas["LibraryTagSummary"]
 export type Collection = Schemas["LibraryCollection"]
 export type CollectionSummary = Schemas["LibraryCollectionSummary"]
 export type CollectionItem = Schemas["LibraryCollectionItem"]
+export type CollectionContent = Schemas["LibraryCollectionItemPage"]
 
 export interface ItemPage<Item> {
   readonly items: readonly Item[]
   readonly has_more: boolean
-}
-
-export interface CollectionContent extends ItemPage<CollectionItem> {
-  readonly name: string
 }
 
 /** An object with the name that was asked for. An old one keeps its own. */
@@ -24,7 +21,6 @@ export interface Named<Item> {
   readonly isNew: boolean
 }
 
-const GONE: HttpApiError = { kind: "not-found", status: 404 }
 const PAGE_SIZE = 25
 const LARGEST_PAGE = 100
 const TAGS = "/v1/library/tags"
@@ -75,7 +71,6 @@ function namedObjects<Item extends { name: string }, Summary extends Item>(
 
   const body = (name: string): Schemas["LibraryName"] => ({ name: name.trim() })
   return {
-    find,
     page: (page: number, signal: AbortSignal) => read(pageQuery(page), signal),
     /** As many as one page can have, for a control that offers a choice. */
     choices: (signal: AbortSignal) =>
@@ -117,10 +112,6 @@ function namedObjects<Item extends { name: string }, Summary extends Item>(
 
 /** The calls about tags and collections, all through the one gateway. */
 export function organizeSource(gateway: Gateway) {
-  const collections = namedObjects<Collection, CollectionSummary>(
-    gateway,
-    COLLECTIONS
-  )
   const itemTag = (analysisId: string, tagId: string) =>
     `/v1/library/items/${encodeURIComponent(analysisId)}/tags/${encodeURIComponent(tagId)}`
   const collectionItem = (collectionId: string, analysisId: string) =>
@@ -128,31 +119,26 @@ export function organizeSource(gateway: Gateway) {
 
   return {
     tags: namedObjects<Tag, TagSummary>(gateway, TAGS),
-    collections,
+    collections: namedObjects<Collection, CollectionSummary>(
+      gateway,
+      COLLECTIONS
+    ),
     tag: (analysisId: string, tagId: string) =>
       gateway.request({ path: itemTag(analysisId, tagId), method: "PUT" }),
     untag: (analysisId: string, tagId: string) =>
       gateway.request({ path: itemTag(analysisId, tagId), method: "DELETE" }),
-    /**
-     * One page of a collection with its name. The answer about a collection
-     * does not hold the name yet, so it comes from the list of all.
-     */
+    /** One page of a collection, with its name and the count of all items. */
     async collection(
       collectionId: string,
       { page, signal }: { page: number; signal: AbortSignal }
     ): Promise<CollectionContent> {
-      const [content, summary] = await Promise.all([
-        gateway.request<Schemas["LibraryCollectionItemPage"]>({
-          path: `${COLLECTIONS}/${encodeURIComponent(collectionId)}`,
-          query: pageQuery(page),
-          signal,
-        }),
-        collections.find(({ collection_id }) => collection_id === collectionId),
-      ])
+      const content = await gateway.request<CollectionContent>({
+        path: `${COLLECTIONS}/${encodeURIComponent(collectionId)}`,
+        query: pageQuery(page),
+        signal,
+      })
       if (content === undefined) throw new Error("The answer was empty.")
-      // It was deleted between the two answers.
-      if (summary === null) throw GONE
-      return { ...content, name: summary.name }
+      return content
     },
     /** Without a position, a new item goes to the end and an old one stays. */
     place(

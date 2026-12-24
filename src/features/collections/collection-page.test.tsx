@@ -35,10 +35,18 @@ const source: Item = {
   read_state: null,
 }
 
+const contentOf = (
+  content: Item[]
+): components["schemas"]["LibraryCollectionItemPage"] => ({
+  ...listOf(content),
+  name: collection.name,
+  item_count: content.length,
+})
+
 const path = `/collections/${collection.collection_id}`
 const items = `GET ${routes.collection}`
 const open = (answers: Answers = {}) =>
-  renderLibrary(path, { [items]: () => listOf([first, second]), ...answers })
+  renderLibrary(path, { [items]: () => contentOf([first, second]), ...answers })
 const writes = (calls: GatewayRequest[]) =>
   calls
     .filter(({ method = "GET" }) => method !== "GET")
@@ -62,8 +70,22 @@ describe("one collection", () => {
     expect(titles()).toEqual(["First", "Second"])
   })
 
+  it("takes the name and the count from the answer about it", async () => {
+    const calls = open({
+      [items]: () => ({ ...contentOf([first]), name: "Law", item_count: 41 }),
+    })
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Law" })
+    ).toBeInTheDocument()
+    expect(screen.getByText("41 documents")).toBeInTheDocument()
+    expect(
+      calls.filter(({ path: from }) => from === "/v1/library/collections")
+    ).toEqual([])
+  })
+
   it("offers nothing for a source without an analysis", async () => {
-    open({ [items]: () => listOf([source]) })
+    open({ [items]: () => contentOf([source]) })
 
     const row = within(
       (await screen.findByText("Document without a title")).closest("li")!
@@ -74,7 +96,7 @@ describe("one collection", () => {
   })
 
   it("tells an empty collection from a missing one", async () => {
-    open({ [items]: () => listOf([]) })
+    open({ [items]: () => contentOf([]) })
     expect(
       await screen.findByText(/this collection has no document/i)
     ).toBeInTheDocument()
@@ -95,7 +117,7 @@ describe("changing one collection", () => {
   it("moves a document by one place and keeps the focus on its control", async () => {
     let order = [first, second]
     const calls = open({
-      [items]: () => listOf(order),
+      [items]: () => contentOf(order),
       [`PUT ${routes.collectionItem}`]: () => {
         order = [
           { ...second, position: 0 },
@@ -123,7 +145,7 @@ describe("changing one collection", () => {
   it("takes a document out and says that it stays in the archive", async () => {
     let order = [first, second]
     const calls = open({
-      [items]: () => listOf(order),
+      [items]: () => contentOf(order),
       [`DELETE ${routes.collectionItem}`]: () => {
         order = [{ ...second, position: 0 }]
       },

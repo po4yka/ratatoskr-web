@@ -118,6 +118,7 @@ export const routes = {
   analysis: `GET ${ITEM}`,
   document: `GET ${ITEM}/document`,
   readState: `PUT ${ITEM}/read-state`,
+  favorite: `PUT ${ITEM}/favorite`,
   tags: "GET /v1/library/tags",
   createTag: "POST /v1/library/tags",
   tag: `/v1/library/tags/${TAG}`,
@@ -136,6 +137,7 @@ const defaults: Answers = {
   [routes.analysis]: () => analysis,
   [routes.document]: () => partOf(text),
   [routes.readState]: ({ body }) => body,
+  [routes.favorite]: ({ body }) => body,
   [routes.tags]: () => listOf([tag]),
   [routes.collections]: () => listOf([collection]),
 }
