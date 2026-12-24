@@ -5,9 +5,8 @@
    set yet: it belongs with the first served page, not with the build.
 2. ~~Generate API types from the pinned contract and fail the build on drift.~~ Done. Types are generated from a digest-pinned copy of the platform contract, and `api:check` fails the gate when the pin or the generated output drifts.
 3. ~~Build the fetch gateway: refresh, retry, error normalization, and query keys.~~ Done.
-4. ~~Implement session boot, the protected shell, sign-out, and the unauthorized state.~~ Done with a
-   presented credential. The pinned contract now declares session refresh and revocation routes;
-   `src/auth/provider.ts` does not call them yet.
+4. ~~Implement session boot, the protected shell, sign-out, and the unauthorized state.~~ Done with
+   the one-time code of the bot and the cookie session of Platform (ADR-0013). A passkey follows.
 5. ~~Implement capability discovery and the gating rules that follow from it.~~ Done. The client
    reads `/v1/capabilities` for authenticated sessions, refreshes on reconnect, and gates
    navigation and routes through one typed rule; an absent capability renders an explained absence,

@@ -8,7 +8,6 @@ import {
   fullDeployment,
 } from "@/capabilities/capability-fixtures"
 import { KNOWN_CAPABILITIES } from "@/capabilities/vocabulary"
-import { storeCustody } from "@/auth/custody"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
 /**
@@ -38,7 +37,6 @@ describe("capability-gated routes", () => {
 
   it("a direct URL into a route whose capability is absent shows the explained absence inside the shell", async () => {
     window.history.replaceState(null, "", "/collections")
-    storeCustody("credential-1")
     renderApp({
       gateway: gatewayOf(() => Promise.resolve(emptyDeployment)),
       navEntries: gatingRegistry,
@@ -60,7 +58,6 @@ describe("capability-gated routes", () => {
 
   it("the same address renders its view once the document lists the capability", async () => {
     window.history.replaceState(null, "", "/collections")
-    storeCustody("credential-1")
     renderApp({
       gateway: gatewayOf(() => Promise.resolve(fullDeployment)),
       navEntries: gatingRegistry,
@@ -77,7 +74,6 @@ describe("capability-gated routes", () => {
 
   it("explains a direct social reader route whose provider is absent", async () => {
     window.history.replaceState(null, "", "/social/x")
-    storeCustody("credential-1")
     renderApp({ gateway: gatewayOf(() => Promise.resolve(emptyDeployment)) })
 
     expect(
@@ -90,7 +86,6 @@ describe("capability-gated routes", () => {
 
   it("holds the designed pending region while discovery has not answered", async () => {
     window.history.replaceState(null, "", "/collections")
-    storeCustody("credential-1")
     let calls = 0
     renderApp({
       // Boot resolves; discovery hangs, so the gate cannot decide yet.
@@ -120,7 +115,6 @@ describe("capability-gated routes", () => {
 
   it("an undecidable read holds the route with retry, which admits it per the fresh answer", async () => {
     window.history.replaceState(null, "", "/collections")
-    storeCustody("credential-1")
     let failing = true
     let calls = 0
     renderApp({
@@ -157,7 +151,6 @@ describe("capability-gated routes", () => {
 
   it("a retry answered with the capability absent refuses the route instead", async () => {
     window.history.replaceState(null, "", "/collections")
-    storeCustody("credential-1")
     let failing = true
     let calls = 0
     renderApp({
@@ -192,23 +185,22 @@ describe("capability-gated routes", () => {
     expect(screen.queryByText(/collections arrived/i)).not.toBeInTheDocument()
   })
 
-  it("sends no capability traffic while signed out", async () => {
+  it("asks for no capabilities beyond the boot question while signed out", async () => {
     window.history.replaceState(null, "", "/collections")
     const requests: GatewayRequest[] = []
     renderApp({
       gateway: gatewayOf((request) => {
         requests.push(request)
-        return Promise.resolve(fullDeployment)
+        return Promise.reject({ kind: "unauthenticated", status: 401 })
       }),
     })
 
-    // No custody means boot skips the wire; nothing else may dial out either.
     await waitFor(() => {
       expect(
         screen.getByRole("heading", { name: /sign in to ratatoskr/i })
       ).toBeInTheDocument()
     })
-    expect(requests).toHaveLength(0)
+    expect(requests).toHaveLength(1)
   })
 
   it("does not assign ungenerated collection or tag capabilities", () => {

@@ -1,6 +1,12 @@
+import { vi } from "vitest"
 import type { components } from "../generated/schema"
 import type { ApiError, HttpApiError } from "./errors"
-import type { GatewayDeps, GatewayFetch, JsonLikeResponse } from "./client"
+import type {
+  GatewayDeps,
+  GatewayFetch,
+  JsonLikeResponse,
+  SessionLink,
+} from "./client"
 
 type ErrorEnvelope = components["schemas"]["ErrorEnvelope"]
 
@@ -69,9 +75,17 @@ export function expectHttpError(
 export function baseDeps(fetchImpl: GatewayFetch): GatewayDeps {
   return {
     baseUrl: "https://edge.example",
-    tokenSource: { current: () => null },
-    refresher: null,
     fetchImpl,
     sleep: () => Promise.resolve(),
+  }
+}
+
+/** A session that refreshes at once, with what a test overrides. */
+export function sessionOf(over: Partial<SessionLink> = {}): SessionLink {
+  return {
+    generation: () => "generation-1",
+    refresh: vi.fn(async () => ({ status: "refreshed" as const })),
+    onEnded: vi.fn(),
+    ...over,
   }
 }

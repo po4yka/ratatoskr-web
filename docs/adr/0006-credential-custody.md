@@ -1,6 +1,6 @@
 # ADR-0006: Credential custody in sessionStorage
 
-> Status: Accepted  
+> Status: Superseded by [ADR-0013](0013-browser-session-cookie.md)  
 > Date: 2026-08-25
 
 ## Context

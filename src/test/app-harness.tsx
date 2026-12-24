@@ -3,11 +3,9 @@ import { render } from "@testing-library/react"
 import { ThemeProvider } from "@/components/theme-provider"
 import type { RouteModules } from "@/app/router"
 import type { NavEntry } from "@/app/navigation"
-import {
-  createPresentedCredentialProvider,
-  type PresentedCredentialProvider,
-} from "@/auth/provider"
+import { createBrowserSession, type AuthProvider } from "@/auth/provider"
 import type { SessionWiring } from "@/auth/session-gateway"
+import { createSessionRecord } from "@/auth/session-record"
 import type { Gateway, GatewayRequest } from "@/api/gateway/client"
 import App from "@/App"
 
@@ -22,8 +20,8 @@ export function gatewayOf(
 
 export interface HarnessOptions {
   gateway: Gateway
-  /** Swap in a provider double (for spying on revoke and friends). */
-  provider?: PresentedCredentialProvider
+  /** The session operations that a test answers itself. */
+  provider?: Partial<AuthProvider>
   routeModules?: RouteModules
   /** Override the primary-navigation registry (gating fixtures ride in here). */
   navEntries?: readonly NavEntry[]
@@ -33,14 +31,25 @@ export interface HarnessOptions {
  * Render the application the way main.tsx composes it — global providers
  * around the app root — with the session seam injected. Every test that
  * mounts <App /> goes through here so the composition under test stays one.
+ *
+ * A session stands when the gateway double answers `/v1/capabilities`, and none
+ * does when it refuses that read with a 401. The record says that the cookie is
+ * fresh, so no test sees a refresh that it did not ask for.
  */
 export function renderApp(options: HarnessOptions): {
   wiring: SessionWiring
 } & ReturnType<typeof render> {
-  const provider =
-    options.provider ??
-    createPresentedCredentialProvider({ gateway: options.gateway })
-  const wiring: SessionWiring = { gateway: options.gateway, provider }
+  const record = createSessionRecord()
+  record.write({ sessionId: "session-1", refreshedAt: Date.now() })
+  const provider = {
+    ...createBrowserSession({ gateway: options.gateway, record }),
+    ...options.provider,
+  }
+  const wiring: SessionWiring = {
+    gateway: options.gateway,
+    provider,
+    watch: record.watch,
+  }
 
   let tree: ReactElement = (
     <App

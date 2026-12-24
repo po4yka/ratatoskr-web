@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from "vitest"
 import type { NavEntry } from "@/app/navigation"
 import type { RouteModules } from "@/app/router"
 import { emptyDeployment } from "@/capabilities/capability-fixtures"
-import { storeCustody } from "@/auth/custody"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
 const githubRegistry: readonly NavEntry[] = [
@@ -25,7 +24,6 @@ describe("GitHub capability route", () => {
 
   it("explains a direct GitHub route whose capability is absent", async () => {
     window.history.replaceState(null, "", "/github")
-    storeCustody("credential-1")
     renderApp({
       gateway: gatewayOf(() => Promise.resolve(emptyDeployment)),
       navEntries: githubRegistry,

@@ -5,13 +5,10 @@ import {
   readEnvelopeDetail,
 } from "./errors"
 import type { ApiOfflineError, HttpApiError } from "./errors"
-import {
-  createRefreshCoordinator,
-  type CredentialRefresher,
-  type RefreshCoordinator,
-} from "./refresh"
+import { createRecovery, type RecoveryState, type SessionLink } from "./refresh"
 import {
   defaultSleep,
+  isSafeMethod,
   sendWithBoundedRetries,
   type AttemptOutcome,
 } from "./retry"
@@ -33,10 +30,7 @@ export interface JsonLikeResponse {
   body?: ReadableStream<Uint8Array> | null
 }
 
-export interface TokenSource {
-  /** The live access credential, or null between sessions. */
-  current(): string | null
-}
+export type { SessionLink } from "./refresh"
 
 export type GatewayMethod =
   "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | "HEAD" | "OPTIONS"
@@ -53,6 +47,16 @@ export interface GatewayRequest {
   headers?: Record<string, string>
   /** Caller cancellation, honoured on every attempt including replays. */
   signal?: AbortSignal
+  /**
+   * `false` for the calls that open, refresh or end the session: there a 401
+   * is the answer itself and not a reason to refresh.
+   */
+  recover?: false
+  /**
+   * Lets the call finish when the page goes away. A lost answer would lose the
+   * new cookie while the server has already replaced the old one.
+   */
+  keepalive?: boolean
 }
 
 export interface Gateway {
@@ -64,10 +68,11 @@ export interface Gateway {
 
 export interface GatewayDeps {
   baseUrl: string
-  tokenSource: TokenSource
-  /** Credential refresh strategy; null until session boot wires one. */
-  refresher?: CredentialRefresher
-  onSessionRevoked?: () => void
+  /**
+   * The session of the browser, whose cookie goes with every request. Without
+   * it the gateway is anonymous and sends no cookie.
+   */
+  session?: SessionLink
   fetchImpl?: GatewayFetch
   sleep?: (ms: number) => Promise<void>
   /** Total transport attempts per request. Default 3. */
@@ -75,6 +80,12 @@ export interface GatewayDeps {
 }
 
 const DEFAULT_ATTEMPTS = 3
+
+/**
+ * Marks an unsafe request as one of a page of this client. Another origin
+ * cannot send it, so Platform refuses a forged request with the cookie.
+ */
+const WEB_REQUEST_HEADER = "X-Ratatoskr-Web-Request"
 
 /** Marks a transport-level loss: no answer arrived at all. */
 class TransportLost {
@@ -121,51 +132,59 @@ async function parseSuccessBody<T>(
   }
 }
 
+/** Whole seconds only: Edge sends no other form. */
+function readRetryAfter(response: JsonLikeResponse): number | undefined {
+  const value = response.headers.get("retry-after")
+  return value !== null && /^\d+$/.test(value) ? Number(value) : undefined
+}
+
 /**
  * One request's identity and everything it accumulates across attempts:
- * its fixed coordinates, whether a replay is spent, and the last failure.
+ * its fixed coordinates, how far its recovery from a 401 is, and the last
+ * failure.
  */
 interface Attempt<T> {
   request: GatewayRequest
   method: GatewayMethod
   url: string
-  replayed: boolean
+  recovery: RecoveryState
   errorJson?: unknown
+  retryAfterSeconds?: number
   payload?: T | undefined
 }
 
-type StreamOpen = (attempt: Attempt<unknown>) => Promise<JsonLikeResponse>
-type StreamFailure = (
-  response: JsonLikeResponse,
-  attempt: Attempt<unknown>
-) => Promise<never>
-
-interface StreamContext {
-  refresh: RefreshCoordinator
-  open: StreamOpen
-  reject: StreamFailure
+function buildInit(
+  { request, method }: Attempt<unknown>,
+  credentials: RequestCredentials
+): RequestInit {
+  const headers: Record<string, string> = { ...request.headers }
+  if (!isSafeMethod(method)) headers[WEB_REQUEST_HEADER] = "1"
+  const init: RequestInit = {
+    method,
+    headers,
+    credentials,
+    signal: request.signal,
+  }
+  if (request.keepalive === true) init.keepalive = true
+  if (request.bytes !== undefined) {
+    headers["Content-Type"] = "application/octet-stream"
+    init.body = request.bytes
+  } else if (request.body !== undefined) {
+    headers["Content-Type"] = "application/json"
+    init.body = JSON.stringify(request.body)
+  }
+  return init
 }
 
-async function openStream(
-  attempt: Attempt<unknown>,
-  context: StreamContext
-): Promise<ReadableStream<Uint8Array>> {
-  let response: JsonLikeResponse
-  try {
-    response = await context.open(attempt)
-  } catch (cause) {
-    if (cause instanceof TransportLost) throw { kind: "offline" }
-    throw cause
-  }
-  if (response.status === 401 && !attempt.replayed) {
-    await context.refresh.refreshOnce()
-    attempt.replayed = true
-    return openStream(attempt, context)
-  }
-  if (!response.ok) return context.reject(response, attempt)
-  if (response.body === null || response.body === undefined)
-    throw new Error("The stream did not open.")
-  return response.body
+function classifyFailure<T>(
+  outcome: AttemptOutcome,
+  attempt: Attempt<T>
+): ApiOfflineError | HttpApiError {
+  if (outcome.networkError === true) return { kind: "offline" }
+  const failure = normalizeHttpFailure(outcome.status ?? 0, attempt.errorJson)
+  return attempt.retryAfterSeconds === undefined
+    ? failure
+    : { ...failure, retryAfterSeconds: attempt.retryAfterSeconds }
 }
 
 export function createGateway(deps: GatewayDeps): Gateway {
@@ -173,44 +192,42 @@ export function createGateway(deps: GatewayDeps): Gateway {
   const sleep = deps.sleep ?? defaultSleep
   const attempts = deps.attempts ?? DEFAULT_ATTEMPTS
 
-  const refresh: RefreshCoordinator = createRefreshCoordinator({
-    refresher: deps.refresher ?? null,
-    onSessionRevoked: deps.onSessionRevoked,
-  })
+  const { session } = deps
+  const recovers = createRecovery(session)
+  const credentials = session === undefined ? "omit" : "same-origin"
 
-  function buildInit(attempt: Attempt<unknown>): RequestInit {
-    const { request, method } = attempt
-    const headers: Record<string, string> = { ...request.headers }
-    const token = deps.tokenSource.current()
-    if (token !== null) headers.Authorization = `Bearer ${token}`
-    if (request.bytes !== undefined) {
-      headers["Content-Type"] = "application/octet-stream"
-      return { method, headers, signal: request.signal, body: request.bytes }
-    }
-    if (request.body !== undefined) {
-      headers["Content-Type"] = "application/json"
-    }
-
+  function startAttempt<T>(request: GatewayRequest): Attempt<T> {
     return {
-      method,
-      headers,
-      signal: request.signal,
-      ...(request.body === undefined
-        ? {}
-        : { body: JSON.stringify(request.body) }),
+      request,
+      method: request.method ?? "GET",
+      url: buildUrl(deps.baseUrl, request),
+      recovery: { sentWith: null, rejoined: false },
     }
   }
 
   /** One exchange with the transport. Caller aborts rethrow untouched. */
   async function exchange(
-    attempt: Attempt<unknown>,
-    init: RequestInit
+    attempt: Attempt<unknown>
   ): Promise<JsonLikeResponse> {
+    const init = buildInit(attempt, credentials)
+    attempt.recovery.sentWith = session?.generation() ?? null
     try {
       return await fetchImpl(attempt.url, init)
     } catch (cause) {
       if (isAbort(cause, init.signal as AbortSignal | undefined)) throw cause
       throw new TransportLost(cause)
+    }
+  }
+
+  /** Send the request, and again as long as a 401 can be recovered from. */
+  async function send(attempt: Attempt<unknown>): Promise<JsonLikeResponse> {
+    for (;;) {
+      const response = await exchange(attempt)
+      // The transport may not honour the signal; this client does.
+      const { signal, recover } = attempt.request
+      if (signal?.aborted) throw abortOf(signal)
+      if (response.status !== 401 || recover === false) return response
+      if (!(await recovers(attempt.recovery))) return response
     }
   }
 
@@ -220,6 +237,7 @@ export function createGateway(deps: GatewayDeps): Gateway {
   ): Promise<AttemptOutcome> {
     const errorJson = parseBodyText(await response.text())
     attempt.errorJson = errorJson
+    attempt.retryAfterSeconds = readRetryAfter(response)
     return {
       settled: false,
       method: attempt.method,
@@ -231,22 +249,12 @@ export function createGateway(deps: GatewayDeps): Gateway {
   async function attemptOnce<T>(attempt: Attempt<T>): Promise<AttemptOutcome> {
     let response: JsonLikeResponse
     try {
-      response = await exchange(attempt, buildInit(attempt))
+      response = await send(attempt)
     } catch (cause) {
       if (cause instanceof TransportLost) {
         return { settled: false, method: attempt.method, networkError: true }
       }
       throw cause
-    }
-
-    // The transport may not honour the signal; this client does.
-    if (attempt.request.signal?.aborted) throw abortOf(attempt.request.signal)
-
-    if (response.status === 401 && !attempt.replayed) {
-      // One refresh per request; the coordinator deduplicates concurrency.
-      await refresh.refreshOnce()
-      attempt.replayed = true
-      return attemptOnce(attempt)
     }
 
     if (!response.ok) return failureOutcome(response, attempt)
@@ -255,25 +263,11 @@ export function createGateway(deps: GatewayDeps): Gateway {
     return { settled: true, method: attempt.method }
   }
 
-  function classifyFailure<T>(
-    outcome: AttemptOutcome,
-    attempt: Attempt<T>
-  ): ApiOfflineError | HttpApiError {
-    if (outcome.networkError === true) return { kind: "offline" }
-    return normalizeHttpFailure(outcome.status ?? 0, attempt.errorJson)
-  }
-
   return {
     async request<T = unknown>(
       request: GatewayRequest
     ): Promise<T | undefined> {
-      const attempt: Attempt<T> = {
-        request,
-        method: request.method ?? "GET",
-        url: buildUrl(deps.baseUrl, request),
-        replayed: false,
-        payload: undefined,
-      }
+      const attempt = startAttempt<T>(request)
 
       const result = await sendWithBoundedRetries({
         attempts,
@@ -287,20 +281,19 @@ export function createGateway(deps: GatewayDeps): Gateway {
       return attempt.payload
     },
     async stream(request: GatewayRequest): Promise<ReadableStream<Uint8Array>> {
-      const attempt: Attempt<unknown> = {
-        request,
-        method: request.method ?? "GET",
-        url: buildUrl(deps.baseUrl, request),
-        replayed: false,
+      const attempt = startAttempt<unknown>(request)
+      let response: JsonLikeResponse
+      try {
+        response = await send(attempt)
+      } catch (cause) {
+        if (cause instanceof TransportLost) throw { kind: "offline" }
+        throw cause
       }
-      return openStream(attempt, {
-        refresh,
-        open: (current) => exchange(current, buildInit(current)),
-        reject: async (response, current) => {
-          const outcome = await failureOutcome(response, current)
-          throw classifyFailure(outcome, current)
-        },
-      })
+      if (!response.ok)
+        throw classifyFailure(await failureOutcome(response, attempt), attempt)
+      if (response.body === null || response.body === undefined)
+        throw new Error("The stream did not open.")
+      return response.body
     },
   }
 }

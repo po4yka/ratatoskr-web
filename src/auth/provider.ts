@@ -1,161 +1,207 @@
-import type { Gateway, TokenSource } from "@/api/gateway/client"
-import type { ApiError } from "@/api/gateway/errors"
-import type { paths } from "@/api/generated/schema"
-import { discardCustody, readCustody, storeCustody } from "./custody"
+import type { Gateway, GatewayRequest } from "@/api/gateway/client"
+import type { ApiError, HttpApiError } from "@/api/gateway/errors"
+import type { RefreshResult } from "@/api/gateway/refresh"
+import type { components, paths } from "@/api/generated/schema"
+import { exclusive } from "./session-lock"
+import type { SessionRecord } from "./session-record"
+
+type BrowserSession = components["schemas"]["BrowserSession"]
+type OpenBrowserSession = components["schemas"]["OpenBrowserSession"]
 
 /**
- * How the last attempt to establish session truth resolved. Three outcomes,
- * because boot branches on exactly these: Platform authenticated the
- * credential, Platform refused it, or Platform could not be asked at all
- * (transport loss, or an answer this client cannot use).
+ * Where the session stands: the server accepted the cookie, it refused it, or
+ * it gave no usable answer.
  */
 export type SessionStatus = "authenticated" | "unauthenticated" | "unreachable"
 
-/** How a sign-in attempt ended. Refusal and failure stay distinct. */
+/** How a sign-in ended. Each failure has its own way forward. */
 export type SignInOutcome =
-  { status: "signed-in" } | { status: "refused" } | { status: "unreachable" }
+  | { status: "signed-in" }
+  /** The code is wrong, used, replaced or expired. */
+  | { status: "refused" }
+  | { status: "rate-limited"; retryAfterSeconds?: number }
+  /** The deployment has no web origin, so it offers no browser sign-in. */
+  | { status: "not-configured" }
+  /** The page runs at another address than the one the server accepts. */
+  | { status: "wrong-origin" }
+  /** The server opened a session, and the browser did not keep its cookie. */
+  | { status: "cookie-refused" }
+  | { status: "unreachable" }
+  | { status: "failed" }
 
-/**
- * What the injected credential refresh reported, shaped for the gateway's
- * coordinator. This contract version mints sessions once and defines no
- * refresh endpoint, so the only truthful answer today is "rejected".
- */
-export type RefreshResult =
-  { status: "refreshed" } | { status: "rejected" } | { status: "network" }
+/** How a sign-out ended. Only the server can end the session. */
+export type SignOutOutcome =
+  { status: "signed-out" } | { status: "unreachable" } | { status: "failed" }
 
-/**
- * One interface over the session operations the client performs. Modes sit
- * behind it — the presented-credential mode ships here; a Telegram-assertion
- * mode implements the same shape against POST /v1/sessions/telegram when its
- * assertions become reachable, and a username/password mode when Platform
- * grows that endpoint. Boot, sign-out, and the shell depend on this shape
- * only.
- */
 export interface AuthProvider {
-  /** Resolve the standing session, probing stored custody when held. */
+  /** Ask the server whether a session stands. */
   probe(): Promise<SessionStatus>
-  /** Present a credential for sign-in. Custody moves only on acceptance. */
-  signIn(credential: string): Promise<SignInOutcome>
-  /** Answer the gateway's single-flight refresh coordinator. */
+  /** Exchange the one-time code of the bot for a session. */
+  signIn(code: string): Promise<SignInOutcome>
+  /** End the session at the server. */
+  signOut(): Promise<SignOutOutcome>
+  /** Replace the cookie of the session, for the gateway after a 401. */
   refresh(): Promise<RefreshResult>
-  /** End the session through this provider, whatever the mode does locally. */
-  revoke(): Promise<void>
+  /** Replace the cookie when the last time is a day ago. Never rejects. */
+  keepFresh(): Promise<void>
 }
 
-export interface PresentedCredentialProvider extends AuthProvider {
-  /**
-   * The token source every request through the composed gateway reads. The
-   * candidate under verification wins; stored custody otherwise.
-   */
-  tokenSource: TokenSource
-}
-
-export interface PresentedCredentialProviderDeps {
-  /** The session gateway this provider is composed with. */
+export interface BrowserSessionDeps {
   gateway: Gateway
+  record: SessionRecord
+  now?: () => number
+}
+
+const PROBE_PATH: keyof paths = "/v1/capabilities"
+const SESSION_PATH: keyof paths = "/v1/sessions/browser"
+const REFRESH_PATH: keyof paths = "/v1/sessions/browser/refresh"
+
+/** A call that hangs holds the lock of all tabs, so it has to end. */
+const CALL_TIMEOUT = 15_000
+
+/** The code of a deployment without a web origin (Platform ADR-0018). */
+const NO_SUCH_ROUTE = "platform.route.not_found"
+
+/** The typed failure, or `offline` for a call that got no answer in time. */
+function failureOf(cause: unknown): ApiError {
+  return typeof cause === "object" && cause !== null && "kind" in cause
+    ? (cause as ApiError)
+    : { kind: "offline" }
+}
+
+const isMissingRoute = (failure: ApiError) =>
+  "code" in failure && failure.code === NO_SUCH_ROUTE
+
+function signInFailure(cause: unknown): SignInOutcome {
+  const failure = failureOf(cause)
+  if (failure.kind === "offline") return { status: "unreachable" }
+  if (failure.kind === "unauthenticated") return { status: "refused" }
+  if (failure.kind === "forbidden") return { status: "wrong-origin" }
+  if (isMissingRoute(failure)) return { status: "not-configured" }
+  return "status" in failure && failure.status === 429
+    ? rateLimited(failure)
+    : { status: "failed" }
+}
+
+function rateLimited(failure: HttpApiError): SignInOutcome {
+  const { retryAfterSeconds } = failure
+  return retryAfterSeconds === undefined
+    ? { status: "rate-limited" }
+    : { status: "rate-limited", retryAfterSeconds }
 }
 
 /**
- * The authenticated read every /v1 route shares: cheap, stable, and defined
- * by the pinned contract rather than invented here.
+ * `refused` when the server will not renew this session: it knows none for the
+ * cookie, it accepts no request of this page, or it has no browser sessions.
  */
-const PROBE_PATH: keyof paths = "/v1/capabilities"
-
-type AskOutcome =
-  { verdict: "accepted" } | { verdict: "refused" } | { verdict: "unreachable" }
+function refreshFailure(cause: unknown): RefreshResult {
+  const error = failureOf(cause)
+  const refused =
+    error.kind === "unauthenticated" ||
+    error.kind === "forbidden" ||
+    isMissingRoute(error)
+  return refused ? { status: "refused" } : { status: "failed", error }
+}
 
 /**
- * The one mode the pinned contract supports end to end today: a user
- * presents a Platform bearer credential they already hold, the provider asks
- * Platform about it before taking custody, and an unusable credential never
- * becomes custody.
+ * The browser session of Platform: a one-time code opens it, and an HttpOnly
+ * cookie carries it (ADR-0013). This module never sees the credential.
  */
-export function createPresentedCredentialProvider(
-  deps: PresentedCredentialProviderDeps
-): PresentedCredentialProvider {
-  // While a sign-in is being verified, requests carry the candidate instead
-  // of stored custody. Nothing else runs concurrently on the sign-in screen,
-  // and the candidate clears in `finally`, so it cannot outlive the check.
-  let candidate: string | null = null
-
-  const tokenSource: TokenSource = {
-    current(): string | null {
-      return candidate ?? readCustody()
-    },
+export function createBrowserSession({
+  gateway,
+  record,
+  now = Date.now,
+}: BrowserSessionDeps): AuthProvider {
+  function call(
+    request: Pick<GatewayRequest, "path" | "method" | "body">
+  ): Promise<BrowserSession | undefined> {
+    return gateway.request<BrowserSession>({
+      ...request,
+      recover: false,
+      keepalive: true,
+      signal: AbortSignal.timeout(CALL_TIMEOUT),
+    })
   }
 
-  function ask(): Promise<AskOutcome> {
-    return deps.gateway
-      .request({ path: PROBE_PATH })
-      .then(
-        (): AskOutcome => ({ verdict: "accepted" }),
-        (failure: unknown): AskOutcome => classify(failure)
-      )
-      .finally(() => {
-        candidate = null
-      })
+  function remember(session: BrowserSession | undefined) {
+    if (session === undefined) throw new Error("The session has no body.")
+    record.write({ sessionId: session.session_id, refreshedAt: now() })
+  }
+
+  async function replaceCookie(): Promise<RefreshResult> {
+    try {
+      remember(await call({ path: REFRESH_PATH, method: "POST" }))
+      return { status: "refreshed" }
+    } catch (cause) {
+      return refreshFailure(cause)
+    }
+  }
+
+  async function probe(): Promise<SessionStatus> {
+    try {
+      await gateway.request({ path: PROBE_PATH })
+      return "authenticated"
+    } catch (cause) {
+      const { kind } = failureOf(cause)
+      return kind === "unauthenticated" || kind === "revoked"
+        ? "unauthenticated"
+        : "unreachable"
+    }
   }
 
   return {
-    tokenSource,
+    probe,
 
-    async probe(): Promise<SessionStatus> {
-      if (readCustody() === null) {
-        // No custody, no wire call: the client already knows this answer.
-        return "unauthenticated"
-      }
-
-      const { verdict } = await ask()
-      if (verdict === "refused") {
-        // Platform refused the stored credential: it is dead, not merely
-        // unreadable. Keeping it would boot-loop the next reload.
-        discardCustody()
-        return "unauthenticated"
-      }
-      return verdict === "accepted" ? "authenticated" : "unreachable"
+    async signIn(code) {
+      const body: OpenBrowserSession = { code }
+      const failure = await exclusive(async () => {
+        try {
+          remember(await call({ path: SESSION_PATH, method: "POST", body }))
+          return null
+        } catch (cause) {
+          return signInFailure(cause)
+        }
+      })
+      if (failure !== null) return failure
+      // The cookie is invisible here, so only a request can show that the
+      // browser kept it. Without this the user would land on an empty sign-in
+      // page and not know why.
+      return (await probe()) === "unauthenticated"
+        ? { status: "cookie-refused" }
+        : { status: "signed-in" }
     },
 
-    async signIn(credential: string): Promise<SignInOutcome> {
-      candidate = credential
-      const { verdict } = await ask()
-      if (verdict === "accepted") {
-        storeCustody(credential)
-        return { status: "signed-in" }
-      }
-      return {
-        status: verdict === "refused" ? "refused" : "unreachable",
-      }
+    signOut() {
+      return exclusive(async () => {
+        try {
+          await call({ path: SESSION_PATH, method: "DELETE" })
+        } catch (cause) {
+          return failureOf(cause).kind === "offline"
+            ? { status: "unreachable" }
+            : { status: "failed" }
+        }
+        record.clear()
+        return { status: "signed-out" }
+      })
     },
 
-    async refresh(): Promise<RefreshResult> {
-      // Truthful by construction: the pinned contract defines no refresh
-      // endpoint, so a mid-use refusal is the end of the session. When
-      // Platform grows one, only this body changes.
-      return { status: "rejected" }
+    refresh() {
+      const before = record.generation()
+      return exclusive(async () => {
+        const current = record.generation()
+        if (current === before) return replaceCookie()
+        // Another tab was faster while this one waited for the lock.
+        return { status: current === null ? "refused" : "refreshed" }
+      })
     },
 
-    async revoke(): Promise<void> {
-      // Server-side revocation has no contract path yet; the confirmation
-      // copy beside the sign-out control says what actually happened. The
-      // workspace-changeset prerequisite records the missing endpoint.
-      candidate = null
-      discardCustody()
+    async keepFresh() {
+      if (!record.refreshIsDue(now())) return
+      await exclusive(async () => {
+        // The result does not matter: the next attempt comes within the hour,
+        // and a request that meets a 401 gets the verdict itself.
+        if (record.refreshIsDue(now())) await replaceCookie()
+      })
     },
   }
-}
-
-function classify(failure: unknown): AskOutcome {
-  const error = failure as Partial<ApiError> | undefined
-  if (error !== null && typeof error === "object" && "kind" in error) {
-    switch (error.kind) {
-      case "unauthenticated":
-      case "revoked":
-        return { verdict: "refused" }
-      default:
-        break
-    }
-  }
-  // Transport loss, or an answer that cannot establish session truth: a
-  // broken deployment is not a signed-out user.
-  return { verdict: "unreachable" }
 }

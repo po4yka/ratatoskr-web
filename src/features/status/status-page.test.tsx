@@ -1,6 +1,5 @@
 import { screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import type { PresentedCredentialProvider } from "@/auth/provider"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
 const degradedStatus = {
@@ -27,16 +26,9 @@ describe("public status page", () => {
   it("anonymous degraded status stays outside session boot", async () => {
     const requests: string[] = []
     const probe = vi.fn().mockResolvedValue("unauthenticated" as const)
-    const provider: PresentedCredentialProvider = {
-      probe,
-      signIn: vi.fn(),
-      refresh: vi.fn(),
-      revoke: vi.fn(),
-      tokenSource: { current: () => null },
-    }
 
     renderApp({
-      provider,
+      provider: { probe },
       gateway: gatewayOf(({ path }) => {
         requests.push(path)
         return Promise.resolve(degradedStatus)
@@ -59,16 +51,9 @@ describe("public status page", () => {
 
   it("does not present an offline request as an operational status", async () => {
     const probe = vi.fn().mockResolvedValue("unauthenticated" as const)
-    const provider: PresentedCredentialProvider = {
-      probe,
-      signIn: vi.fn(),
-      refresh: vi.fn(),
-      revoke: vi.fn(),
-      tokenSource: { current: () => null },
-    }
 
     renderApp({
-      provider,
+      provider: { probe },
       gateway: gatewayOf(() => Promise.reject(new Error("offline"))),
     })
 

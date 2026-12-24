@@ -6,6 +6,7 @@ import {
   expectHttpError,
   jsonResponse,
   scriptedFetch,
+  sessionOf,
   settledRejection,
 } from "./gateway-fixtures"
 
@@ -68,15 +69,13 @@ describe("retry behaviour at the boundary", () => {
   })
 
   it("classifies transport loss as offline without touching the session", async () => {
-    let revocations = 0
+    const session = sessionOf()
     const fetchImpl = () =>
       Promise.reject(new TypeError("Failed to fetch")) as never
 
     const gateway = createGateway({
       ...baseDeps(fetchImpl),
-      onSessionRevoked: () => {
-        revocations += 1
-      },
+      session,
     })
 
     const error = await settledRejection(
@@ -84,7 +83,8 @@ describe("retry behaviour at the boundary", () => {
     )
 
     expect(error.kind).toBe("offline")
-    expect(revocations).toBe(0)
+    expect(session.refresh).not.toHaveBeenCalled()
+    expect(session.onEnded).not.toHaveBeenCalled()
   })
 })
 

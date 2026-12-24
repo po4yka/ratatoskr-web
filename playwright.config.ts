@@ -25,14 +25,14 @@ export default defineConfig({
       url: `${platformUrl}/__mock/health`,
       timeout: 10_000,
       reuseExistingServer: false,
-      env: { MOCK_PLATFORM_PORT: "4310" },
+      env: { MOCK_PLATFORM_PORT: "4310", MOCK_WEB_ORIGIN: appUrl },
     },
     {
       command: "npm run dev -- --host 127.0.0.1 --port 4173 --strictPort",
       url: appUrl,
       timeout: 20_000,
       reuseExistingServer: false,
-      env: { VITE_API_BASE_URL: platformUrl },
+      env: { RATATOSKR_PLATFORM_URL: platformUrl },
     },
   ],
 })

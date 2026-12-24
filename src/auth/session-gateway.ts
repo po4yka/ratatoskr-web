@@ -3,55 +3,56 @@ import {
   type Gateway,
   type GatewayDeps,
 } from "@/api/gateway/client"
-import {
-  createPresentedCredentialProvider,
-  type PresentedCredentialProvider,
-} from "./provider"
+import { createBrowserSession, type AuthProvider } from "./provider"
+import { createSessionRecord, type SessionChange } from "./session-record"
 
 export interface SessionWiring {
-  /** The gateway every feature call and the provider's own probe share. */
+  /** The gateway of every feature call and of the session calls. */
   gateway: Gateway
-  /** The auth provider wired to that gateway's token source and refresh hook. */
-  provider: PresentedCredentialProvider
+  provider: AuthProvider
+  /**
+   * Report a session that ended or changed without an action in this tab.
+   * Answers how to stop.
+   */
+  watch(listener: (change: SessionChange) => void): () => void
 }
 
 /**
- * Compose the one session gateway: its token source reads the provider's
- * candidate-or-custody answer per attempt, its single-flight refresh
- * coordinator asks the provider (which answers truthfully for this contract
- * version), and a confirmed revocation ends the whole session — custody
- * discarded, listeners told — before the revoked error reaches the caller.
+ * Compose the one session gateway. It sends the cookie, and after a 401 it
+ * asks the provider for a refresh. When the server refuses the session for
+ * good, the record goes, which reaches the other tabs, and this tab is told.
  */
 export function wireSessions(
-  deps: Omit<GatewayDeps, "tokenSource" | "refresher" | "onSessionRevoked"> & {
-    onSessionRevoked?: () => void
-  }
+  deps: Omit<GatewayDeps, "session">
 ): SessionWiring {
-  // The gateway needs the provider for refresh and revocation while the
-  // provider needs the gateway to probe through. The holder breaks that
-  // cycle explicitly; it is filled before either callback can ever run,
-  // because nothing sends a request until a caller does.
-  const wired: { provider?: PresentedCredentialProvider } = {}
+  const record = createSessionRecord()
+  const listeners = new Set<(change: SessionChange) => void>()
 
   const gateway = createGateway({
     ...deps,
-    tokenSource: {
-      current: () => wired.provider?.tokenSource.current() ?? null,
-    },
-    refresher: () => {
-      if (wired.provider === undefined) {
-        throw new Error("session wiring used before it finished composing")
-      }
-      return wired.provider.refresh()
-    },
-    onSessionRevoked: () => {
-      void wired.provider?.revoke()
-      deps.onSessionRevoked?.()
+    session: {
+      generation: record.generation,
+      // The gateway and the provider need each other. Nothing calls this
+      // before the first request, and by then the provider exists.
+      refresh: () => provider.refresh(),
+      onEnded() {
+        record.clear()
+        for (const listener of listeners) listener("ended")
+      },
     },
   })
+  const provider = createBrowserSession({ gateway, record })
 
-  const provider = createPresentedCredentialProvider({ gateway })
-  wired.provider = provider
-
-  return { gateway, provider }
+  return {
+    gateway,
+    provider,
+    watch(listener) {
+      listeners.add(listener)
+      const stop = record.watch(listener)
+      return () => {
+        listeners.delete(listener)
+        stop()
+      }
+    },
+  }
 }

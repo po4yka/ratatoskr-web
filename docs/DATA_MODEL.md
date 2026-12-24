@@ -2,7 +2,8 @@
 
 ## Held state
 
-- session: access token per the approved storage ADR, expiry, refresh state, and signed-in identity.
+- session: its id and the time of the last refresh, shared by all tabs (ADR-0013). The credential is in
+  a cookie that the client cannot read.
 - capability set: what this deployment declares it can do, refreshed on boot and on reconnect.
 - server-state cache: responses keyed by contract-derived query keys, with explicit invalidation
   tied to the operation that changed the data.

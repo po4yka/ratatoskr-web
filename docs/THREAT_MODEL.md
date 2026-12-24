@@ -2,13 +2,19 @@
 
 ## Assets
 
-Session and refresh tokens, the archive content rendered in the browser, search and note text, the
+The session, the archive content rendered in the browser, search and note text, the
 Platform endpoint, connected provider account state, and the integrity of the shipped bundle.
 
 ## Threats and controls
 
-- **Token theft from storage or script:** storage per the approved ADR, one refresh path, strict CSP,
-  no `eval`, no remote code, server-side revocation that makes a stolen token short-lived.
+- **Credential theft by script:** the credential is in an `HttpOnly` cookie (ADR-0013), so a script can
+  act as the user only while the page is open. One refresh path, strict CSP, no `eval`, no remote code,
+  and a revocation at the server.
+- **Forged request with the cookie:** `SameSite=Strict`, a request header that another origin cannot
+  send, and the exact `Origin`, which Platform checks. The gateway sets the header on every unsafe
+  request.
+- **A sign-out that did not happen:** only the server can end the session. The client never shows a
+  signed-out page before the server has confirmed it, and it runs no refresh beside a sign-out.
 - **Untrusted archive content:** the archive holds attacker-authored pages, posts, and repository
   metadata. Escape and sanitize before rendering, never inject raw HTML, never trust a URL scheme,
   and isolate any embedded content.

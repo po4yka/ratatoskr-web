@@ -1,7 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import type { RouteModules } from "@/app/router"
-import { storeCustody } from "@/auth/custody"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
 describe("document reader route", () => {
@@ -12,7 +11,6 @@ describe("document reader route", () => {
   })
 
   it("opens a result at its document reader route", async () => {
-    storeCustody("credential-1")
     const routeModules = {
       reader: () =>
         Promise.resolve({ default: () => <h1>Reader fixture arrived</h1> }),
@@ -32,7 +30,6 @@ describe("document reader route", () => {
 
   it("opens the protected tags fixture route", async () => {
     window.history.replaceState(null, "", "/tags")
-    storeCustody("credential-1")
     const routeModules = {
       tags: () =>
         Promise.resolve({ default: () => <h1>Tags fixture arrived</h1> }),

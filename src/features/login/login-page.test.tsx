@@ -1,118 +1,151 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { createMemoryRouter } from "react-router"
-import { RouterProvider } from "react-router/dom"
-import type { Gateway, GatewayRequest } from "@/api/gateway/client"
-import type { ApiOfflineError, HttpApiError } from "@/api/gateway/errors"
-import { readCustody } from "@/auth/custody"
-import { createPresentedCredentialProvider } from "@/auth/provider"
-import type { SessionWiring } from "@/auth/session-gateway"
-import { AuthProvider } from "@/auth/auth-context"
-import LoginPage from "./login-page"
+import type { SignInOutcome } from "@/auth/provider"
+import type { ApiError } from "@/api/gateway/errors"
+import { gatewayOf, renderApp } from "@/test/app-harness"
 
-function gatewayOf(
-  run: (request: GatewayRequest) => Promise<unknown>
-): Gateway {
-  return {
-    request: run as unknown as Gateway["request"],
-  }
-}
+const refused: ApiError = { kind: "unauthenticated", status: 401 }
 
-const offline: ApiOfflineError = { kind: "offline" }
-const refused: HttpApiError = { kind: "unauthenticated", status: 401 }
-
-function renderLogin(gateway: Gateway) {
-  const wiring: SessionWiring = {
-    gateway,
-    provider: createPresentedCredentialProvider({ gateway }),
-  }
-
-  const router = createMemoryRouter(
-    [
-      { path: "/login", element: <LoginPage /> },
-      { path: "*", element: <p>protected region</p> },
-    ],
-    { initialEntries: ["/login"] }
-  )
-
-  return render(
-    <AuthProvider wiring={wiring}>
-      <RouterProvider router={router} />
-    </AuthProvider>
-  )
-}
-
-function submitCredential(credential: string) {
-  fireEvent.change(screen.getByLabelText(/platform credential/i), {
-    target: { value: credential },
+/** The sign-in page of a client whose provider answers as the test says. */
+async function renderSignIn(signIn: (code: string) => Promise<SignInOutcome>) {
+  const spy = vi.fn(signIn)
+  renderApp({
+    gateway: gatewayOf(() => Promise.reject(refused)),
+    provider: { signIn: spy },
+    routeModules: {
+      search: () => Promise.resolve({ default: () => <h1>Search</h1> }),
+    },
   })
-  fireEvent.click(screen.getByRole("button", { name: /^sign in$/i }))
+  await screen.findByRole("heading", { name: /sign in to ratatoskr/i })
+  return spy
 }
 
-describe("the sign-in form", () => {
+const field = () => screen.getByRole("textbox", { name: "Sign-in code" })
+const submit = (code: string) => {
+  fireEvent.change(field(), { target: { value: code } })
+  const button = screen.getByRole("button", { name: /^sign in$/i })
+  // A click of a pointer takes the focus from the field.
+  button.focus()
+  fireEvent.click(button)
+}
+
+describe("the sign-in page", () => {
   beforeEach(() => {
-    sessionStorage.clear()
+    localStorage.clear()
+    window.history.replaceState(null, "", "/")
   })
 
-  it("signs the user in when Platform accepts the presented credential", async () => {
-    renderLogin(gatewayOf(() => Promise.resolve({ capabilities: [] })))
+  it("says where the code comes from and offers a field for one-time codes", async () => {
+    await renderSignIn(async () => ({ status: "refused" }))
 
-    submitCredential("good-credential")
-
-    await waitFor(() => {
-      // The context flips to authenticated; the login surface announces it
-      // is no longer the place to be rather than leaving the form up.
-      expect(screen.queryByRole("button", { name: /^sign in$/i })).toBeNull()
-    })
-    expect(readCustody()).toBe("good-credential")
+    expect(field()).toHaveAttribute("autocomplete", "one-time-code")
+    expect(field()).toHaveAttribute("autocapitalize", "characters")
+    expect(field()).toHaveAttribute("spellcheck", "false")
+    // A limit would cut a code that is pasted with spaces around it.
+    expect(field()).not.toHaveAttribute("maxlength")
+    expect(field()).toHaveAccessibleDescription(/\/login.*bot.*five minutes/i)
+    expect(document.querySelector("input[type=password]")).toBeNull()
   })
 
-  it("refuses an unusable credential without taking custody and says why", async () => {
-    renderLogin(gatewayOf(() => Promise.reject(refused)))
+  it("signs in and opens the client", async () => {
+    await renderSignIn(async () => ({ status: "signed-in" }))
 
-    submitCredential("wrong-credential")
+    submit("ABCD-EFGH-JKMN")
 
-    const notice = await screen.findByRole("alert")
-    expect(notice).toHaveTextContent(/was not accepted/i)
-    expect(readCustody()).toBeNull()
-    expect(screen.getByRole("button", { name: /^sign in$/i })).toBeEnabled()
+    expect(
+      await screen.findByRole("heading", { name: "Search" })
+    ).toBeInTheDocument()
   })
 
-  it("renders an unreachable backend as retryable, distinct from a refusal", async () => {
-    const probe = vi.fn<() => Promise<unknown>>(() => Promise.reject(offline))
-    renderLogin(gatewayOf(probe))
+  it.each([
+    "ABCD-EFGH-JKMN",
+    "abcdefghjkmn",
+    " abcd efgh jkmn\n",
+    "OIL0-1111-2222",
+  ])("hands the form %j to the server", async (code) => {
+    const signIn = await renderSignIn(async () => ({ status: "refused" }))
 
-    submitCredential("whatever-credential")
+    submit(code)
 
-    const notice = await screen.findByRole("alert")
-    expect(notice).toHaveTextContent(/could not be reached/i)
-    expect(readCustody()).toBeNull()
-
-    probe.mockImplementation(() => Promise.resolve({ capabilities: [] }))
-    fireEvent.click(screen.getByRole("button", { name: /^try again$/i }))
-    fireEvent.change(screen.getByLabelText(/platform credential/i), {
-      target: { value: "retried-credential" },
-    })
-    fireEvent.click(screen.getByRole("button", { name: /^sign in$/i }))
-
-    await waitFor(() => {
-      expect(readCustody()).toBe("retried-credential")
-    })
+    await screen.findByRole("alert")
+    expect(signIn).toHaveBeenCalledTimes(1)
+    expect(signIn.mock.calls[0][0].replace(/[\s-]/g, "")).toBe(
+      code.replace(/[\s-]/g, "")
+    )
   })
 
-  it("does not submit while a sign-in attempt is in flight", async () => {
-    let release!: (payload: unknown) => void
-    const pending = new Promise((resolve) => {
-      release = resolve
-    })
-    renderLogin(gatewayOf(() => pending))
+  it("does not spend an attempt of the server on an incomplete code", async () => {
+    const signIn = await renderSignIn(async () => ({ status: "refused" }))
 
-    submitCredential("in-flight-credential")
-    expect(screen.getByRole("button", { name: /signing in/i })).toBeDisabled()
+    submit("ABCD-EFGH")
 
-    release({ capabilities: [] })
-    await waitFor(() => {
-      expect(readCustody()).toBe("in-flight-credential")
-    })
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /12 letters and digits/i
+    )
+    expect(signIn).not.toHaveBeenCalled()
+    expect(field()).toHaveFocus()
+  })
+
+  it.each<[SignInOutcome, RegExp]>([
+    [{ status: "refused" }, /not accepted.*send \/login again/i],
+    [{ status: "not-configured" }, /not set up/i],
+    [{ status: "wrong-origin" }, /does not accept .* from this address/i],
+    [{ status: "cookie-refused" }, /did not keep the session cookie/i],
+    [{ status: "unreachable" }, /could not be reached/i],
+    [{ status: "failed" }, /could not finish the sign-in/i],
+    [{ status: "rate-limited" }, /too many .* try again in a minute/i],
+    [
+      { status: "rate-limited", retryAfterSeconds: 20 },
+      /try again in 20 seconds/i,
+    ],
+    [
+      { status: "rate-limited", retryAfterSeconds: 61 },
+      /try again in 2 minutes/i,
+    ],
+  ])("announces its own message for %o", async (outcome, message) => {
+    await renderSignIn(async () => outcome)
+
+    submit("ABCD-EFGH-JKMN")
+
+    const alert = await screen.findByRole("alert")
+    expect(alert).toHaveTextContent(message)
+    expect(field()).toHaveAccessibleDescription(message)
+    expect(field()).toHaveFocus()
+    expect(field()).toHaveValue("ABCD-EFGH-JKMN")
+  })
+
+  it("marks the field invalid only when the code is the problem", async () => {
+    let outcome: SignInOutcome = { status: "refused" }
+    await renderSignIn(async () => outcome)
+
+    submit("ABCD-EFGH-JKMN")
+    await screen.findByRole("alert")
+    expect(field()).toBeInvalid()
+
+    outcome = { status: "unreachable" }
+    submit("ABCD-EFGH-JKMN")
+    await screen.findByText(/could not be reached/i)
+    expect(field()).toBeValid()
+  })
+
+  it("shows that it is working and sends one attempt for two submits", async () => {
+    let finish!: (outcome: SignInOutcome) => void
+    const signIn = await renderSignIn(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        })
+    )
+
+    submit("ABCD-EFGH-JKMN")
+    const pending = await screen.findByRole("button", { name: /signing in/i })
+    expect(pending).toBeDisabled()
+    fireEvent.submit(field().closest("form")!)
+    expect(signIn).toHaveBeenCalledTimes(1)
+
+    finish({ status: "refused" })
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^sign in$/i })).toBeEnabled()
+    )
   })
 })

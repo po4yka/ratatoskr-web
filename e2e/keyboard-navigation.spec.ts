@@ -1,14 +1,15 @@
 import { expect, test } from "@playwright/test"
+import { holdSession, mockUrl } from "./session"
 
-const credentialKey = "ratatoskr.session.credential"
+
+test.beforeEach(async ({ request }) => {
+  await request.post(`${mockUrl}/__mock/reset`)
+})
 
 test("route changes and disclosures keep visible logical focus", async ({
   page,
 }) => {
-  await page.addInitScript(
-    ([key, value]) => sessionStorage.setItem(key, value),
-    [credentialKey, "owner-credential"]
-  )
+  await holdSession(page.context(), "owner-credential")
   await page.goto("/ops")
 
   const operationsHeading = page.getByRole("heading", {
@@ -41,10 +42,7 @@ test("route changes and disclosures keep visible logical focus", async ({
 })
 
 test("skip link reaches the main landmark", async ({ page }) => {
-  await page.addInitScript(
-    ([key, value]) => sessionStorage.setItem(key, value),
-    [credentialKey, "owner-credential"]
-  )
+  await holdSession(page.context(), "owner-credential")
   await page.goto("/ops")
   await expect(
     page.getByRole("heading", { name: /recent operations/i })

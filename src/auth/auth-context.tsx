@@ -2,8 +2,8 @@
 // Precedent: theme-provider.tsx. The context provider and its hook are one
 // unit; splitting them across files would scatter the session lifecycle.
 import * as React from "react"
-import { resolveBoot } from "./boot"
-import type { SignInOutcome } from "./provider"
+import type { AuthProvider as Provider } from "./provider"
+import type { SignInOutcome, SignOutOutcome } from "./provider"
 import type { SessionWiring } from "./session-gateway"
 
 /**
@@ -14,13 +14,15 @@ import type { SessionWiring } from "./session-gateway"
 export type AuthState =
   | { status: "booting" }
   | { status: "authenticated" }
-  | { status: "unauthenticated" }
+  /** `notice` tells a user who had a session why the sign-in page is here. */
+  | { status: "unauthenticated"; notice?: "signed-out" | "ended" }
   | { status: "unreachable" }
 
 export interface AuthContextValue {
   state: AuthState
-  signIn(credential: string): Promise<SignInOutcome>
-  signOut(): Promise<void>
+  signIn(code: string): Promise<SignInOutcome>
+  /** Only `signed-out` ends the session here: the server decides. */
+  signOut(): Promise<SignOutOutcome>
   retryBoot(): void
 }
 
@@ -31,10 +33,28 @@ export interface AuthProviderProps {
   children: React.ReactNode
 }
 
+/** How often an open tab looks whether the cookie needs a refresh. */
+const REFRESH_CHECK_INTERVAL = 60 * 60 * 1000
+
 /**
- * Own the session lifecycle for the React tree: run the boot resolver once,
- * expose sign-in and sign-out as awaited actions that move the state, and
- * let a failed boot be retried.
+ * Keep the session of an open tab fresh: at once, every hour, and when the
+ * user comes back, because a browser stops the timers of a sleeping tab.
+ */
+function keepSessionFresh(provider: Provider): () => void {
+  const keep = () => void provider.keepFresh()
+  keep()
+  const timer = window.setInterval(keep, REFRESH_CHECK_INTERVAL)
+  document.addEventListener("visibilitychange", keep)
+  return () => {
+    window.clearInterval(timer)
+    document.removeEventListener("visibilitychange", keep)
+  }
+}
+
+/**
+ * Own the session lifecycle for the React tree: ask once at the start whether
+ * a session stands, expose sign-in and sign-out as awaited actions that move
+ * the state, follow what other tabs do, and let a failed boot be retried.
  */
 export function AuthProvider({ wiring, children }: AuthProviderProps) {
   const [state, setState] = React.useState<AuthState>({ status: "booting" })
@@ -42,14 +62,34 @@ export function AuthProvider({ wiring, children }: AuthProviderProps) {
   // is what re-triggers it, and retry itself moves the surface to pending.
   const [attempt, setAttempt] = React.useState(0)
 
+  const boot = React.useCallback(() => {
+    setState({ status: "booting" })
+    setAttempt((current) => current + 1)
+  }, [])
+
+  React.useEffect(
+    () =>
+      wiring.watch((change) => {
+        // Another session can belong to another user, so nothing that this
+        // tab shows may stay.
+        if (change === "replaced") return boot()
+        setState((current) =>
+          current.status === "authenticated"
+            ? { status: "unauthenticated", notice: "ended" }
+            : current
+        )
+      }),
+    [wiring, boot]
+  )
+
   React.useEffect(() => {
     let alive = true
-    resolveBoot(wiring.provider).then(
-      (outcome) => {
-        if (alive) setState({ status: outcome.status })
+    wiring.provider.probe().then(
+      (status) => {
+        if (alive) setState({ status })
       },
       () => {
-        // resolveBoot maps provider failures already; this backstop keeps an
+        // The provider maps its failures already; this backstop keeps an
         // unexpected throw from stranding the app in the pending state.
         if (alive) setState({ status: "unreachable" })
       }
@@ -59,27 +99,30 @@ export function AuthProvider({ wiring, children }: AuthProviderProps) {
     }
   }, [wiring, attempt])
 
+  const signedIn = state.status === "authenticated"
+  React.useEffect(
+    () => (signedIn ? keepSessionFresh(wiring.provider) : undefined),
+    [signedIn, wiring]
+  )
+
   const value = React.useMemo<AuthContextValue>(
     () => ({
       state,
-      signIn(credential: string) {
-        return wiring.provider.signIn(credential).then((outcome) => {
-          if (outcome.status === "signed-in") {
-            setState({ status: "authenticated" })
-          }
-          return outcome
-        })
+      async signIn(code) {
+        const outcome = await wiring.provider.signIn(code)
+        if (outcome.status === "signed-in")
+          setState({ status: "authenticated" })
+        return outcome
       },
       async signOut() {
-        await wiring.provider.revoke()
-        setState({ status: "unauthenticated" })
+        const outcome = await wiring.provider.signOut()
+        if (outcome.status === "signed-out")
+          setState({ status: "unauthenticated", notice: "signed-out" })
+        return outcome
       },
-      retryBoot() {
-        setState({ status: "booting" })
-        setAttempt((current) => current + 1)
-      },
+      retryBoot: boot,
     }),
-    [state, wiring]
+    [state, wiring, boot]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test"
+import { holdSession, mockUrl } from "./session"
 
-const mockUrl = "http://127.0.0.1:4310"
-const credentialKey = "ratatoskr.session.credential"
 
 test.beforeEach(async ({ request }) => {
   await request.post(`${mockUrl}/__mock/reset`)
@@ -10,10 +9,7 @@ test.beforeEach(async ({ request }) => {
 test("owner reads bounded operational views without private diagnostics", async ({
   page,
 }) => {
-  await page.addInitScript(
-    ([key, value]) => sessionStorage.setItem(key, value),
-    [credentialKey, "owner-credential"]
-  )
+  await holdSession(page.context(), "owner-credential")
   await page.goto("/ops")
 
   await expect(
@@ -40,10 +36,7 @@ test("owner reads bounded operational views without private diagnostics", async 
 test("member cannot discover or deep-link to owner operations", async ({
   page,
 }) => {
-  await page.addInitScript(
-    ([key, value]) => sessionStorage.setItem(key, value),
-    [credentialKey, "member-credential"]
-  )
+  await holdSession(page.context(), "member-credential")
   await page.goto("/ops")
 
   await expect(

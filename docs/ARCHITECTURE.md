@@ -59,8 +59,8 @@ ratatoskr-web/
 │   │   ├── generated types (from the pinned contract)
 │   │   └── gateway (fetch, streaming, refresh, retry, error normalization, query keys)
 │   ├── auth/
-│   │   ├── session boot
-│   │   └── credential custody and the auth provider
+│   │   ├── session boot and the auth provider
+│   │   └── the note and the lock that the tabs share
 │   ├── capabilities/
 │   │   ├── capability document discovery (context, refresh on reconnect)
 │   │   └── the gating rule and the client's capability vocabulary
@@ -98,13 +98,12 @@ decision in the client, because it is where five otherwise-scattered problems ge
 
 ### 4.1. Responsibilities
 
-- attach the access token;
+- send the session cookie, and mark every unsafe request as one of this client;
 - perform refresh, with exactly one in-flight refresh and every other request queued behind it;
 - bound retries, and never retry a non-idempotent request;
 - normalize every failure into a typed error the views can branch on;
 - carry the idempotency key that the calling feature supplies for a write;
-- enforce the endpoint allowlist. Today the gateway joins every path to one configured base URL, and
-  no separate allowlist exists.
+- reach one endpoint only: every path is joined to the origin of the page.
 
 ### 4.2. Normalized errors
 
@@ -129,7 +128,8 @@ error occurred" is incomplete.
 ### 4.3. Refresh
 
 One implementation, in the gateway. A 401 suspends the queue, triggers a single refresh, and replays.
-A failed refresh resolves to `revoked` and clears local session state. Two refresh implementations,
+A refused refresh still replays once, because another tab may have replaced the shared cookie. Only a
+second refusal resolves to `revoked` and ends the session in the client. Two refresh implementations,
 or a refresh inside a feature, is the defect this section exists to prevent.
 
 ## 5. Contract-generated types
@@ -262,15 +262,14 @@ submit -> operation ID -> stream phases -> terminal state
 
 - boot resolves to authenticated, unauthenticated, or backend-unreachable before the shell renders,
   so no view flashes; the decision is one probe against an authenticated read;
-- token storage follows [ADR-0006](adr/0006-credential-custody.md): sessionStorage under one key,
-  discarded on sign-out, refusal, and confirmed revocation;
-- sign-out goes through the provider's revoke operation once and confirms first; it says the session
-  ended on this device, because `src/auth/provider.ts` discards the local credential only. The pinned
-  contract declares `DELETE /v1/sessions/{session_id}` and `POST /v1/sessions/revoke-all`, and
-  sign-out does not call them yet;
-- refresh is answered behind the gateway's single-flight coordinator; the contract rotates only device
-  sessions, so the presented-credential provider truthfully reports rejection and the client resolves
-  to re-authentication;
+- the session is an `HttpOnly` cookie of the shared origin, opened with a one-time code
+  ([ADR-0013](adr/0013-browser-session-cookie.md)). No module holds a credential;
+- `localStorage` holds a note that all tabs share: the session id and the time of the last refresh. It
+  tells a tab what another one did, and proves nothing;
+- sign-in, refresh and sign-out run under one Web Lock, because each of them sets the same cookie;
+- sign-out asks first and calls `DELETE /v1/sessions/browser`. The client counts as signed out only
+  after the server confirmed it;
+- a session that ends outside this tab, at the server or in another tab, opens the sign-in page;
 - `/sessions` lists the sessions and ends the `site_owner` ones; ending any other session and a list
   of paired devices are target architecture;
 - provider tokens never reach the browser at all.
