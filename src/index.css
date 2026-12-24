@@ -122,8 +122,10 @@
   --ring: #0a0a0a;
   --sidebar-ring: #0a0a0a;
 
-  /* The one hue in the system, and only for destructive states */
-  --destructive: #e7000b;
+  /* The one hue in the system, and only for destructive states. The vendored button puts it on a
+     tint of itself, 20% on hover, so it is darker than the #e7000b of the reference: that gives
+     3.07:1 there and this 4.6:1. */
+  --destructive: #b00007;
 
   /* Not specified by the reference. Greys until a view needs charts; see DESIGN.md. */
   --chart-1: #d4d4d4;
@@ -151,7 +153,8 @@
   --muted-foreground: oklch(0.708 0 0);
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
+  /* The tint of the button is 30% here on hover: 4.57:1 in the footer of a dialog. */
+  --destructive: oklch(0.83 0.105 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);

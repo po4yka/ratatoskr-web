@@ -10,7 +10,7 @@ The pages `/github` and `/vault`: repositories, mirrors, snapshots and restore e
 ## Connecting GitHub
 
 - A labelled form takes a personal access token. An empty token gives an error and sends nothing. A valid one makes one connection request, and the page shows the result without the token.
-- The token is never shown or logged, and the form is cleared when the request ends.
+- The token is never shown or logged, and the form is cleared when the request is sent.
 - When the source gives a provider authorization URL (PKCE), the page offers a link to exactly that URL.
 
 ## Repositories

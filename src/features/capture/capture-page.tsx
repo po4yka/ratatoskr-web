@@ -1,4 +1,4 @@
-/* eslint-disable complexity, max-lines, max-lines-per-function -- one route owns coupled form and list states. */
+/* eslint-disable complexity, max-lines-per-function -- one route owns coupled form and list states. */
 import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate } from "react-router"
 import type { components } from "@/api/generated/schema"
@@ -23,8 +23,6 @@ export default function CapturePage() {
   const [pending, setPending] = useState(false)
   const [retryableSubmission, setRetryableSubmission] = useState(false)
   const [recent, setRecent] = useState<OperationList | null>(null)
-  const [read, setRead] = useState<Set<string>>(() => new Set())
-  const [favorite, setFavorite] = useState<Set<string>>(() => new Set())
   const submission = useMemo(
     () =>
       new CaptureSubmission(async (address, idempotencyKey) => {
@@ -173,39 +171,10 @@ export default function CapturePage() {
                     {operation.status}
                   </p>
                 </div>
-                <div className="flex gap-2">
-                  <Button
-                    aria-pressed={read.has(operation.operation_id)}
-                    onClick={() =>
-                      setRead((current) =>
-                        toggle(current, operation.operation_id)
-                      )
-                    }
-                    variant="outline"
-                  >
-                    {read.has(operation.operation_id) ? "Read" : "Mark read"}
-                  </Button>
-                  <Button
-                    aria-pressed={favorite.has(operation.operation_id)}
-                    onClick={() =>
-                      setFavorite((current) =>
-                        toggle(current, operation.operation_id)
-                      )
-                    }
-                    variant="outline"
-                  >
-                    {favorite.has(operation.operation_id)
-                      ? "Favorited"
-                      : "Favorite"}
-                  </Button>
-                </div>
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-3 text-caption text-muted-foreground">
-          Read and favorite are local presentation state.
-        </p>
       </section>
     </section>
   )
@@ -220,11 +189,4 @@ function Status({ title }: { title: string }) {
       <h1 className="text-heading-sm font-semibold">{title}</h1>
     </section>
   )
-}
-
-function toggle(current: Set<string>, value: string): Set<string> {
-  const next = new Set(current)
-  if (next.has(value)) next.delete(value)
-  else next.add(value)
-  return next
 }

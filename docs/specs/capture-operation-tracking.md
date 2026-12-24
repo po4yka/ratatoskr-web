@@ -36,6 +36,6 @@ How a user submits a URL on `/capture` and follows the result on `/operations/{i
 - The list shows the state of one page of at most 20 operations of the kind `content.capture.submit`. The client does not fetch every operation to filter them.
 - The name of a capture leads to its operation.
 - If there are none, the page says so.
-- Read and favourite change only this view until a contract for archive preferences exists.
+- An operation is not an analysis, so the list has no read state. The search and the reader have it.
 
 Tests: `src/features/capture/capture-page.test.tsx`, `src/features/capture/capture-library.test.tsx`, `src/features/capture/capture-state.test.ts`, `src/features/capture/capture-intent.test.ts`, `src/features/operations/operation-page.test.tsx`, `src/features/operations/operation-stop.test.tsx`, `src/features/operations/operation-wait.test.tsx`, `e2e/capture.spec.ts`, `src/features/operations/operation-state.test.ts`, `src/features/operations/operation-stream.test.ts`.
