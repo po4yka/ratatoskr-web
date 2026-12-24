@@ -34,6 +34,22 @@ describe("retry behaviour at the boundary", () => {
     expect(sleptMs.length).toBe(2)
   })
 
+  it("waits as long as the header of the answer says", async () => {
+    const sleptMs: number[] = []
+    const refusal = {
+      ...jsonResponse(429, envelope({ retryable: true })),
+      headers: new Headers({ "retry-after": "4" }),
+    }
+    const script = scriptedFetch([() => refusal, () => jsonResponse(200, {})])
+
+    await createGateway({
+      ...baseDeps(script.fetchImpl),
+      sleep: async (ms) => void sleptMs.push(ms),
+    }).request({ path: "/v1/capabilities" })
+
+    expect(sleptMs).toEqual([4000])
+  })
+
   it("never auto-retries a mutating method", async () => {
     const script = scriptedFetch([
       () => jsonResponse(503, envelope({ retryable: true })),

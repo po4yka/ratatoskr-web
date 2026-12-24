@@ -243,6 +243,7 @@ export function createGateway(deps: GatewayDeps): Gateway {
       method: attempt.method,
       status: response.status,
       detail: readEnvelopeDetail(errorJson),
+      retryAfterSeconds: attempt.retryAfterSeconds,
     }
   }
 

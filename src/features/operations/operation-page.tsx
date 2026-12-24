@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router"
 import { useGateway } from "@/api/gateway/context"
+import type { HttpApiError } from "@/api/gateway/errors"
 import { Button } from "@/components/ui/button"
 import {
   captureUrlFor,
@@ -19,6 +20,12 @@ import { consumeProgress } from "./operation-stream"
 import { StopOperation } from "./stop-operation"
 
 const pollIntervalMs = 3000
+
+/** The wait that a refusal asks for, at least `shortest`. */
+function waitAfter(failure: unknown, shortest: number): number {
+  const { retryAfterSeconds = 0 } = (failure ?? {}) as Partial<HttpApiError>
+  return Math.max(shortest, retryAfterSeconds * 1000)
+}
 
 export default function OperationPage() {
   const gateway = useGateway()
@@ -42,11 +49,14 @@ export default function OperationPage() {
         if (repeat && !isTerminal(value.status))
           timer = window.setTimeout(() => void read(true), pollIntervalMs)
         return value
-      } catch {
+      } catch (failure) {
         if (alive) {
           setError(true)
           setMode("polling")
-          timer = window.setTimeout(() => void read(true), pollIntervalMs)
+          timer = window.setTimeout(
+            () => void read(true),
+            waitAfter(failure, pollIntervalMs)
+          )
         }
         return null
       }
@@ -69,10 +79,13 @@ export default function OperationPage() {
             setTracked((current) => applyProgress(current, event.snapshot))
         })
         if (alive) void read(true)
-      } catch {
+      } catch (failure) {
         if (alive) {
           setMode("polling")
-          void read(true)
+          timer = window.setTimeout(
+            () => void read(true),
+            waitAfter(failure, 0)
+          )
         }
       }
     })()
@@ -150,6 +163,7 @@ export default function OperationPage() {
       ))}
       <AnalysisNote operation={snapshot} />
       <StopOperation
+        key={snapshot.operation_id}
         gateway={gateway}
         onAnswer={(answer) =>
           setTracked((current) => applySnapshot(current, answer))

@@ -12,6 +12,8 @@ How a user submits a URL on `/capture` and follows the result on `/operations/{i
 
 - The page shows the status, the stage, the percentage, the warnings and the errors of the operation as the server sends them. Stage names are not mapped to local phases. The stage `analysis` alone has a sentence: the document is saved and its analysis still runs.
 - It reads the operation and then follows its event stream. When the stream ends, fails or cannot open, the page reads the operation every 3 seconds until the operation ends. It says that it uses polling after a failure, but not when the stream closes normally.
+- When a refusal has `Retry-After`, the next read waits at least that long.
+- A warning shows the sentence of the server and not its code, so a code that the client does not know stays readable.
 - An older event never replaces a newer state, and an ended operation never runs again.
 
 ## Stopping
@@ -19,7 +21,7 @@ How a user submits a URL on `/capture` and follows the result on `/operations/{i
 - "Stop…" appears while the operation runs and Platform says that it is `cancellable`. It asks first, then sends `POST /v1/operations/{id}/cancel`.
 - The answer is the state of the operation and not a stop. The page says that the work still runs until the service confirms the stop, and it shows `cancelled` only when the server reports it.
 - A `409` says that the capture can no longer be stopped. Without a clear answer, the page says that the outcome is not known. The question stays open in both cases.
-- The server does not say that a stop was asked for, so after a reload the page offers "Stop…" again. A second request changes nothing.
+- The server does not say that a stop was asked for, so this browser tab remembers it and does not offer the stop twice. Another tab or browser offers it again, and a second request changes nothing.
 
 ## Results
 
@@ -36,4 +38,4 @@ How a user submits a URL on `/capture` and follows the result on `/operations/{i
 - If there are none, the page says so.
 - Read and favourite change only this view until a contract for archive preferences exists.
 
-Tests: `src/features/capture/capture-page.test.tsx`, `src/features/capture/capture-library.test.tsx`, `src/features/capture/capture-state.test.ts`, `src/features/capture/capture-intent.test.ts`, `src/features/operations/operation-page.test.tsx`, `src/features/operations/operation-stop.test.tsx`, `e2e/capture.spec.ts`, `src/features/operations/operation-state.test.ts`, `src/features/operations/operation-stream.test.ts`.
+Tests: `src/features/capture/capture-page.test.tsx`, `src/features/capture/capture-library.test.tsx`, `src/features/capture/capture-state.test.ts`, `src/features/capture/capture-intent.test.ts`, `src/features/operations/operation-page.test.tsx`, `src/features/operations/operation-stop.test.tsx`, `src/features/operations/operation-wait.test.tsx`, `e2e/capture.spec.ts`, `src/features/operations/operation-state.test.ts`, `src/features/operations/operation-stream.test.ts`.

@@ -5,6 +5,7 @@ import { RemovalDialog } from "@/components/removal-dialog"
 import { Button } from "@/components/ui/button"
 import { describeWriteFailure } from "@/lib/request-failure"
 import { useRemoval } from "@/lib/use-removal"
+import { hasAskedToStop, rememberStop } from "./stop-request"
 import { isTerminal, type OperationSnapshot } from "./operation-state"
 
 function describe(failure: unknown): string {
@@ -31,7 +32,9 @@ export function StopOperation({
   readonly onAnswer: (operation: OperationSnapshot) => void
 }) {
   const outcome = useRef<HTMLParagraphElement>(null)
-  const [asked, setAsked] = useState(false)
+  const [asked, setAsked] = useState(() =>
+    hasAskedToStop(operation.operation_id)
+  )
   const stop = useRemoval<string>({
     async remove(id) {
       const answer = await gateway.request<OperationSnapshot>({
@@ -41,7 +44,10 @@ export function StopOperation({
       if (answer !== undefined) onAnswer(answer)
       return ""
     },
-    onGone: () => setAsked(true),
+    onGone(id) {
+      rememberStop(id)
+      setAsked(true)
+    },
     describe,
   })
   const runs = !isTerminal(operation.status)

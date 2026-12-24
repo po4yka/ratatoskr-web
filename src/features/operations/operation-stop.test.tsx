@@ -1,6 +1,12 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router"
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it } from "vitest"
 import type { Gateway, GatewayRequest } from "@/api/gateway/client"
 import { GatewayProvider } from "@/api/gateway/context"
 import type { components } from "@/api/generated/schema"
@@ -59,7 +65,23 @@ const ask = async () => {
 const stops = (calls: GatewayRequest[]) =>
   calls.filter(({ method }) => method === "POST")
 
+beforeEach(() => sessionStorage.clear())
+
 describe("stopping an operation", () => {
+  it("remembers the request when the user comes back", async () => {
+    open(running)
+    await ask()
+    await screen.findByText(/you asked to stop it/i)
+    cleanup()
+
+    open(running)
+
+    expect(
+      await screen.findByText(/you asked to stop it.*still runs/i)
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Stop…" })).toBeNull()
+  })
+
   it("asks the server and claims no stop before the server reports it", async () => {
     const calls = open(running)
 
