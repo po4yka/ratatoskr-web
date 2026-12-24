@@ -4,9 +4,12 @@ import type { RefreshResult } from "@/api/gateway/refresh"
 import type { components, paths } from "@/api/generated/schema"
 import { exclusive } from "./session-lock"
 import type { SessionRecord } from "./session-record"
+import { askForPasskey, authenticatorFailure } from "./webauthn"
 
 type BrowserSession = components["schemas"]["BrowserSession"]
 type OpenBrowserSession = components["schemas"]["OpenBrowserSession"]
+type PasskeyChallenge = components["schemas"]["PasskeyChallenge"]
+type OpenPasskeySession = components["schemas"]["OpenPasskeySession"]
 
 /**
  * Where the session stands: the server accepted the cookie, it refused it, or
@@ -29,6 +32,9 @@ export type SignInOutcome =
   | { status: "unreachable" }
   | { status: "failed" }
 
+/** The same, and `cancelled` when the browser gave no passkey. */
+export type PasskeySignInOutcome = SignInOutcome | { status: "cancelled" }
+
 /** How a sign-out ended. Only the server can end the session. */
 export type SignOutOutcome =
   { status: "signed-out" } | { status: "unreachable" } | { status: "failed" }
@@ -38,6 +44,8 @@ export interface AuthProvider {
   probe(): Promise<SessionStatus>
   /** Exchange the one-time code of the bot for a session. */
   signIn(code: string): Promise<SignInOutcome>
+  /** Let the person pick a passkey. An abort withdraws the question. */
+  signInWithPasskey(signal: AbortSignal): Promise<PasskeySignInOutcome>
   /** End the session at the server. */
   signOut(): Promise<SignOutOutcome>
   /** Replace the cookie of the session, for the gateway after a 401. */
@@ -55,6 +63,8 @@ export interface BrowserSessionDeps {
 const PROBE_PATH: keyof paths = "/v1/capabilities"
 const SESSION_PATH: keyof paths = "/v1/sessions/browser"
 const REFRESH_PATH: keyof paths = "/v1/sessions/browser/refresh"
+const PASSKEY_PATH: keyof paths = "/v1/sessions/passkey"
+const CHALLENGE_PATH: keyof paths = "/v1/sessions/passkey/challenges"
 
 /** A call that hangs holds the lock of all tabs, so it has to end. */
 const CALL_TIMEOUT = 15_000
@@ -90,6 +100,14 @@ function rateLimited(failure: HttpApiError): SignInOutcome {
     : { status: "rate-limited", retryAfterSeconds }
 }
 
+/** What a sign-in needs to know of a browser that gave no passkey. */
+function passkeyFailure(cause: unknown): PasskeySignInOutcome {
+  const failure = authenticatorFailure(cause)
+  return failure === "cancelled" || failure === "wrong-origin"
+    ? { status: failure }
+    : { status: "failed" }
+}
+
 /**
  * `refused` when the server will not renew this session: it knows none for the
  * cookie, it accepts no request of this page, or it has no browser sessions.
@@ -112,10 +130,10 @@ export function createBrowserSession({
   record,
   now = Date.now,
 }: BrowserSessionDeps): AuthProvider {
-  function call(
+  function call<T = BrowserSession>(
     request: Pick<GatewayRequest, "path" | "method" | "body">
-  ): Promise<BrowserSession | undefined> {
-    return gateway.request<BrowserSession>({
+  ): Promise<T | undefined> {
+    return gateway.request<T>({
       ...request,
       recover: false,
       keepalive: true,
@@ -153,26 +171,51 @@ export function createBrowserSession({
     }
   }
 
+  /** Exchange a proof of the person for a session. */
+  async function open(
+    path: string,
+    body: OpenBrowserSession | OpenPasskeySession
+  ): Promise<SignInOutcome> {
+    const failure = await exclusive(async () => {
+      try {
+        remember(await call({ path, method: "POST", body }))
+        return null
+      } catch (cause) {
+        return signInFailure(cause)
+      }
+    })
+    if (failure !== null) return failure
+    // The cookie is invisible here, so only a request can show that the
+    // browser kept it. Without this the user would land on an empty sign-in
+    // page and not know why.
+    return (await probe()) === "unauthenticated"
+      ? { status: "cookie-refused" }
+      : { status: "signed-in" }
+  }
+
   return {
     probe,
 
-    async signIn(code) {
-      const body: OpenBrowserSession = { code }
-      const failure = await exclusive(async () => {
-        try {
-          remember(await call({ path: SESSION_PATH, method: "POST", body }))
-          return null
-        } catch (cause) {
-          return signInFailure(cause)
-        }
-      })
-      if (failure !== null) return failure
-      // The cookie is invisible here, so only a request can show that the
-      // browser kept it. Without this the user would land on an empty sign-in
-      // page and not know why.
-      return (await probe()) === "unauthenticated"
-        ? { status: "cookie-refused" }
-        : { status: "signed-in" }
+    signIn: (code) => open(SESSION_PATH, { code }),
+
+    async signInWithPasskey(signal) {
+      let challenge: PasskeyChallenge | undefined
+      try {
+        challenge = await call({ path: CHALLENGE_PATH, method: "POST" })
+      } catch (cause) {
+        return signInFailure(cause)
+      }
+      if (challenge === undefined) return { status: "failed" }
+      // The person can take minutes. Nothing holds the lock of the tabs here.
+      let credential: unknown
+      try {
+        credential = await askForPasskey(challenge.public_key, signal)
+      } catch (cause) {
+        return passkeyFailure(cause)
+      }
+      if (signal.aborted) return { status: "cancelled" }
+      const { challenge_id } = challenge
+      return open(PASSKEY_PATH, { challenge_id, credential })
     },
 
     signOut() {

@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from "react-router"
 import { useAuth } from "@/auth/auth-context"
+import { PasskeySignIn } from "./passkey-sign-in"
 import { SignInForm } from "./sign-in-form"
 
 const NOTICES = {
@@ -44,6 +45,7 @@ export default function LoginPage() {
         </p>
       )}
       <SignInForm />
+      <PasskeySignIn />
     </main>
   )
 }
