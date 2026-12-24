@@ -1,0 +1,47 @@
+import { AxeBuilder } from "@axe-core/playwright"
+import { expect, test, type Page } from "@playwright/test"
+import { holdSession, mockUrl } from "./session"
+
+/** The contrast of the page as it is now, after its transitions. */
+async function expectContrast(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map(({ finished }) => finished))
+  )
+  const { violations } = await new AxeBuilder({ page })
+    .withRules(["color-contrast"])
+    .analyze()
+  expect(
+    violations.flatMap(({ nodes }) => nodes.map((node) => node.failureSummary))
+  ).toEqual([])
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`destructive controls keep their contrast · ${theme}`, async ({
+    context,
+    page,
+    request,
+  }) => {
+    await request.post(`${mockUrl}/__mock/reset`)
+    await holdSession(context, "owner-credential")
+    await page.addInitScript(
+      (selected) => localStorage.setItem("theme", selected),
+      theme
+    )
+    await page.goto("/collections/reading")
+
+    const open = page.getByRole("button", { name: "Delete collection" })
+    await expect(open).toBeVisible()
+    await expectContrast(page)
+    await open.hover()
+    await expectContrast(page)
+
+    await open.click()
+    const confirm = page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: /^Delete / })
+    await expect(confirm).toBeVisible()
+    await expectContrast(page)
+    await confirm.hover()
+    await expectContrast(page)
+  })
+}

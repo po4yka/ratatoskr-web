@@ -41,7 +41,7 @@ and `--radius` are shadcn's names carrying our values.
 | Ink soft | `#fafafa` | `--primary-foreground` | Text on the filled button |
 | Mid grey | `#707070` | `--muted-foreground` | Muted body text, placeholders, helper labels |
 | Hairline | `#e5e5e5` | `--border`, `--input` | Borders, card edges, badge outlines |
-| Ember | `#e7000b` | `--destructive` | Destructive states only |
+| Ember | `#b00007` | `--destructive` | Destructive states only |
 
 ### Surfaces
 
@@ -200,6 +200,10 @@ invisible; the failure it removes is not.
 **The focus ring is ink, not hairline.** The reference specifies a `#e5e5e5` ring on input focus.
 That is 1.26:1 on paper — invisible. `AGENTS.md` requires visible focus and WCAG 2.4.7 agrees, so the
 ring is `#0a0a0a` at 19.8:1. This is the clearest case of `AGENTS.md` winning a disagreement.
+
+**Ember is `#b00007`, not `#e7000b`.** A destructive button puts Ember on a tint of itself, and the
+reference value has only 3.07:1 there on hover. `e2e/destructive-contrast.spec.ts` holds both themes
+at 4.5:1 or more.
 
 **Ember is destructive-only**, resolving the reference's internal contradiction. See above.
 
