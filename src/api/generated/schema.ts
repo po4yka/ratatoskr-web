@@ -715,7 +715,7 @@ export interface paths {
         };
         /**
          * The current state of one operation
-         * @description Returns the operation as a snapshot: its status, the stage it is in, its progress, and its result or its errors once it has one. The same shape every consumer of an operation sees; there is no second, API-only projection to keep in step.
+         * @description Returns the operation as a snapshot: its status, the stage it is in, its progress, and its result or its errors once it has one. The same shape every consumer of an operation sees, and `cancellable`, which says whether a request to stop it can have an effect.
          *
          *     Poll this, or subscribe to `GET /v1/operations/{operation_id}/events` to be told instead of asking. An operation you do not own and an operation that does not exist both answer 404, so this route cannot be used to discover which identifiers are real.
          */
@@ -742,6 +742,8 @@ export interface paths {
          * @description Records a request to stop one of your operations and delivers it to the service executing the work, which stops cooperatively and reports the outcome like any other progress report. The response carries the operation's CURRENT state, never the requested one: between the request and the confirmation the operation keeps whatever status its work has actually reached.
          *
          *     The route is idempotent without an `Idempotency-Key`. Cancelling twice queues one stop request, and cancelling an operation that already finished answers with its outcome as plain truth - a `succeeded` capture stays `succeeded`.
+         *
+         *     Not every service can stop its work. Offer this only while the operation says `cancellable`; a request for a running operation that does not answers `409`.
          */
         post: operations["cancelOperation"];
         delete?: never;
@@ -2430,6 +2432,8 @@ export interface components {
         OperationSummary: {
             /** @description When it was accepted. */
             accepted_at: components["schemas"]["WireTimestamp"];
+            /** @description Whether the client can ask for this work to stop. */
+            cancellable: boolean;
             /** @description The correlation identifier that ties this operation to its acceptance request. */
             correlation_id: string;
             /** @description What work it performs. */
@@ -2454,6 +2458,72 @@ export interface components {
             status_changed_at: components["schemas"]["WireTimestamp"];
             /** @description When it finished, if it has. */
             terminated_at?: components["schemas"]["WireTimestamp"] | null;
+        };
+        /** @description One operation: the contract snapshot, and whether its owner can stop it. */
+        OperationView: {
+            /**
+             * @description Instant the accepting component durably recorded the request. Platform-observed, not
+             *     client-asserted.
+             */
+            accepted_at: components["schemas"]["WireTimestamp"];
+            /**
+             * @description Whether `POST /v1/operations/{operation_id}/cancel` can stop the operation: it still runs,
+             *     and the service that does the work obeys a request to stop.
+             */
+            cancellable: boolean;
+            /**
+             * @description The unit of user-visible work this operation belongs to, e.g. `operation:018f…`.
+             *     Every event and error emitted while serving the operation carries the same value.
+             */
+            correlation_id: components["schemas"]["EntityRef"];
+            /**
+             * @description Terminal failures. Non-empty exactly when `status` is `failed`; permitted on
+             *     `partially_succeeded` and `cancelled`; forbidden on `succeeded`.
+             */
+            errors?: components["schemas"]["ErrorEnvelope"][];
+            /** @description What work this operation performs. */
+            kind: components["schemas"]["OperationKind"];
+            /**
+             * @description Stable identity of the operation, assigned when it was accepted and never reused.
+             *     `UUIDv7` when newly minted. Bare UUID on the wire.
+             */
+            operation_id: components["schemas"]["OperationId"];
+            /** @description Whole-percent completion estimate. Absent means unknown, never zero. */
+            progress_percent?: components["schemas"]["ProgressPercent"] | null;
+            /**
+             * @description References to what the operation produced. Empty until effects exist. Ordering is
+             *     producer-defined and is not contract-significant.
+             */
+            results?: components["schemas"]["OperationResultRef"][];
+            /**
+             * @description Whether resubmitting the identical request may succeed. Meaningful only for a terminal
+             *     unsuccessful status; `false` otherwise. Deliberately unconstrained by `status`: no
+             *     document states the rule, and a harmless nonsensical value beats an invented one.
+             */
+            retryable: boolean;
+            /** @description Producer-defined phase inside the current status. Absent when the producer publishes none. */
+            stage?: components["schemas"]["OperationStage"] | null;
+            /** @description Current lifecycle state. Closed enum; see [`OperationStatus`]. */
+            status: components["schemas"]["OperationStatus"];
+            /**
+             * @description Instant `status` last changed. Platform-observed. Equal to `accepted_at` for the first
+             *     snapshot; never earlier.
+             */
+            status_changed_at: components["schemas"]["WireTimestamp"];
+            /** @description The owner of the data this operation concerns. Absent for system-initiated operations. */
+            tenant_id?: components["schemas"]["TenantRef"] | null;
+            /**
+             * @description Instant the operation first reached a terminal status. Present exactly when
+             *     `status.is_terminal()`.
+             */
+            terminated_at?: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * @description Non-terminal problems that did not prevent the recorded outcome. Distinct from `errors`
+             *     (`ARCHITECTURE.md` S5.5).
+             */
+            warnings?: components["schemas"]["WarningEnvelope"][];
+        } & {
+            [key: string]: unknown;
         };
         /** @description Language of the requested first-version recap projection. */
         OutputLanguage: "ru" | "en";
@@ -3378,6 +3448,8 @@ export interface operations {
             /** @description The caller has spent its request allowance. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3454,6 +3526,8 @@ export interface operations {
             /** @description The caller has spent its request allowance. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3522,6 +3596,8 @@ export interface operations {
             /** @description The caller has spent its request allowance. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3592,6 +3668,8 @@ export interface operations {
             /** @description The caller has spent its request allowance. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3933,6 +4011,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. Retryable: the allowance refills continuously, so waiting is the fix. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3996,6 +4076,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. Retryable: the allowance refills continuously, so waiting is the fix. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4077,6 +4159,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. Retryable: the allowance refills continuously, so waiting is the fix. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4294,6 +4378,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4437,6 +4523,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4591,6 +4679,8 @@ export interface operations {
             /** @description This account has spent its request allowance. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4714,6 +4804,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. Retryable: the allowance refills continuously, so waiting is the fix. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5119,6 +5211,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5197,6 +5291,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5317,6 +5413,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5428,6 +5526,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5487,6 +5587,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. Retryable: the allowance refills continuously, so waiting is the fix. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5598,6 +5700,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. Retryable: the allowance refills continuously, so waiting is the fix. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5633,7 +5737,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OperationSnapshot"];
+                    "application/json": components["schemas"]["OperationView"];
                 };
             };
             /** @description No credential, or one that does not authenticate here. */
@@ -5657,6 +5761,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. Retryable: the allowance refills continuously, so waiting is the fix. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5692,7 +5798,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OperationSnapshot"];
+                    "application/json": components["schemas"]["OperationView"];
                 };
             };
             /** @description The stop request was recorded for a still-running operation. The body carries its current snapshot. */
@@ -5701,7 +5807,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OperationSnapshot"];
+                    "application/json": components["schemas"]["OperationView"];
                 };
             };
             /** @description No credential, or one that does not authenticate here. */
@@ -5722,9 +5828,20 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description The operation still runs, and no service that does its work can stop it. The code is `platform.operation.not_cancellable`, and nothing was recorded. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description This caller has spent its request allowance. Retryable: the allowance refills continuously, so waiting is the fix. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5787,6 +5904,8 @@ export interface operations {
             /** @description This caller has spent its request allowance. Retryable: the allowance refills continuously, so waiting is the fix. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5834,6 +5953,8 @@ export interface operations {
             /** @description The allowance of this user is spent. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5926,6 +6047,8 @@ export interface operations {
             /** @description The allowance of this user is spent. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6005,6 +6128,8 @@ export interface operations {
             /** @description The allowance of this user is spent. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6062,6 +6187,8 @@ export interface operations {
             /** @description The allowance of this user is spent. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6188,6 +6315,8 @@ export interface operations {
             /** @description Too many sign-in attempts at this server. Retry later. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6307,6 +6436,8 @@ export interface operations {
             /** @description More than five codes in a minute for this user. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6377,6 +6508,8 @@ export interface operations {
             /** @description The allowance of this user is spent. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6511,6 +6644,8 @@ export interface operations {
             /** @description Too many sign-in attempts at this server. Retry later. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6572,6 +6707,8 @@ export interface operations {
             /** @description Too many challenges at this server. Retry later. */
             429: {
                 headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
