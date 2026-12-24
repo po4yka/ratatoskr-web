@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { describe, expect, it } from "vitest"
 import { GatewayProvider } from "@/api/gateway/context"
@@ -55,18 +55,16 @@ describe("capture library", () => {
     ).toHaveAttribute("href", "/operations/operation-recent")
   })
 
-  it("marks read and favorite as local presentation state", async () => {
+  it("offers no control that changes only the view", async () => {
     renderLibrary(async (request) =>
       request.path === "/v1/capabilities"
         ? { capabilities: ["content.submit"] }
         : captureList(request)
     )
 
-    const read = await screen.findByRole("button", { name: /mark read/i })
-    const favorite = screen.getByRole("button", { name: /^favorite$/i })
-    fireEvent.click(read)
-    fireEvent.click(favorite)
-    expect(read).toHaveAttribute("aria-pressed", "true")
-    expect(favorite).toHaveAttribute("aria-pressed", "true")
+    await screen.findByRole("link", { name: "extracting" })
+    expect(
+      screen.queryByRole("button", { name: /read|favorite/i })
+    ).not.toBeInTheDocument()
   })
 })
