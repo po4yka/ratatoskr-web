@@ -1,28 +1,38 @@
 # Collections and tags
 
-The pages `/collections` and `/tags`, where a user groups and labels archive records. Both work on fixture data today.
+The pages `/collections`, `/collections/{collection_id}` and `/tags`, where a user groups and labels documents. The server side is "Tags and collections" in `docs/specs/library-api.md` of `ratatoskr-platform`.
 
-## Fixture data
+The routes have no capability name of their own. The pages need `library.search`, because the same service answers them.
 
-- The pages use a fixed local source that a test can replace. They send no request to the Edge API and claim no capability gate.
-- Each page says that the integration is pending and that changes are not saved to the archive.
-- Planned: the live data, when the Platform contract has the operations and the capability names.
+## Lists
 
-## Collections
+- The pages show 25 entries at a time, and the page is in the address as `page`. The server gives no total, so "Next" works as long as `has_more` says that there is more.
+- Tags come by name, collections with the last changed first. Each entry has its number of documents.
+- After each change the page reads its list again. A read that fails leaves the old list, says that it can be out of date and offers to try again. An empty list and a failed one have different texts.
 
-- The list shows the collections, and a user can create, rename and open one. A new collection opens on its own address.
-- A collection shows its items in the order of the source. A user can add an available record or remove an item, and the rest keep their order.
-- Deletion asks first. The dialog names the collection and says that the list is removed and the records stay. Nothing is deleted before the user confirms.
-- A change shows at once. If the source refuses it, the earlier list comes back with an error message, and the user can try again.
+## Names
 
-## Tags
+- A tag has 1 to 128 characters and a collection 1 to 256, without the space at the ends. The client refuses another name before it sends anything.
+- A creation sends no idempotency key. The server answers `platform.library.name_taken` when the name is in use without regard to case, also after a repeat whose first answer was lost. The client then looks for the object with this name in the list and says that the user already has it.
+- A new name that is in use is refused with this reason. Nothing is merged.
+- After a failure without a clear answer, the page says that the outcome is not known. The name stays in the field.
 
-- The page lists each tag with its number of records. A user can rename a tag.
-- Before a merge, the page shows the source, the target, the affected records and the new count of the target. The merge runs only when the user selects the merge button under this preview.
-- After the merge, the source tag is gone and the count of the target is right.
+## One collection
+
+- The documents are in the order of the user. "Up" and "Down" move a document by one place, also over the end of a page. The new order is the one that the server gives, and the focus stays on the control.
+- "Take out" removes the document from the collection only. It needs no question, because the document stays in the archive.
+- An item without an analysis has no link and no control, and the page says why.
+- An unknown id, the id of another user and an address that is no id show "No such collection".
+- The answer about a collection does not hold its name. The client looks it up in the list of the collections.
+- Documents come into a collection from the reader. See [archive-search-reader.md](archive-search-reader.md).
+
+## Deletion
+
+- The deletion of a tag or a collection asks first. The dialog names the object and says what goes and that the documents stay.
+- If the server does not know the object any more, it counts as deleted.
 
 ## The tag filter in search
 
-- A selected tag is part of the search URL and limits the results to records with that tag. Clearing it removes the parameter and the limit. See [archive-search-reader.md](archive-search-reader.md).
+- The name of a tag leads to the search with this tag. See [archive-search-reader.md](archive-search-reader.md).
 
-Tests: `src/features/collections/collections-page.test.tsx`, `src/features/collections/curation-source.test.ts`, `src/features/tags/tags-page.test.tsx`, `src/features/search/search-page.test.tsx`.
+Tests: `src/features/organize/organize-source.test.ts`, `src/features/tags/tags-page.test.tsx`, `src/features/collections/collections-page.test.tsx`, `src/features/collections/collection-page.test.tsx`, `e2e/organize.spec.ts`.

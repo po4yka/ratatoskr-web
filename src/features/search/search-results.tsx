@@ -1,14 +1,14 @@
 import { Link } from "react-router"
-import { Button } from "@/components/ui/button"
+import { Pager } from "@/components/pager"
 import type { LibraryItem, LibraryPage } from "./search-source"
 import type { SearchState } from "./search-state"
 import { Snippet } from "./snippet"
 
-function emptyText({ query, read, page }: SearchState): [string, string] {
+function emptyText({ query, read, tag, page }: SearchState): [string, string] {
   if (page > 1)
     return ["No results on this page", "Go back to an earlier page."]
-  if (query !== "" || read !== null)
-    return ["No results", "Try another text or read state."]
+  if (query !== "" || read !== null || tag !== null)
+    return ["No results", "Try another text, read state or tag."]
   return [
     "Your archive is empty",
     "What you capture appears here after its analysis.",
@@ -63,25 +63,12 @@ export function SearchResults({
           ))}
         </ul>
       )}
-      <nav aria-label="Search pagination" className="flex items-center gap-3">
-        <Button
-          disabled={state.page === 1}
-          onClick={() => onPage(state.page - 1)}
-          variant="outline"
-        >
-          Previous
-        </Button>
-        <p aria-live="polite" className="text-body text-muted-foreground">
-          Page {state.page}
-        </p>
-        <Button
-          disabled={!page.has_more}
-          onClick={() => onPage(state.page + 1)}
-          variant="outline"
-        >
-          Next
-        </Button>
-      </nav>
+      <Pager
+        hasMore={page.has_more}
+        label="Search pagination"
+        onPage={onPage}
+        page={state.page}
+      />
     </>
   )
 }

@@ -1,105 +1,72 @@
-import { fireEvent, render, screen } from "@testing-library/react"
-import { MemoryRouter, Route, Routes, useLocation } from "react-router"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
-import CollectionsPage from "@/features/collections/collections-page"
 import {
-  createFixtureCurationSource,
-  type CurationSource,
-} from "@/features/collections/curation-source"
+  collection,
+  failing,
+  listOf,
+  nameTaken,
+  renderLibrary,
+  routes,
+  type Answers,
+} from "@/test/library-fixtures"
 
-function renderCollections(path: string, source: CurationSource) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route
-          path="/collections"
-          element={<CollectionsPage source={source} />}
-        />
-        <Route
-          path="/collections/:collectionId"
-          element={<CollectionsPage source={source} />}
-        />
-      </Routes>
-      <Location />
-    </MemoryRouter>
-  )
+const address = `/collections/${collection.collection_id}`
+const open = (answers?: Answers) => renderLibrary("/collections", answers)
+
+async function create(name: string) {
+  const field = await screen.findByLabelText("New collection")
+  fireEvent.change(field, { target: { value: name } })
+  fireEvent.click(screen.getByRole("button", { name: "Create the collection" }))
 }
 
-function Location() {
-  return <output data-testid="location">{useLocation().pathname}</output>
-}
+describe("the collections page", () => {
+  it("lists the collections, and each leads to its address", async () => {
+    open()
 
-describe("CollectionsPage", () => {
-  it("creates a collection and opens its detail URL", async () => {
-    renderCollections("/collections", createFixtureCurationSource())
+    const link = await screen.findByRole("link", { name: collection.name })
+    expect(link).toHaveAttribute("href", address)
+    expect(
+      within(link.closest("li")!).getByText(/2 documents/)
+    ).toBeInTheDocument()
+  })
 
-    fireEvent.change(await screen.findByLabelText(/new collection name/i), {
-      target: { value: "Research" },
+  it("says that there is no collection", async () => {
+    open({ [routes.collections]: () => listOf([]) })
+    expect(
+      await screen.findByText("You have no collection.")
+    ).toBeInTheDocument()
+  })
+
+  it("creates a collection and leads to it", async () => {
+    open({
+      [routes.createCollection]: () => ({
+        collection_id: collection.collection_id,
+        name: "Reading",
+      }),
     })
-    fireEvent.click(screen.getByRole("button", { name: /create collection/i }))
+
+    await create("Reading")
 
     expect(
-      await screen.findByRole("heading", { name: "Research" })
-    ).toBeInTheDocument()
-    expect(screen.getByTestId("location")).toHaveTextContent(
-      "/collections/collection-research"
+      await screen.findByText(/The collection Reading is created/)
+    ).toBeVisible()
+    expect(screen.getByRole("link", { name: "Open Reading" })).toHaveAttribute(
+      "href",
+      address
     )
   })
 
-  it("renames a collection", async () => {
-    renderCollections("/collections/reading", createFixtureCurationSource())
+  it("leads to the collection that already has the name", async () => {
+    open({ [routes.createCollection]: failing(nameTaken) })
 
-    const name = await screen.findByLabelText(/collection name/i)
-    fireEvent.change(name, { target: { value: "Reference" } })
-    fireEvent.click(screen.getByRole("button", { name: /save name/i }))
+    await create("reading")
 
     expect(
-      await screen.findByRole("heading", { name: "Reference" })
-    ).toBeInTheDocument()
-  })
-
-  it("requires named confirmation before deletion", async () => {
-    renderCollections("/collections/reading", createFixtureCurationSource())
-
-    fireEvent.click(
-      await screen.findByRole("button", { name: /delete collection/i })
+      await screen.findByText(/You already have the collection Reading/)
+    ).toBeVisible()
+    expect(screen.getByRole("link", { name: "Open Reading" })).toHaveAttribute(
+      "href",
+      address
     )
-
-    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
-      /delete reading and remove its saved item list/i
-    )
-    fireEvent.click(
-      await screen.findByRole("button", { name: /delete reading/i })
-    )
-
-    expect(
-      await screen.findByRole("heading", { name: /^collections$/i })
-    ).toBeInTheDocument()
-  })
-
-  it("adds and removes ordered items", async () => {
-    renderCollections("/collections/reading", createFixtureCurationSource())
-
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: /add search results need match evidence/i,
-      })
-    )
-    expect(
-      await screen.findByRole("list", { name: /collection items/i })
-    ).toHaveTextContent(
-      /document ir: evidence at the boundary.*search results need match evidence/i
-    )
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /remove document ir: evidence at the boundary/i,
-      })
-    )
-    expect(
-      screen.getByRole("button", {
-        name: /remove search results need match evidence/i,
-      })
-    ).toBeInTheDocument()
   })
 })

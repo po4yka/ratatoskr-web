@@ -39,8 +39,14 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     path: "/capture",
     requires: "content.submit",
   },
-  { id: "collections", label: "Collections", path: "/collections" },
-  { id: "tags", label: "Tags", path: "/tags" },
+  // Their routes have no name of their own: they need the same service.
+  {
+    id: "collections",
+    label: "Collections",
+    path: "/collections",
+    requires: "library.search",
+  },
+  { id: "tags", label: "Tags", path: "/tags", requires: "library.search" },
   {
     id: "github",
     label: "GitHub",

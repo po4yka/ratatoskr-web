@@ -12,12 +12,13 @@ export function searchLibrary(
   gateway: Gateway,
   { state, signal }: { state: SearchState; signal: AbortSignal }
 ): Promise<LibraryPage | undefined> {
-  const { query, read, page } = state
+  const { query, read, tag, page } = state
   return gateway.request<LibraryPage>({
     path: "/v1/library/search",
     query: {
       ...(query === "" ? {} : { q: query }),
       ...(read === null ? {} : { read_state: read }),
+      ...(tag === null ? {} : { tag_id: tag }),
       limit: PAGE_SIZE,
       offset: (page - 1) * PAGE_SIZE,
     },

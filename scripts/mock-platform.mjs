@@ -314,14 +314,142 @@ const libraryParts = [
   ],
 ]
 
+const readingId = "018f0000-0000-7000-8000-00000000f301"
+const secondId = "018f0000-0000-7000-8000-00000000f002"
+let tags = []
+let itemTags = []
+let collections = []
+function resetLibrary() {
+  tags = [{ id: "018f0000-0000-7000-8000-00000000f201", name: "Evidence" }]
+  itemTags = [tags[0].id]
+  collections = [
+    { id: readingId, name: "Reading", items: [analysisId, secondId] },
+  ]
+}
+resetLibrary()
+
+const missing = (response) =>
+  error(
+    response,
+    404,
+    "platform.resource.not_found",
+    "The requested resource does not exist."
+  )
+const noContent = (response) => response.writeHead(204).end()
+const pageOf = (url, items) => {
+  const limit = Number(url.searchParams.get("limit") ?? 25)
+  const offset = Number(url.searchParams.get("offset") ?? 0)
+  return {
+    items: items.slice(offset, offset + limit),
+    limit,
+    offset,
+    has_more: offset + limit < items.length,
+  }
+}
+
+/** The tags or the collections: the list, and a name that is new or changes. */
+async function namedRoutes(request, response, { url, id, kind }) {
+  const objects = kind === "tag" ? tags : collections
+  if (id === undefined && request.method === "GET")
+    return send(
+      response,
+      200,
+      pageOf(
+        url,
+        objects.map((object) => ({
+          [`${kind}_id`]: object.id,
+          name: object.name,
+          item_count:
+            object.items?.length ?? Number(itemTags.includes(object.id)),
+          ...(kind === "tag" ? {} : { updated_at: now }),
+        }))
+      )
+    )
+  const known = objects.find((object) => object.id === id)
+  if (id !== undefined && known === undefined) return missing(response)
+  if (request.method === "DELETE") {
+    objects.splice(objects.indexOf(known), 1)
+    itemTags = itemTags.filter((tag) => tag !== id)
+    return noContent(response)
+  }
+  const name = (await readJson(request)).name.trim()
+  const same = (object) => object.name.toLowerCase() === name.toLowerCase()
+  if (objects.some((object) => object !== known && same(object)))
+    return error(
+      response,
+      409,
+      "platform.library.name_taken",
+      "The name is in use."
+    )
+  if (known !== undefined) {
+    known.name = name
+    return noContent(response)
+  }
+  const created = { id: randomUUID(), name, items: [] }
+  if (kind === "tag") delete created.items
+  objects.unshift(created)
+  return send(response, 201, { [`${kind}_id`]: created.id, name })
+}
+
+/** The documents of one collection, and the place of one of them. */
+async function collectionItems(request, response, { url, id, item }) {
+  const collection = collections.find((known) => known.id === id)
+  if (collection === undefined) return missing(response)
+  if (item === undefined)
+    return send(
+      response,
+      200,
+      pageOf(
+        url,
+        collection.items.map((analysis, position) => ({
+          position,
+          analysis_id: analysis,
+          document_id: documentId,
+          title: analysis === analysisId ? articleTitle : "A second document",
+          read_state: analysis === analysisId ? readState : "unread",
+        }))
+      )
+    )
+  const rest = collection.items.filter((analysis) => analysis !== item)
+  if (request.method === "DELETE") {
+    collection.items = rest
+    return noContent(response)
+  }
+  const { position } = await readJson(request)
+  const at = position ?? collection.items.indexOf(item)
+  rest.splice(at === -1 ? rest.length : at, 0, item)
+  collection.items = rest
+  return noContent(response)
+}
+
+function organizeRoutes(request, response, url) {
+  const [root, id, , item] = url.pathname.split("/").slice(3)
+  if (root === "tags")
+    return namedRoutes(request, response, { url, id, kind: "tag" })
+  if (item !== undefined || (id !== undefined && request.method === "GET"))
+    return collectionItems(request, response, { url, id, item })
+  return namedRoutes(request, response, { url, id, kind: "collection" })
+}
+
 /** The library of the owner: one article, with a document of two parts. */
 async function libraryRoutes(request, response, url) {
   const item = `/v1/library/items/${analysisId}`
+  if (/^\/v1\/library\/(tags|collections)(\/|$)/.test(url.pathname))
+    return organizeRoutes(request, response, url)
+  if (url.pathname.startsWith(`${item}/tags/`)) {
+    const tag = url.pathname.slice(`${item}/tags/`.length)
+    itemTags = itemTags.filter((known) => known !== tag)
+    if (request.method === "PUT") itemTags.push(tag)
+    return noContent(response)
+  }
   if (url.pathname === "/v1/library/search") {
     const query = url.searchParams.get("q")
     const wanted = url.searchParams.get("read_state") ?? readState
+    const tag = url.searchParams.get("tag_id")
     const found =
-      wanted === readState && (query === null || query === "evidence")
+      (tag === null || itemTags.includes(tag)) &&
+      wanted === readState &&
+      (query === null || query === "evidence")
     const match = {
       analysis_id: analysisId,
       document_id: documentId,
@@ -338,7 +466,15 @@ async function libraryRoutes(request, response, url) {
       has_more: false,
     })
   }
-  if (url.pathname === item) return send(response, 200, libraryAnalysis)
+  if (url.pathname === item)
+    return send(response, 200, {
+      ...libraryAnalysis,
+      read_state: readState,
+      favorite: false,
+      tags: tags
+        .filter(({ id }) => itemTags.includes(id))
+        .map(({ id, name }) => ({ tag_id: id, name })),
+    })
   if (url.pathname === `${item}/document`) {
     const offset = Number(url.searchParams.get("offset") ?? 0)
     return send(response, 200, {
@@ -578,6 +714,7 @@ async function control(request, response, pathname) {
     passkeys = []
     challenges = new Map()
     readState = "unread"
+    resetLibrary()
     captureStatus = "running"
     webSignIn = true
     return send(response, 200, { scenario })

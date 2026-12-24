@@ -27,9 +27,9 @@ for (const theme of ["light", "dark"] as const) {
       (selected) => localStorage.setItem("theme", selected),
       theme
     )
-    await page.goto("/collections/reading")
+    await page.goto("/collections/018f0000-0000-7000-8000-00000000f301")
 
-    const open = page.getByRole("button", { name: "Delete collection" })
+    const open = page.getByRole("button", { name: "Delete the collection…" })
     await expect(open).toBeVisible()
     await expectContrast(page)
     await open.hover()
@@ -38,7 +38,7 @@ for (const theme of ["light", "dark"] as const) {
     await open.click()
     const confirm = page
       .getByRole("alertdialog")
-      .getByRole("button", { name: /^Delete / })
+      .getByRole("button", { name: "Delete the collection" })
     await expect(confirm).toBeVisible()
     await expectContrast(page)
     await confirm.hover()

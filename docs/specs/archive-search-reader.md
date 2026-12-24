@@ -7,9 +7,10 @@ Both need the capability `library.search`, because the routes of one analysis ha
 ## Search
 
 - The page reads `GET /v1/library/search`, 25 results at a time. Without a text it shows the archive, the most recently updated first.
-- The text, the read state and the page are in the address as `q`, `read` and `page`, so a reload, a shared link and "Back" give the same view. A value that is not valid is left out. A new text or filter starts at page 1.
+- The text, the read state, the tag and the page are in the address as `q`, `read`, `tag` and `page`, so a reload, a shared link and "Back" give the same view. A value that is not valid is left out. A new text or filter starts at page 1.
 - The text goes out when the user submits it, not for each letter. The client refuses more than 512 characters before it sends anything, and it sends one search at a time.
 - Each result has its title, its read state and, for a text, an excerpt. The server marks each matched word in the excerpt with `<b>`. The client shows these marks as highlights and everything else as text, also other markup.
+- The tag filter offers the first 100 tags by name. A tag of the address that is not among them stays chosen, and the filter says that it is not in the list. If the tags do not load, the search works without them.
 - The server gives no total. "Next" works as long as `has_more` says that there is more.
 - An empty archive, a search without a result and a page after the last one each have their own text. None of them stands for a failure.
 - Each visit asks the server again.
@@ -21,6 +22,8 @@ Both need the capability `library.search`, because the routes of one analysis ha
 - **Provenance:** the source address, the kind, when it was analyzed, and by which provider and model. Only an `http` or `https` address becomes a link, and it opens without a referrer.
 - **Analysis:** the summary, and by `contract_version` the key points, the decisions, the topics and the evidence. The page also says when the analysis itself reports a limit: a post with little text, or a repository without a README. It names a form that it does not know and shows the text all the same.
 - **Citations:** a control for each cited block moves the focus to it. While the block is not loaded, a text says so.
+- **Tags:** each tag leads to the search for it, and can be taken off. A name in "Add a tag" creates the tag, or takes the one that has the name, and gives it to the analysis. A document with 100 tags gets no more.
+- **Collections:** the reader puts the analysis at the end of the chosen collection. It offers the 100 collections that changed last. No route says which collections hold the analysis, so the page does not say it.
 - The API gives no extraction warnings and no extraction path, so the page shows none.
 
 ## The text
@@ -34,8 +37,7 @@ Both need the capability `library.search`, because the routes of one analysis ha
 
 ## Read state
 
-- "Mark as read" and "Mark as unread" send `PUT /v1/library/items/{analysis_id}/read-state`. The page shows the state that the server stored.
-- The answer about an analysis does not hold its state, so the reader offers both until the first change. The search list always shows it.
+- The reader shows the state from the answer about the analysis and offers the other one. "Mark as read" and "Mark as unread" send `PUT /v1/library/items/{analysis_id}/read-state`. The page shows the state that the server stored.
 - After a failure without a clear answer, the page says that the outcome is not known.
 
 ## Settings and progress
@@ -43,4 +45,4 @@ Both need the capability `library.search`, because the routes of one analysis ha
 - Font size, line height, line width, theme and font family are kept in local storage and come back at the next visit. If a stored value is not valid, the reader uses the default settings.
 - For a document that is loaded whole, the reader shows the progress and stores it as a ratio of the scrollable distance. "Resume" goes to the ratio of the last visit: one half of 800 pixels gives 400 pixels. A stored value that is not valid is ignored.
 
-Tests: `src/features/search/search-page.test.tsx`, `src/features/reader/reader-page.test.tsx`, `src/features/reader/document-parts.test.tsx`, `src/features/reader/reader-blocks.test.tsx`, `src/features/reader/reader-preferences.test.ts`, `src/features/reader/reader-progress.test.ts`, `e2e/library.spec.ts`.
+Tests: `src/features/search/search-page.test.tsx`, `src/features/search/search-tag.test.tsx`, `src/features/reader/reader-page.test.tsx`, `src/features/reader/reader-organize.test.tsx`, `src/features/reader/document-parts.test.tsx`, `src/features/reader/reader-blocks.test.tsx`, `src/features/reader/reader-preferences.test.ts`, `src/features/reader/reader-progress.test.ts`, `e2e/library.spec.ts`, `e2e/organize.spec.ts`.

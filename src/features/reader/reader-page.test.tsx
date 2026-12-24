@@ -130,6 +130,18 @@ describe("the read state", () => {
     ).not.toBeInTheDocument()
   })
 
+  it("starts from the state that the server knows", async () => {
+    open({ [routes.analysis]: () => ({ ...analysis, read_state: "read" }) })
+
+    expect(
+      await screen.findByRole("button", { name: "Mark as unread" })
+    ).toBeInTheDocument()
+    expect(screen.getByText("Read")).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: "Mark as read" })
+    ).not.toBeInTheDocument()
+  })
+
   it("does not claim a change that the server did not confirm", async () => {
     open({ [routes.readState]: failing({ kind: "offline" }) })
 

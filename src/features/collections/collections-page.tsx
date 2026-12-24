@@ -1,69 +1,124 @@
-import { useMemo } from "react"
-import { useParams } from "react-router"
-import { CollectionDetail } from "@/features/collections/collection-detail"
-import { CollectionsList } from "@/features/collections/collections-list"
-import {
-  createFixtureCurationSource,
-  type CurationSource,
-} from "@/features/collections/curation-source"
-import { useCuration } from "@/features/collections/curation-state"
+import { useCallback, useState } from "react"
+import { Link, useParams } from "react-router"
+import { ChangeOutcome } from "@/features/organize/change-outcome"
+import { ListSection } from "@/features/organize/list-section"
+import { NameForm } from "@/features/organize/name-form"
+import type {
+  Collection,
+  CollectionSummary,
+} from "@/features/organize/organize-source"
+import { useChange } from "@/features/organize/use-change"
+import { useList } from "@/features/organize/use-list"
+import { useOrganizeSource } from "@/features/organize/use-organize-source"
+import { describeOrganizeFailure } from "@/features/organize/write-failure"
+import { documentCount } from "@/lib/document-count"
+import { usePageNumber } from "@/lib/use-page-number"
+import { CollectionPage } from "./collection-page"
+import { NAME_LIMIT } from "./name-limit"
 
-interface CollectionsPageProps {
-  readonly source?: CurationSource
-}
+const addressOf = ({ collection_id }: Collection) =>
+  `/collections/${encodeURIComponent(collection_id)}`
+const day = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" })
 
-export default function CollectionsPage({ source }: CollectionsPageProps) {
-  const fixtureSource = useMemo(() => createFixtureCurationSource(), [])
-  const curation = useCuration(source ?? fixtureSource)
-  const { collectionId } = useParams()
-
-  if (!curation.snapshot) {
-    return (
-      <CollectionsPending error={curation.error} onRetry={curation.retry} />
-    )
-  }
-
-  const collection = curation.snapshot.collections.find(
-    (item) => item.id === collectionId
-  )
-  if (collectionId && collection) {
-    return (
-      <CollectionDetail
-        collection={collection}
-        error={curation.error}
-        mutate={curation.mutate}
-        snapshot={curation.snapshot}
-      />
-    )
-  }
-
-  return (
-    <CollectionsList
-      error={curation.error}
-      onCreate={(name) => curation.mutate({ kind: "create-collection", name })}
-      snapshot={curation.snapshot}
-    />
-  )
-}
-
-function CollectionsPending({
-  error,
-  onRetry,
+function CollectionRow({
+  collection,
 }: {
-  readonly error: string | null
-  readonly onRetry: () => void
+  readonly collection: CollectionSummary
 }) {
-  if (error) {
-    return (
-      <section className="p-6">
-        <p role="alert">{error}</p>
-        <button onClick={onRetry}>Try again</button>
-      </section>
-    )
-  }
   return (
-    <section className="p-6" role="status">
-      Loading collections
+    <li className="flex flex-col gap-1 rounded-xl border border-border bg-card p-5 shadow-subtle">
+      <Link
+        className="inline-flex min-h-7 items-center self-start text-subheading font-semibold break-words underline-offset-4 hover:underline"
+        to={addressOf(collection)}
+      >
+        {collection.name}
+      </Link>
+      <p className="text-caption text-muted-foreground">
+        {documentCount(collection.item_count)}. Changed{" "}
+        <time dateTime={collection.updated_at}>
+          {day.format(new Date(collection.updated_at))}
+        </time>
+        .
+      </p>
+    </li>
+  )
+}
+
+function Collections() {
+  const source = useOrganizeSource().collections
+  const { page, setPage } = usePageNumber()
+  const list = useList(
+    useCallback(
+      (signal: AbortSignal) => source.page(page, signal),
+      [source, page]
+    )
+  )
+  const change = useChange()
+  const [created, setCreated] = useState<Collection | null>(null)
+
+  const create = (name: string) =>
+    change.run(
+      async () => {
+        const { value, isNew } = await source.create(name)
+        setCreated(value)
+        list.refresh()
+        return isNew
+          ? `The collection ${value.name} is created.`
+          : `You already have the collection ${value.name}.`
+      },
+      (failure) =>
+        describeOrganizeFailure(failure, {
+          thing: "collection",
+          refused: "The collection was not created.",
+          unknown: "the collection was created",
+        })
+    )
+
+  return (
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6">
+      <h1 className="text-heading-sm font-semibold">Collections</h1>
+      <NameForm
+        label="New collection"
+        limit={NAME_LIMIT}
+        onSubmit={create}
+        pending={change.pending}
+        submitLabel="Create the collection"
+      />
+      <ChangeOutcome change={change}>
+        {created === null ? null : (
+          <>
+            {" "}
+            <Link className="underline" to={addressOf(created)}>
+              {`Open ${created.name}`}
+            </Link>
+          </>
+        )}
+      </ChangeOutcome>
+      <ListSection
+        empty="You have no collection."
+        label="Collections"
+        list={list}
+        onPage={setPage}
+        page={page}
+      >
+        {(collection) => (
+          <CollectionRow
+            collection={collection}
+            key={collection.collection_id}
+          />
+        )}
+      </ListSection>
     </section>
+  )
+}
+
+/** `/collections`, and `/collections/<id>` for one of them. */
+export default function CollectionsPage() {
+  const { collectionId } = useParams()
+  return collectionId === undefined ? (
+    <Collections />
+  ) : (
+    // Nothing of one collection may stay for the next one.
+    <CollectionPage collectionId={collectionId} key={collectionId} />
   )
 }

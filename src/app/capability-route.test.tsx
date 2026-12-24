@@ -1,13 +1,11 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import type { NavEntry } from "@/app/navigation"
-import { NAV_ENTRIES } from "@/app/navigation"
 import type { GatewayRequest } from "@/api/gateway/client"
 import {
   emptyDeployment,
   fullDeployment,
 } from "@/capabilities/capability-fixtures"
-import { KNOWN_CAPABILITIES } from "@/capabilities/vocabulary"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
 /**
@@ -203,19 +201,14 @@ describe("capability-gated routes", () => {
     expect(requests).toHaveLength(1)
   })
 
-  it("does not assign ungenerated collection or tag capabilities", () => {
-    const curationEntries = NAV_ENTRIES.filter((entry) =>
-      ["collections", "tags"].includes(entry.id)
-    )
+  it("offers collections and tags together with the search", async () => {
+    window.history.replaceState(null, "", "/tags")
+    renderApp({ gateway: gatewayOf(async () => ({ capabilities: [] })) })
 
-    expect(curationEntries.map((entry) => entry.id)).toEqual([
-      "collections",
-      "tags",
-    ])
-    expect(curationEntries.every((entry) => entry.requires === undefined)).toBe(
-      true
-    )
-    expect(KNOWN_CAPABILITIES).not.toContain("collections.manage")
-    expect(KNOWN_CAPABILITIES).not.toContain("tags.manage")
+    expect(
+      await screen.findByText(/not available in this deployment/i)
+    ).toBeInTheDocument()
+    for (const name of ["Collections", "Tags"])
+      expect(screen.queryByRole("link", { name })).toBeNull()
   })
 })

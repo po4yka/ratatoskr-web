@@ -6,7 +6,7 @@ Threads sources, ChatGPT and Claude exports, Git Vault snapshots, and the operat
 them.
 
 > **Status:** active development. The typed Edge gateway, authenticated shell, capability gating,
-> search and the reader, fixture-backed views of the other archive data, capture with operation
+> search and the reader, collections and tags, fixture-backed views of the other archive data, capture with operation
 > tracking, notes and site administration views, owner-only operational inspectors, public status page, and Playwright accessibility suite
 > are in the tree. `docs/IMPLEMENTATION_PLAN.md` distinguishes live
 > API integrations from fixture-backed slices and unbuilt work.
@@ -199,7 +199,7 @@ density are requirements rather than polish:
    revokes at the server.
 4. ~~Implement search and the article reader against a local Platform.~~ Done against the mock
    Platform. The API gives no extraction warnings yet, so the reader shows none.
-5. Add collections and tags. The views exist and render fixtures.
+5. ~~Add collections and tags.~~ Done against the mock Platform.
 6. ~~Add operation tracking with streaming and a polling fallback.~~ Done, with capture by URL.
 7. Add the GitHub catalog and Git Vault views, including restore verification evidence. The views
    exist and render fixtures.
