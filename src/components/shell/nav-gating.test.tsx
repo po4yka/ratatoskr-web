@@ -1,11 +1,12 @@
 import { cleanup, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import type { NavEntry } from "@/app/navigation"
+import type { RouteModules } from "@/app/router"
 import { NAV_ENTRIES } from "@/app/navigation"
 import type { Gateway } from "@/api/gateway/client"
 import {
-  captureOnlyDeployment,
   fullDeployment,
+  telegramOnlyDeployment,
 } from "@/capabilities/capability-fixtures"
 import { gatewayOf, renderApp } from "@/test/app-harness"
 
@@ -25,6 +26,15 @@ const gatedRegistry: readonly NavEntry[] = [
   },
 ]
 
+/**
+ * The gateway doubles below answer every request with the capabilities. The real
+ * search page would read that as a result page and take the shell down with it,
+ * as soon as its chunk arrives before the test ends.
+ */
+const inertSearch: RouteModules = {
+  search: () => Promise.resolve({ default: () => <p>Search page</p> }),
+}
+
 // eslint-disable-next-line max-lines-per-function -- Navigation capability cases share one reset fixture.
 describe("capability-gated navigation", () => {
   beforeEach(() => {
@@ -37,6 +47,7 @@ describe("capability-gated navigation", () => {
     renderApp({
       gateway: gatewayOf(() => Promise.resolve(fullDeployment)),
       navEntries: gatedRegistry,
+      routeModules: inertSearch,
     })
 
     await waitFor(() => {
@@ -53,18 +64,24 @@ describe("capability-gated navigation", () => {
 
   it("hides a nav entry whose requirement the document omits and keeps core entries", async () => {
     renderApp({
-      gateway: gatewayOf(() => Promise.resolve(captureOnlyDeployment)),
-      navEntries: gatedRegistry,
+      gateway: gatewayOf(() => Promise.resolve(telegramOnlyDeployment)),
+      navEntries: [
+        ...gatedRegistry,
+        {
+          id: "mini-app",
+          label: "Mini app",
+          path: "/mini-app",
+          requires: "telegram.mini_app",
+        },
+      ],
+      routeModules: inertSearch,
     })
 
-    await waitFor(() => {
-      expect(screen.getByRole("banner")).toBeInTheDocument()
-    })
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("link", { name: /capture/i })
-      ).not.toBeInTheDocument()
-    })
+    // Only the document brings this entry. Before it, nothing gated shows.
+    await screen.findByRole("link", { name: /mini app/i })
+    expect(
+      screen.queryByRole("link", { name: /capture/i })
+    ).not.toBeInTheDocument()
     expect(
       screen.getByRole("link", { name: /^collections$/i })
     ).toBeInTheDocument()
