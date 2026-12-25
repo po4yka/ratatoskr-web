@@ -79,4 +79,17 @@ describe("capture of a PDF file", () => {
     await choose(file(2000))
     expect(await screen.findByRole("alert")).toHaveTextContent(text)
   })
+
+  it("does not blame the file when the server refuses the size of a chunk", async () => {
+    server({
+      [`PUT ${FILES}/${TOKEN}/chunks`]: refuse({
+        kind: "terminal",
+        status: 413,
+      }),
+    })
+    await choose(file(5 * MIB))
+    const alert = await screen.findByRole("alert")
+    expect(alert).toHaveTextContent(/does not take pieces of 4 MiB/i)
+    expect(alert).not.toHaveTextContent(/larger than/i)
+  })
 })

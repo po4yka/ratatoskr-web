@@ -1,4 +1,5 @@
 import type { Gateway } from "@/api/gateway/client"
+import type { HttpApiError } from "@/api/gateway/errors"
 import type { components } from "@/api/generated/schema"
 import { sha256Hex } from "@/lib/digest"
 
@@ -32,6 +33,9 @@ export async function problemOf(file: File): Promise<FileProblem | null> {
 /** The bytes that arrived are not the bytes that were sent. */
 export class DigestMismatch extends Error {}
 
+/** The server takes no chunk of this size. That says nothing about the file. */
+export class ChunkTooLarge extends Error {}
+
 /** Only the last request makes a capture, so only its failure leaves that open. */
 export class CaptureUnclear extends Error {
   readonly failure: unknown
@@ -56,6 +60,9 @@ async function answerOf<T>(answer: Promise<T | undefined>): Promise<T> {
   if (value === undefined) throw new Error("The answer was empty.")
   return value
 }
+
+const isTooLarge = (failure: unknown) =>
+  (failure as Partial<HttpApiError> | null)?.status === 413
 
 const sessionPath = (token: string) => `${FILES}/${encodeURIComponent(token)}`
 
@@ -101,12 +108,16 @@ export async function captureFile(
       const index = start / CHUNK_BYTES
       const chunk = bytes.subarray(start, start + CHUNK_BYTES)
       if (!received.has(index))
-        await gateway.request({
-          path: `${session}/chunks/${index}`,
-          method: "PUT",
-          bytes: chunk,
-          signal,
-        })
+        await gateway
+          .request({
+            path: `${session}/chunks/${index}`,
+            method: "PUT",
+            bytes: chunk,
+            signal,
+          })
+          .catch((failure: unknown) => {
+            throw isTooLarge(failure) ? new ChunkTooLarge("413") : failure
+          })
       signal.throwIfAborted()
       onSent(start + chunk.length)
     }
