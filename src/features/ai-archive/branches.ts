@@ -1,7 +1,7 @@
-import type { ClaudeMessage } from "./claude-source"
+import type { ArchiveMessage } from "./archive-source"
 
 export interface Step {
-  readonly message: ClaudeMessage
+  readonly message: ArchiveMessage
   /** What the choice between the alternatives belongs to. */
   readonly parent: string
   /** The ids of the messages with the same parent, this one included. */
@@ -11,9 +11,9 @@ export interface Step {
 /** The parent of a message without one, or with one that is not loaded. */
 const START = ""
 
-function byParent(messages: readonly ClaudeMessage[]) {
+function byParent(messages: readonly ArchiveMessage[]) {
   const loaded = new Set(messages.map(({ message_id }) => message_id))
-  const children = new Map<string, ClaudeMessage[]>()
+  const children = new Map<string, ArchiveMessage[]>()
   for (const message of messages) {
     const parent = message.parent_message_id ?? START
     const key = loaded.has(parent) ? parent : START
@@ -27,7 +27,7 @@ function byParent(messages: readonly ClaudeMessage[]) {
  * fork it takes the choice of the reader, and without one the newest message.
  */
 export function pathOf(
-  messages: readonly ClaudeMessage[],
+  messages: readonly ArchiveMessage[],
   choices: ReadonlyMap<string, string>
 ): readonly Step[] {
   // An old export names no parent at all, and its messages are one line.
@@ -56,4 +56,23 @@ export function pathOf(
     })
     parent = message.message_id
   }
+}
+
+/** The choices that lead from the start to one message, as far as it is loaded. */
+export function wayTo(
+  messages: readonly ArchiveMessage[],
+  last: string | null
+): ReadonlyMap<string, string> {
+  const loaded = new Map(messages.map((item) => [item.message_id, item]))
+  const way = new Map<string, string>()
+  let message = loaded.get(last ?? START)
+  while (message !== undefined) {
+    const next = loaded.get(message.parent_message_id ?? START)
+    const parent = next?.message_id ?? START
+    // Messages that name each other as parents have no start.
+    if (way.has(parent)) break
+    way.set(parent, message.message_id)
+    message = next
+  }
+  return way
 }

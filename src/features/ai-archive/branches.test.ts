@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { messages } from "@/test/claude-fixtures"
-import { pathOf } from "./branches"
+import { pathOf, wayTo } from "./branches"
 
 const [question] = messages.items
 const message = (id: string, parent: string | null) => ({
@@ -56,5 +56,33 @@ describe("the path through a conversation", () => {
   it("ends when messages name each other", () => {
     const loop = [message("q", null), message("x", "y"), message("y", "x")]
     expect(ids(pathOf(loop, none))).toEqual(["q"])
+  })
+})
+
+describe("the way to one message", () => {
+  const tree = [
+    message("q", null),
+    message("a1", "q"),
+    message("a2", "q"),
+    message("b1", "a1"),
+  ]
+
+  it("leads through its parents, and the path goes on below it", () => {
+    expect(ids(pathOf(tree, wayTo(tree, "a1")))).toEqual(["q", "a1", "b1"])
+  })
+
+  it("is empty for a message that is not there", () => {
+    expect(wayTo(tree, "later").size).toBe(0)
+    expect(wayTo(tree, null).size).toBe(0)
+  })
+
+  it("starts at a message whose parent is not loaded", () => {
+    const lost = [...tree, message("c", "later"), message("d", null)]
+    expect(ids(pathOf(lost, wayTo(lost, "c")))).toEqual(["c"])
+  })
+
+  it("ends when messages name each other", () => {
+    const loop = [message("x", "y"), message("y", "x")]
+    expect(wayTo(loop, "x").size).toBe(2)
   })
 })

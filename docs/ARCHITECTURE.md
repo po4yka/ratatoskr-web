@@ -74,11 +74,12 @@ ratatoskr-web/
 │   │   ├── git-vault
 │   │   ├── connections
 │   │   ├── source-analysis
+│   │   ├── ai-archive
+│   │   ├── chatgpt
 │   │   ├── claude
 │   │   ├── social
 │   │   ├── notes
 │   │   ├── sites
-│   │   ├── social-ai-archive
 │   │   ├── operations
 │   │   ├── operations-admin
 │   │   ├── sessions

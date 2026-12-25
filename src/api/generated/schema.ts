@@ -440,6 +440,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/chatgpt/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the archived conversations
+         * @description The conversations of the user, newest first.
+         */
+        get: operations["listChatGptConversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chatgpt/conversations/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one conversation
+         * @description One conversation, without its messages.
+         */
+        get: operations["readChatGptConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chatgpt/conversations/{source_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the messages of a conversation
+         * @description The messages, each after its parent, all branches together. A page ends early when it is full, so only a `next_cursor` of `null` is the end. Each part brings the start of its text. When the message of a cursor has another place now or is gone, the cursor is `400`; read from the start then.
+         */
+        get: operations["listChatGptMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chatgpt/conversations/{source_id}/messages/{message_id}/parts/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one part of a message
+         * @description One part with its text in pages. A cursor of a text that changed since is `400`; read from the start then.
+         */
+        get: operations["readChatGptMessagePart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chatgpt/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the imports of archives
+         * @description The imports of the user, the archive that arrived last first.
+         */
+        get: operations["listChatGptImports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chatgpt/imports/{import_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one import
+         * @description One import and what it found.
+         */
+        get: operations["readChatGptImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chatgpt/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the archived projects
+         * @description The projects of the user, the newest in the archive first.
+         */
+        get: operations["listChatGptProjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chatgpt/projects/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one project
+         * @description One project with its instructions in pages.
+         */
+        get: operations["readChatGptProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/claude/artifacts": {
         parameters: {
             query?: never;
@@ -2786,6 +2946,217 @@ export interface components {
          * @example example_channel
          */
         ChannelUsername: string;
+        /** @description One conversation in the listing. */
+        ChatGptConversation: {
+            /** @description When the conversation began, as the export says. */
+            created_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: uuid
+             * @description The `source_id` of the project, or `null` while the project is not imported.
+             */
+            project_id: string | null;
+            /**
+             * Format: uuid
+             * @description The identity of the conversation, also for the way to its analysis.
+             */
+            source_id: string;
+            /** @description The title that the provider gave, as plain text. */
+            title: string | null;
+            /** @description When it last changed, as the export says. */
+            updated_at: components["schemas"]["WireTimestamp"] | null;
+        };
+        /** @description One conversation. */
+        ChatGptConversationDetail: {
+            /** @description When the conversation began, as the export says. */
+            created_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: uuid
+             * @description The last message of the branch that the provider showed: its parents up to the start are the visible
+             *     conversation. `null` when the export names no message there.
+             */
+            current_message_id: string | null;
+            /**
+             * Format: int64
+             * @description How many messages the archive holds, all branches together.
+             */
+            message_count: number;
+            /**
+             * Format: uuid
+             * @description The `source_id` of the project, or `null` while the project is not imported.
+             */
+            project_id: string | null;
+            /**
+             * Format: uuid
+             * @description The identity of the conversation, also for the way to its analysis.
+             */
+            source_id: string;
+            /** @description The title that the provider gave, as plain text. */
+            title: string | null;
+            /** @description When it last changed, as the export says. */
+            updated_at: components["schemas"]["WireTimestamp"] | null;
+        };
+        /** @description One page of a listing, the first entry first. */
+        ChatGptConversationPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["ChatGptConversation"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description One import of an archive. */
+        ChatGptImport: {
+            /** @description How the archive was obtained, for example `consumer_export`. */
+            acquisition: string;
+            /**
+             * Format: uuid
+             * @description The identity of the archive.
+             */
+            archive_id: string;
+            /** @description What the import found, or `null` until there is a report. */
+            completeness: components["schemas"]["ChatGptImportCompleteness"] | null;
+            /** @description When the import ended. */
+            finished_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: uuid
+             * @description The identity of the import.
+             */
+            import_id: string;
+            /** @description When the archive arrived. The listing follows this time. */
+            received_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: int64
+             * @description The size of the archive.
+             */
+            size_bytes: number;
+            /**
+             * @description `pending` until the import ended, then `completed`, `partial`, `failed`, `quarantined` or
+             *     `cancelled`.
+             */
+            state: string;
+        };
+        /** @description What an import found. */
+        ChatGptImportCompleteness: {
+            /**
+             * @description The counts of the report by name, for example `conversations`, `messages` or `missing_parts`.
+             *     A later release of the service can add a name.
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /** @description How much of the archive was read, for example `structurally_partial`. */
+            status: string;
+            /** @description Codes of what is missing or was not understood. */
+            warnings: string[];
+        };
+        /** @description One page of a listing, the first entry first. */
+        ChatGptImportPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["ChatGptImport"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description One message. */
+        ChatGptMessage: {
+            /** @description When it was written, as the export says. */
+            created_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: uuid
+             * @description The identity of the message.
+             */
+            message_id: string;
+            /**
+             * Format: uuid
+             * @description The message that this one follows. Messages with the same parent are alternatives.
+             */
+            parent_message_id: string | null;
+            /**
+             * Format: int64
+             * @description How many parts the message has.
+             */
+            part_count: number;
+            /**
+             * @description The first parts: all of them, unless the message fills the page alone. The route of a part
+             *     gives the others by their `index`.
+             */
+            parts: components["schemas"]["ChatGptMessagePart"][];
+            /** @description `user`, `assistant`, `system`, `tool`, `internal` or `unknown`. */
+            role: string;
+        };
+        /** @description One page of a listing, the first entry first. */
+        ChatGptMessagePage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["ChatGptMessage"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description One part of a message. */
+        ChatGptMessagePart: {
+            /**
+             * @description `plain`, or `json` when `text` is the value as the provider wrote it. That parses only when it is
+             *     read to its end.
+             */
+            format: string;
+            /**
+             * Format: int32
+             * @description The place of the part in its message, from zero.
+             */
+            index: number;
+            /**
+             * @description `text`, `thinking`, `tool_call`, `tool_result`, `context`, `image`, `file`, `attachment` or
+             *     `unknown`. `context` is the standing instructions that repeat in every conversation. An
+             *     `attachment` is a file that the user added; its text is what the export says about it.
+             */
+            kind: string;
+            /** @description The file of an `attachment`, or the tool that a `tool_call` goes to or that wrote a `tool_result`. */
+            name: string | null;
+            /** @description The `cursor` of the next page of the text at the route of this part, or `null` at its end. */
+            next_cursor: string | null;
+            /** @description The text or its first page, as plain text that can contain markup. */
+            text: string | null;
+        };
+        /** @description One project in the listing. */
+        ChatGptProject: {
+            /** @description The description, as plain text. */
+            description: string | null;
+            /** @description When the archive first saw it. The listing follows this time. */
+            first_seen_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: uuid
+             * @description The identity of the project, also for the way to its analysis.
+             */
+            source_id: string;
+            /** @description The name of the project, as plain text. */
+            title: string | null;
+        };
+        /** @description One project. */
+        ChatGptProjectDetail: {
+            /**
+             * Format: int64
+             * @description How many conversations the archive holds.
+             */
+            conversation_count: number;
+            /** @description The description, as plain text. */
+            description: string | null;
+            /** @description When the archive first saw it. */
+            first_seen_at: components["schemas"]["WireTimestamp"] | null;
+            /** @description The instructions or a page of them, or `null` when the project has none. */
+            instructions: string | null;
+            /** @description The `cursor` of the next page of the instructions, or `null` at their end. */
+            next_cursor: string | null;
+            /**
+             * Format: uuid
+             * @description The identity of the project, also for the way to its analysis.
+             */
+            source_id: string;
+            /** @description The name of the project, as plain text. */
+            title: string | null;
+        };
+        /** @description One page of a listing, the first entry first. */
+        ChatGptProjectPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["ChatGptProject"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
         /** @description One Artifact. */
         ClaudeArtifact: {
             /**
@@ -7494,6 +7865,733 @@ export interface operations {
                 };
             };
             /** @description A dependency did not answer in time; retrying with the same key is safe. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listChatGptConversations: {
+        parameters: {
+            query?: {
+                /** @description Only the conversations of the project with this `source_id`. */
+                project_id?: string;
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGptConversationPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readChatGptConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `source_id` of a conversation. */
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGptConversationDetail"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such conversation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listChatGptMessages: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The `source_id` of a conversation. */
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGptMessagePage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such conversation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readChatGptMessagePart: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the answer before, for the next page of a long text. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The `source_id` of a conversation. */
+                source_id: string;
+                /** @description The identity of a message. */
+                message_id: string;
+                /** @description The place of the part. */
+                index: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGptMessagePart"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such part of a message. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listChatGptImports: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGptImportPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readChatGptImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of an import. */
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGptImport"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such import. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listChatGptProjects: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGptProjectPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readChatGptProject: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the answer before, for the next page of a long text. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The `source_id` of a project. */
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGptProjectDetail"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
             504: {
                 headers: {
                     [name: string]: unknown;

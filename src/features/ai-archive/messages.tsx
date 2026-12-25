@@ -2,10 +2,10 @@ import { useCallback, useMemo, useState } from "react"
 import { CursorFoot } from "@/components/cursor-list"
 import { Button } from "@/components/ui/button"
 import { useCursorList } from "@/lib/use-cursor-list"
-import { pathOf, type Step } from "./branches"
-import { describeClaudeFailure } from "./claude-words"
+import { pathOf, wayTo, type Step } from "./branches"
+import { describeArchive, type Archive } from "./archive-words"
 import { MessageItem } from "./message-item"
-import { useClaudeSource } from "./use-claude-source"
+import { ShownBranch } from "./shown-branch"
 
 /** Where the reader stands at a fork, and the way to the other messages. */
 function Alternatives({
@@ -40,9 +40,6 @@ function Alternatives({
   )
 }
 
-const describe = (failure: unknown) =>
-  describeClaudeFailure(failure, "The messages could not load.")
-
 function hiddenText(count: number): string {
   return count === 1
     ? "1 loaded message is in another branch."
@@ -50,18 +47,31 @@ function hiddenText(count: number): string {
 }
 
 /** The messages of a conversation, one branch at a time. */
-export function Messages({ source }: { readonly source: string }) {
-  const archive = useClaudeSource()
+export function Messages({
+  archive,
+  source,
+  shown,
+}: {
+  readonly archive: Archive
+  /** The conversation. */
+  readonly source: string
+  /** The last message of the branch that the provider showed, if it says so. */
+  readonly shown: string | null
+}) {
+  const { reads, words } = archive
   const list = useCursorList(
     useCallback(
       (cursor: string | null, signal: AbortSignal) =>
-        archive.messages(source, { cursor, signal }),
-      [archive, source]
+        reads.messages(source, { cursor, signal }),
+      [reads, source]
     )
   )
   const { items, isLoaded, hasMore, more } = list
   const [choices, setChoices] = useState<ReadonlyMap<string, string>>(new Map())
-  const path = useMemo(() => pathOf(items, choices), [items, choices])
+  const path = useMemo(
+    () => pathOf(items, new Map([...wayTo(items, shown), ...choices])),
+    [items, shown, choices]
+  )
   const hidden = items.length - path.length
 
   function loadMore() {
@@ -85,6 +95,15 @@ export function Messages({ source }: { readonly source: string }) {
       {hidden === 0 ? null : (
         <p className="text-body text-muted-foreground">{hiddenText(hidden)}</p>
       )}
+      {hidden === 0 || shown === null ? null : (
+        <ShownBranch
+          hasMore={hasMore}
+          isLoaded={items.some(({ message_id }) => message_id === shown)}
+          isOpen={path.some(({ message }) => message.message_id === shown)}
+          name={words.name}
+          onOpen={() => setChoices(new Map())}
+        />
+      )}
       {path.length === 0 ? null : (
         <ol aria-label="Messages" className="flex flex-col gap-3">
           {path.map((step) => (
@@ -102,6 +121,7 @@ export function Messages({ source }: { readonly source: string }) {
                 />
               )}
               <MessageItem
+                archive={archive}
                 key={step.message.message_id}
                 message={step.message}
                 source={source}
@@ -111,7 +131,9 @@ export function Messages({ source }: { readonly source: string }) {
         </ol>
       )}
       <CursorFoot
-        describe={describe}
+        describe={(failure) =>
+          describeArchive(words)(failure, "The messages could not load.")
+        }
         label="Messages"
         list={list}
         onMore={loadMore}

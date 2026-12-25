@@ -110,6 +110,30 @@ export const routes = [
     content: "Partly imported",
   },
   {
+    name: "the ChatGPT archive",
+    path: "/archives/chatgpt",
+    credential: "owner-credential",
+    content: "Synthetic project conversation",
+  },
+  {
+    name: "one ChatGPT conversation",
+    path: "/archives/chatgpt/conversations/01991000-0000-7000-8000-000000000003",
+    credential: "owner-credential",
+    content: "This is the branch that ChatGPT showed.",
+  },
+  {
+    name: "one ChatGPT project",
+    path: "/archives/chatgpt/projects/01991000-0000-7000-8000-000000000001",
+    credential: "owner-credential",
+    content: "Preserve evidence.",
+  },
+  {
+    name: "ChatGPT imports",
+    path: "/archives/chatgpt/imports",
+    credential: "owner-credential",
+    content: "Warnings: missing file.",
+  },
+  {
     name: "the posts of Threads",
     path: "/social/threads",
     credential: "owner-credential",

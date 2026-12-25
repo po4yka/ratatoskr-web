@@ -36,7 +36,7 @@ export interface RouteModules {
   x?: FeatureModuleLoader
   instagram?: FeatureModuleLoader
   threads?: FeatureModuleLoader
-  aiArchive?: FeatureModuleLoader
+  chatgpt?: FeatureModuleLoader
   claude?: FeatureModuleLoader
   connections?: FeatureModuleLoader
   operationsAdmin?: FeatureModuleLoader
@@ -72,8 +72,7 @@ const defaultPasskeys = () => import("@/features/passkeys/passkeys-page")
 const defaultX = () => import("@/features/social/x-page")
 const defaultInstagram = () => import("@/features/social/instagram-page")
 const defaultThreads = () => import("@/features/social/threads-page")
-const defaultAiArchive = () =>
-  import("@/features/social-ai-archive/ai-archive-page")
+const defaultChatGpt = () => import("@/features/chatgpt/chatgpt-page")
 const defaultClaude = () => import("@/features/claude/claude-page")
 const defaultConnections = () =>
   import("@/features/connections/connections-page")
@@ -104,7 +103,7 @@ function resolveRouteModules(seams: RouterSeams): Required<RouteModules> {
     x: seams.routeModules?.x ?? defaultX,
     instagram: seams.routeModules?.instagram ?? defaultInstagram,
     threads: seams.routeModules?.threads ?? defaultThreads,
-    aiArchive: seams.routeModules?.aiArchive ?? defaultAiArchive,
+    chatgpt: seams.routeModules?.chatgpt ?? defaultChatGpt,
     claude: seams.routeModules?.claude ?? defaultClaude,
     connections: seams.routeModules?.connections ?? defaultConnections,
     operationsAdmin:
@@ -150,7 +149,7 @@ export function createAppRouter(
     instagram: lazy(modules.instagram),
     threads: lazy(modules.threads),
   }
-  const AiArchiveRoute = lazy(modules.aiArchive)
+  const ChatGptRoute = lazy(modules.chatgpt)
   const ClaudeRoute = lazy(modules.claude)
   const ConnectionsRoute = lazy(modules.connections)
   const OperationsAdminRoute = lazy(modules.operationsAdmin)
@@ -279,7 +278,7 @@ export function createAppRouter(
           element: (
             <FeatureRoute
               entry={navEntries.find((entry) => entry.id === "chatgpt-archive")}
-              view={AiArchiveRoute}
+              view={ChatGptRoute}
             />
           ),
         },

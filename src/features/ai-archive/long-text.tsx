@@ -1,16 +1,17 @@
 import { Problem } from "@/components/problem"
 import { Button } from "@/components/ui/button"
 import { useLongText, type TextPage } from "@/lib/use-long-text"
-import { describeClaudeFailure } from "./claude-words"
 
 /** A text of other people or of a model. It is shown as text, never as markup. */
 export function LongText({
   first,
   isCode = false,
+  describe,
   load,
 }: {
   readonly first: TextPage
   readonly isCode?: boolean
+  readonly describe: (failure: unknown, fallback: string) => string
   readonly load: (
     cursor: string | null,
     signal: AbortSignal
@@ -25,7 +26,7 @@ export function LongText({
       </p>
       {failure === null ? null : (
         <Problem onRetry={more}>
-          {describeClaudeFailure(failure, "The text could not load.")}
+          {describe(failure, "The text could not load.")}
         </Problem>
       )}
       {hasMore && failure === null ? (

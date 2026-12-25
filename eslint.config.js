@@ -91,6 +91,24 @@ export default defineConfig([
     },
   },
   {
+    // A page that renders fixtures looks finished and shows nobody's archive.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/test/**", "**/*.test.{ts,tsx}", "**/*fixtures.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^@/test/|fixtures$)",
+              message: "Only a test takes a fixture.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // `e2e/test.ts` fails a test whose page breaks the Content Security Policy.
     files: ["e2e/**/*.spec.ts"],
     rules: {

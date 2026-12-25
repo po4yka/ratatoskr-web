@@ -1,11 +1,36 @@
-import { describeServiceFailure } from "@/lib/service-failure"
+import {
+  describeArchive,
+  type ArchiveWords,
+} from "@/features/ai-archive/archive-words"
 import { wordsFor } from "@/lib/words"
 
 export const ARCHIVE = "/archives/claude"
 
+export const CLAUDE_WORDS: ArchiveWords = {
+  name: "Claude",
+  address: ARCHIVE,
+  views: ["Conversations", "Projects", "Artifacts", "Imports"],
+  saidKinds: new Set(["text", "markdown"]),
+  kinds: new Map([
+    ["thinking", "Thinking"],
+    ["tool_call", "Tool call"],
+    ["tool_result", "Tool result"],
+    ["image", "Image"],
+    ["document", "Document"],
+    ["attachment", "Attachment"],
+    ["file", "File"],
+    ["citation", "Citation"],
+    ["injected_prompt", "Inserted prompt"],
+    ["code", "Code"],
+    ["artifact", "Artifact"],
+    ["unknown", "Unknown block"],
+  ]),
+  kindNotes: new Map(),
+  acquisitions: new Map([["consumer_export", "Export of Claude"]]),
+}
+
 /** One sentence for a failed read of the Claude Archive. */
-export const describeClaudeFailure = (failure: unknown, fallback: string) =>
-  describeServiceFailure(failure, { service: "Claude Archive", fallback })
+export const describeClaudeFailure = describeArchive(CLAUDE_WORDS)
 
 const UPSTREAM = new Map([
   ["present", "There in the latest export"],
@@ -18,12 +43,5 @@ const UPSTREAM = new Map([
 /** What the archive knows about the record at Claude. */
 export const upstreamText = (state: string) => wordsFor(UPSTREAM, state)
 
-export const conversationTitle = ({
-  title,
-}: {
-  readonly title: string | null
-}) => title ?? "Untitled conversation"
-export const projectTitle = ({ title }: { readonly title: string | null }) =>
-  title ?? "Untitled project"
 export const artifactTitle = ({ title }: { readonly title: string | null }) =>
   title ?? "Untitled Artifact"
