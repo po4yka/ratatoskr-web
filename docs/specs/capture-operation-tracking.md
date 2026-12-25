@@ -36,6 +36,11 @@ How a user submits a URL or a PDF file on `/capture` and follows the result on `
 - A `409` says that the capture can no longer be stopped. Without a clear answer, the page says that the outcome is not known. The question stays open in both cases.
 - The server does not say that a stop was asked for, so this browser tab remembers it and does not offer the stop twice. Another tab or browser offers it again, and a second request changes nothing.
 
+## An import of a data export
+
+- An operation of the kind `social_export.import` has its own title and its own words for a stop. Its end leads to no reader.
+- The operation does not name its provider. The [form of the import](social-posts.md#the-import-of-a-data-export) puts it into the address as `provider`, and the page then links to the data exports of that provider. Another value gives no link.
+
 ## Results
 
 - An operation that succeeded and names a `knowledge.analysis` opens it in the reader automatically.
@@ -51,4 +56,4 @@ How a user submits a URL or a PDF file on `/capture` and follows the result on `
 - If there are none, the page says so.
 - An operation is not an analysis, so the list has no read state. The search and the reader have it.
 
-Tests: `src/features/capture/capture-page.test.tsx`, `src/features/capture/capture-library.test.tsx`, `src/features/capture/capture-state.test.ts`, `src/features/capture/capture-intent.test.ts`, `src/features/capture/file-capture.test.tsx`, `src/features/capture/file-resume.test.tsx`, `e2e/file-capture.spec.ts`, `src/features/operations/operation-page.test.tsx`, `src/features/operations/operation-stop.test.tsx`, `src/features/operations/operation-wait.test.tsx`, `e2e/capture.spec.ts`, `src/features/operations/operation-state.test.ts`, `src/features/operations/operation-stream.test.ts`.
+Tests: `src/features/capture/capture-page.test.tsx`, `src/features/capture/capture-library.test.tsx`, `src/features/capture/capture-state.test.ts`, `src/features/capture/capture-intent.test.ts`, `src/features/capture/file-capture.test.tsx`, `src/features/capture/file-resume.test.tsx`, `e2e/file-capture.spec.ts`, `src/features/operations/operation-page.test.tsx`, `src/features/operations/operation-stop.test.tsx`, `src/features/operations/operation-import.test.tsx`, `src/features/operations/operation-wait.test.tsx`, `e2e/capture.spec.ts`, `src/features/operations/operation-state.test.ts`, `src/features/operations/operation-stream.test.ts`.

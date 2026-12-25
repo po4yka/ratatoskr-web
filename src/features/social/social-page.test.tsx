@@ -17,7 +17,13 @@ const missing = failing({ kind: "not-found", status: 404 })
 
 describe("the saved posts", () => {
   it("says how a post of Threads was saved, and that its text is not there", async () => {
-    renderSocial("threads")
+    const { items } = social.threads.posts
+    renderSocial("threads", {
+      [routesOf("threads").posts]: () => ({
+        items: [{ ...items[0], excerpt: null }, items[1]],
+        next_cursor: null,
+      }),
+    })
     const [saved, exported] = (await rows()).map((row) => within(row))
 
     expect(saved.getByRole("link")).toHaveAttribute(
@@ -157,7 +163,10 @@ describe("one saved post", () => {
   })
 
   it("says plainly that a post was saved without its text", async () => {
-    open("instagram")
+    open("instagram", {
+      text: null,
+      media: [{ archived: false, type: "reel" }],
+    })
     expect(
       await screen.findByText("Saved without its text.")
     ).toBeInTheDocument()

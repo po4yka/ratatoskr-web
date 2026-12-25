@@ -38,9 +38,9 @@ pixels. All 120 combinations passed after the fixes below.
 | `…/projects/<id>`     | project with its instructions           | 4/4 passed |
 | `…/artifacts/<id>`    | two versions, the newest as text        | 4/4 passed |
 | `…/imports`           | partial import with its report          | 4/4 passed |
-| `/social/threads`     | two posts and one data export           | 4/4 passed |
+| `/social/threads`     | two posts, one export, the import form  | 4/4 passed |
 | `/social/threads/<id>` | one post with its text and analysis    | 4/4 passed |
-| `/social/instagram/<id>` | one post without its text            | 4/4 passed |
+| `/social/instagram/<id>` | one post with its text               | 4/4 passed |
 | `/vault`              | overview, two mirrors and two drills    | 4/4 passed |
 | `/vault/<id>`         | one mirror with two snapshots           | 4/4 passed |
 
