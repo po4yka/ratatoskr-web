@@ -781,7 +781,11 @@ async function route(request, response) {
       api_version: "1",
       minimum_client_versions: { web: "0.0.1", mobile: "0.0.1" },
       services: isOwner(request)
-        ? [{ service: "github", document: null, stale: false }]
+        ? ["claude", "github"].map((service) => ({
+            service,
+            document: null,
+            stale: false,
+          }))
         : [],
       capabilities: isOwner(request)
         ? [
@@ -809,7 +813,7 @@ async function route(request, response) {
     return captureRoutes(request, response, url)
   if (url.pathname.startsWith("/v1/library/sources/") && isOwner(request))
     return found(response, sourceAnalysis(url.pathname, analysisId))
-  if (url.pathname.startsWith("/v1/gh/") && isOwner(request))
+  if (/^\/v1\/(claude|gh)\//.test(url.pathname) && isOwner(request))
     return found(response, sourceAnswer(url))
   if (url.pathname.startsWith("/v1/library/") && isOwner(request))
     return libraryRoutes(request, response, url)

@@ -23,11 +23,11 @@ function renderArchive(path: string, source?: SocialAiArchiveSource) {
 
 describe("AiArchivePage", () => {
   it("renders import status and completeness gaps", async () => {
-    renderArchive("/archives/claude")
+    renderArchive("/archives/chatgpt")
 
     expect(await screen.findByText(/partial import/i)).toBeInTheDocument()
     expect(screen.getByText(/missing_file/i)).toBeInTheDocument()
-    expect(screen.queryByText(/archive complete/i)).not.toBeInTheDocument()
+    expect(screen.getAllByText(/archive complete/i)).toHaveLength(1)
   })
 
   it("renders a fixture export conversation in supplied message and content-part order", async () => {

@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react"
 import { useLocation, useNavigate, useParams } from "react-router"
-import type { ApiError } from "@/api/gateway/errors"
 import { CursorList } from "@/components/cursor-list"
+import { isNotFound } from "@/lib/request-failure"
 import { useCursorList } from "@/lib/use-cursor-list"
 import { AccountSection } from "./account-section"
 import { filtersHref, parseFilters } from "./filters"
@@ -13,7 +13,7 @@ import { useGithubSource } from "./use-github-source"
 
 /** Only the filter by a star list can lead to a `404`. */
 function problemOf(failure: unknown): string {
-  return (failure as Partial<ApiError> | null)?.kind === "not-found"
+  return isNotFound(failure)
     ? "There is no such star list any more. Choose another one."
     : describeGithubFailure(failure, "The repositories could not load.")
 }

@@ -35,6 +35,7 @@ export interface RouteModules {
   passkeys?: FeatureModuleLoader
   social?: FeatureModuleLoader
   aiArchive?: FeatureModuleLoader
+  claude?: FeatureModuleLoader
   connections?: FeatureModuleLoader
   operationsAdmin?: FeatureModuleLoader
   operationAdminDetail?: FeatureModuleLoader
@@ -70,6 +71,7 @@ const defaultSocial = () =>
   import("@/features/social-ai-archive/social-posts-page")
 const defaultAiArchive = () =>
   import("@/features/social-ai-archive/ai-archive-page")
+const defaultClaude = () => import("@/features/claude/claude-page")
 const defaultConnections = () =>
   import("@/features/connections/connections-page")
 const defaultOperationsAdmin = () =>
@@ -98,6 +100,7 @@ function resolveRouteModules(seams: RouterSeams): Required<RouteModules> {
     passkeys: seams.routeModules?.passkeys ?? defaultPasskeys,
     social: seams.routeModules?.social ?? defaultSocial,
     aiArchive: seams.routeModules?.aiArchive ?? defaultAiArchive,
+    claude: seams.routeModules?.claude ?? defaultClaude,
     connections: seams.routeModules?.connections ?? defaultConnections,
     operationsAdmin:
       seams.routeModules?.operationsAdmin ?? defaultOperationsAdmin,
@@ -139,6 +142,7 @@ export function createAppRouter(
   const PasskeysRoute = lazy(modules.passkeys)
   const SocialRoute = lazy(modules.social)
   const AiArchiveRoute = lazy(modules.aiArchive)
+  const ClaudeRoute = lazy(modules.claude)
   const ConnectionsRoute = lazy(modules.connections)
   const OperationsAdminRoute = lazy(modules.operationsAdmin)
   const OperationAdminDetailRoute = lazy(modules.operationAdminDetail)
@@ -275,7 +279,7 @@ export function createAppRouter(
           element: (
             <FeatureRoute
               entry={navEntries.find((entry) => entry.id === "claude-archive")}
-              view={AiArchiveRoute}
+              view={ClaudeRoute}
             />
           ),
         },

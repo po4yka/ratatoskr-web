@@ -1,0 +1,59 @@
+import type { ClaudeMessage } from "./claude-source"
+
+export interface Step {
+  readonly message: ClaudeMessage
+  /** What the choice between the alternatives belongs to. */
+  readonly parent: string
+  /** The ids of the messages with the same parent, this one included. */
+  readonly alternatives: readonly string[]
+}
+
+/** The parent of a message without one, or with one that is not loaded. */
+const START = ""
+
+function byParent(messages: readonly ClaudeMessage[]) {
+  const loaded = new Set(messages.map(({ message_id }) => message_id))
+  const children = new Map<string, ClaudeMessage[]>()
+  for (const message of messages) {
+    const parent = message.parent_message_id ?? START
+    const key = loaded.has(parent) ? parent : START
+    children.set(key, [...(children.get(key) ?? []), message])
+  }
+  return children
+}
+
+/**
+ * One way through a conversation, from its start to a last message. At each
+ * fork it takes the choice of the reader, and without one the newest message.
+ */
+export function pathOf(
+  messages: readonly ClaudeMessage[],
+  choices: ReadonlyMap<string, string>
+): readonly Step[] {
+  // An old export names no parent at all, and its messages are one line.
+  if (messages.every(({ parent_message_id }) => parent_message_id === null))
+    return messages.map((message) => ({
+      message,
+      parent: message.message_id,
+      alternatives: [message.message_id],
+    }))
+
+  const children = byParent(messages)
+  const path: Step[] = []
+  let parent = START
+  // A message has one parent, so no message comes twice on a way from a start.
+  for (;;) {
+    const next = children.get(parent)
+    if (next === undefined) return path
+    const choice = choices.get(parent)
+    const message =
+      next.find(({ message_id }) => message_id === choice) ??
+      next[next.length - 1]
+    path.push({
+      message,
+      parent,
+      alternatives: next.map(({ message_id }) => message_id),
+    })
+    parent = message.message_id
+  }
+}

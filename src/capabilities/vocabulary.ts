@@ -11,7 +11,7 @@
  * and nothing here needs to change when Platform grows the set. When this
  * client gains a gated feature, its capability joins this one union.
  *
- * `vault.git`, `ai.archive.*` and `social.*` are names of the fixture views.
+ * `vault.git`, `ai.archive.chatgpt` and `social.*` are names of the fixture views.
  * Platform never sends them, so no deployment shows these views. Each goes when
  * its view gets real routes and names its service in `ServiceName` instead.
  *
@@ -39,7 +39,6 @@ export const KNOWN_CAPABILITIES = [
   "platform.schedules.inspect",
   "platform.audit.inspect",
   "ai.archive.chatgpt",
-  "ai.archive.claude",
   "library.read_state",
   "library.search",
   "notes.vaults",
@@ -59,4 +58,4 @@ export type CapabilityName = (typeof KNOWN_CAPABILITIES)[number]
  * section in `services` of the capability document. Platform has a closed table
  * of these names (its docs/specs/edge-gateway.md).
  */
-export type ServiceName = "github"
+export type ServiceName = "claude" | "github"

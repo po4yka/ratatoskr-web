@@ -24,15 +24,11 @@
    GitHub account, catalog and detail views read the `/v1/gh` routes. The Git Vault mirror, snapshot,
    manifest-digest and restore-drill views are a fixture-backed first slice, because the Edge contract
    has no route for them yet. The controls for a star and for tracking wait for their routes too.
-10. ~~Add social and AI-archive browsing with truthful provenance.~~ Done as a
-    fixture-backed first slice: capability-gated X, Instagram, and Threads
-    post readers render supplied acquisition provenance, folder filters, and
-    Document IR links; ChatGPT and Claude archive readers render import
-    completeness, conversations, projects, and Claude artifact versions.
-    Provider connections show the GitHub account, the only one with a route.
-    Local-backup status follows explicit evidence rather
-    than authorization. Integration remains pending on Edge projections,
-    capability names, and pagination.
+10. ~~Add social and AI-archive browsing with truthful provenance.~~ The Claude archive reads the
+    `/v1/claude` routes: conversations with their branches, projects, Artifacts with their versions,
+    and imports with their completeness. The X, Instagram, Threads and ChatGPT readers are a
+    fixture-backed first slice, because the Edge contract has no route for them yet. Connections show
+    the GitHub account, the only one with a route.
 11. Add settings: sessions, devices, provider accounts, and revocation. Started: `/sessions` lists the
     sessions and ends the `site_owner` ones, `/devices` pairs, lists and revokes devices, and
     `/passkeys` adds, lists and removes passkeys. Ending

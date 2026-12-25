@@ -28,30 +28,67 @@ function repositories(query) {
   }
 }
 
-/** The answer of a source route, or null for a `404`. */
-export function sourceAnswer({ pathname, searchParams }) {
-  switch (pathname) {
-    case "/v1/gh/account":
-      return account
-    case "/v1/gh/lists":
-      return lists
-    case "/v1/gh/repositories":
-      return repositories(searchParams)
-    default:
-      return (
-        [analyzed, unread].find(
-          ({ id }) => pathname === `/v1/gh/repositories/${id}`
-        ) ?? null
-      )
-  }
-}
+const claude = Object.fromEntries(
+  [
+    "artifact",
+    "artifact-version",
+    "artifact-versions",
+    "artifacts",
+    "conversation",
+    "conversations",
+    "imports",
+    "messages",
+    "project",
+    "projects",
+  ].map((name) => [name, example(`claude/${name}`)])
+)
+const [oldVersion] = claude["artifact-versions"].items.slice(-1)
+const conversation = `conversations/${claude.conversation.source_id}`
+const artifact = `artifacts/${claude.artifact.artifact_id}`
 
-/** The analysis of the one source that has one. */
-export const sourceAnalysis = (pathname, analysisId) =>
-  pathname === `/v1/library/sources/repository/${analyzed.source_id}/analysis`
-    ? {
-        analysis_id: analysisId,
-        analyzed_at: analyzed.analysis.finished_at,
-        title: null,
-      }
-    : null
+const records = new Map([
+  ["/v1/gh/account", account],
+  ["/v1/gh/lists", lists],
+  ...[analyzed, unread].map((item) => [`/v1/gh/repositories/${item.id}`, item]),
+  ["/v1/claude/conversations", { ...claude.conversations, next_cursor: null }],
+  [`/v1/claude/${conversation}`, claude.conversation],
+  [`/v1/claude/${conversation}/messages`, claude.messages],
+  ["/v1/claude/projects", claude.projects],
+  [`/v1/claude/projects/${claude.project.source_id}`, claude.project],
+  ["/v1/claude/artifacts", claude.artifacts],
+  [`/v1/claude/${artifact}`, claude.artifact],
+  [`/v1/claude/${artifact}/versions`, claude["artifact-versions"]],
+  [
+    `/v1/claude/${artifact}/versions/${claude["artifact-version"].version_id}`,
+    claude["artifact-version"],
+  ],
+  [
+    `/v1/claude/${artifact}/versions/${oldVersion.version_id}`,
+    { ...oldVersion, text: "# Bed\n", next_cursor: null },
+  ],
+  ["/v1/claude/imports", claude.imports],
+])
+
+/** The answer of a source route, or null for a `404`. */
+export const sourceAnswer = ({ pathname, searchParams }) =>
+  pathname === "/v1/gh/repositories"
+    ? repositories(searchParams)
+    : (records.get(pathname) ?? null)
+
+const analyses = new Map([
+  [`repository/${analyzed.source_id}`, analyzed.analysis.finished_at],
+  [
+    `ai_archive_conversation/${claude.conversation.source_id}`,
+    "2026-10-03T08:00:00Z",
+  ],
+])
+
+/** The analysis of a source that has one. */
+export function sourceAnalysis(pathname, analysisId) {
+  const analyzedAt = analyses.get(
+    pathname.replace("/v1/library/sources/", "").replace(/\/analysis$/, "")
+  )
+  return analyzedAt === undefined
+    ? null
+    : { analysis_id: analysisId, analyzed_at: analyzedAt, title: null }
+}

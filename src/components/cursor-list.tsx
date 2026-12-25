@@ -34,21 +34,51 @@ function LoadMore({
   )
 }
 
+type Listing<Item> = ReturnType<typeof useCursorList<Item>>
+
+/** What stands behind the entries: loading, a failure, or the way to more. */
+export function CursorFoot<Item>({
+  list: { failure, hasFailed, pending, hasMore, more },
+  label,
+  describe,
+  onMore = more,
+}: {
+  readonly list: Listing<Item>
+  readonly label: string
+  readonly describe: (failure: unknown) => string
+  readonly onMore?: () => void
+}) {
+  return (
+    <>
+      {pending ? (
+        <p role="status">{`Loading the ${label.toLowerCase()}`}</p>
+      ) : null}
+      {hasFailed ? (
+        <Problem onRetry={onMore}>{describe(failure)}</Problem>
+      ) : null}
+      {hasMore && !hasFailed ? (
+        <LoadMore onClick={onMore} pending={pending} />
+      ) : null}
+    </>
+  )
+}
+
 /** A listing that grows, with its states: loading, failed, empty and partial. */
 export function CursorList<Item>({
-  list: { items, isLoaded, failure, hasFailed, pending, hasMore, more },
+  list,
   label,
   empty,
   describe,
   children,
 }: {
-  readonly list: ReturnType<typeof useCursorList<Item>>
+  readonly list: Listing<Item>
   /** What the list holds, in the plural. */
   readonly label: string
   readonly empty: string
   readonly describe: (failure: unknown) => string
   readonly children: (item: Item) => ReactNode
 }) {
+  const { items, isLoaded, hasMore } = list
   const hasItems = items.length > 0
   return (
     <>
@@ -58,13 +88,7 @@ export function CursorList<Item>({
           {items.map(children)}
         </ul>
       ) : null}
-      {pending ? (
-        <p role="status">{`Loading the ${label.toLowerCase()}`}</p>
-      ) : null}
-      {hasFailed ? <Problem onRetry={more}>{describe(failure)}</Problem> : null}
-      {hasMore && !hasFailed ? (
-        <LoadMore onClick={more} pending={pending} />
-      ) : null}
+      <CursorFoot describe={describe} label={label} list={list} />
     </>
   )
 }

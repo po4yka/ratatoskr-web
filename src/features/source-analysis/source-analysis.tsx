@@ -1,25 +1,23 @@
 import { useCallback } from "react"
 import { Link } from "react-router"
 import { useGateway } from "@/api/gateway/context"
-import type { ApiError } from "@/api/gateway/errors"
 import type { components } from "@/api/generated/schema"
 import { useCapabilities } from "@/capabilities/capabilities-context"
 import { evaluateGate } from "@/capabilities/gating"
 import { Problem } from "@/components/problem"
 import { When } from "@/features/sessions/site-session-group"
 import { describeLibraryFailure } from "@/lib/library-failure"
+import { isNotFound } from "@/lib/request-failure"
 import { useList } from "@/lib/use-list"
 
 type Analysis = components["schemas"]["LibrarySourceAnalysis"]
 
 interface Source {
   /** What `sourceId` names, in the words of the library. */
-  readonly family: "repository"
+  readonly family:
+    "repository" | "ai_archive_conversation" | "ai_archive_project"
   readonly sourceId: string
 }
-
-const isMissing = (failure: unknown) =>
-  (failure as Partial<ApiError> | null)?.kind === "not-found"
 
 function useSourceAnalysis({ family, sourceId }: Source) {
   const gateway = useGateway()
@@ -42,7 +40,7 @@ function Lookup(source: Source) {
   const { value, failure, hasFailed, pending, refresh } =
     useSourceAnalysis(source)
   if (pending) return <p role="status">Looking for the analysis</p>
-  if (isMissing(failure))
+  if (isNotFound(failure))
     return (
       <p className="text-body">The library has no analysis of this source.</p>
     )

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { ApiError } from "@/api/gateway/errors"
 import type { CursorPage } from "./cursor-page"
+import { isInvalid } from "./request-failure"
 
 interface Loaded<Item> {
   readonly load: unknown
@@ -20,9 +20,6 @@ const nothing = (load: unknown) => ({
   hasFailed: false,
   pending: true,
 })
-
-const isInvalid = (failure: unknown) =>
-  (failure as Partial<ApiError> | null)?.kind === "invalid"
 
 /**
  * A listing that grows by its cursor. A failed page leaves the ones before it.
