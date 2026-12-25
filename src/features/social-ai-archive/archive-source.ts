@@ -1,11 +1,7 @@
-/* eslint-disable max-lines -- The bounded fixture is the reviewed integration boundary. */
-
 export type SocialProvider = "x" | "instagram" | "threads"
-export type AiProvider = "chatgpt" | "claude"
+export type AiProvider = "chatgpt"
 export type Provider = SocialProvider | AiProvider
 
-export type LocalEvidence = "missing" | "quarantined" | "verified"
-export type LocalBackupStatus = "locally_backed_up" | "reference_only"
 export type Acquisition = "bookmark_snapshot" | "explicit_capture" | "import"
 
 export interface SocialPost {
@@ -57,31 +53,13 @@ export interface ArchiveCompleteness {
 
 export interface ArchiveProject {
   readonly conversationIds: readonly string[]
-  readonly evidence: LocalEvidence
   readonly id: string
   readonly provider: AiProvider
-  readonly status: LocalBackupStatus
   readonly title: string
-}
-
-export interface ArchiveArtifact {
-  readonly evidence: LocalEvidence
-  readonly id: string
-  readonly provider: "claude"
-  readonly status: LocalBackupStatus
-  readonly title: string
-  readonly versions: readonly ArchiveArtifactVersion[]
-}
-
-export interface ArchiveArtifactVersion {
-  readonly createdAt: string
-  readonly id: string
-  readonly label: string
 }
 
 export interface SocialAiArchiveSnapshot {
   readonly integration: "fixture"
-  readonly artifacts: readonly ArchiveArtifact[]
   readonly posts: readonly SocialPost[]
   readonly folders: readonly SocialFolder[]
   readonly imports: readonly ArchiveImport[]
@@ -136,20 +114,18 @@ export const fixtureSocialAiArchiveSnapshot: SocialAiArchiveSnapshot = {
       completeness: { status: "complete", gaps: [] },
     },
     {
-      id: "claude-export-1",
-      provider: "claude",
+      id: "chatgpt-export-2",
+      provider: "chatgpt",
       outcome: "partial",
       completeness: { status: "incomplete", gaps: ["missing_file"] },
     },
   ],
   projects: [
     {
-      id: "claude-project-reader",
-      provider: "claude",
+      id: "chatgpt-project-reader",
+      provider: "chatgpt",
       title: "Reader design",
-      conversationIds: ["claude-conversation-1"],
-      evidence: "missing",
-      status: "reference_only",
+      conversationIds: ["chatgpt-conversation-2"],
     },
   ],
   conversations: [
@@ -175,36 +151,15 @@ export const fixtureSocialAiArchiveSnapshot: SocialAiArchiveSnapshot = {
       ],
     },
     {
-      id: "claude-conversation-1",
-      provider: "claude",
-      projectId: "claude-project-reader",
+      id: "chatgpt-conversation-2",
+      provider: "chatgpt",
+      projectId: "chatgpt-project-reader",
       title: "Archive reading surface",
       messages: [
         {
-          id: "claude-message-1",
+          id: "chatgpt-message-3",
           role: "assistant",
           contentParts: [{ kind: "text", text: "Project conversation." }],
-        },
-      ],
-    },
-  ],
-  artifacts: [
-    {
-      id: "claude-artifact-reader",
-      provider: "claude",
-      title: "Reader implementation",
-      evidence: "verified",
-      status: "locally_backed_up",
-      versions: [
-        {
-          id: "reader-v1",
-          label: "Version 1",
-          createdAt: "2026-08-26T10:00:00Z",
-        },
-        {
-          id: "reader-v2",
-          label: "Version 2",
-          createdAt: "2026-08-27T10:00:00Z",
         },
       ],
     },

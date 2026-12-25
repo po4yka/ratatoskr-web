@@ -80,6 +80,36 @@ const routes = [
     credential: "owner-credential",
     content: "octo-reader",
   },
+  {
+    name: "Claude conversations",
+    path: "/archives/claude",
+    credential: "owner-credential",
+    content: "Conversation c-soil",
+  },
+  {
+    name: "one Claude conversation",
+    path: "/archives/claude/conversations/01991000-0000-7000-8000-000000000002",
+    credential: "owner-credential",
+    content: "Alternative 2 of 2",
+  },
+  {
+    name: "one Claude project",
+    path: "/archives/claude/projects/01991000-0000-7000-8000-000000000001",
+    credential: "owner-credential",
+    content: "Answer like a gardener.",
+  },
+  {
+    name: "one Claude Artifact",
+    path: "/archives/claude/artifacts/01991000-0000-7000-8000-000000000006",
+    credential: "owner-credential",
+    content: "# Bed with clay",
+  },
+  {
+    name: "Claude imports",
+    path: "/archives/claude/imports",
+    credential: "owner-credential",
+    content: "Partly imported",
+  },
 ] as const
 
 const themes = ["light", "dark"] as const

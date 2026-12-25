@@ -89,7 +89,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     id: "claude-archive",
     label: "Claude Archive",
     path: "/archives/claude",
-    requires: "ai.archive.claude",
+    service: "claude",
   },
   {
     id: "connections",

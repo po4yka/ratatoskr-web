@@ -1,6 +1,6 @@
-import type { ApiError } from "@/api/gateway/errors"
 import { Fact, Facts } from "@/components/facts"
 import { Problem } from "@/components/problem"
+import { isNotFound } from "@/lib/request-failure"
 import { useList } from "@/lib/use-list"
 import { wordsFor } from "@/lib/words"
 import { describeGithubFailure } from "./github-failure"
@@ -12,9 +12,6 @@ const STATUS = new Map([
   ["connected", "Connected"],
   ["reauthorization_required", "Needs a new token"],
 ])
-
-const isMissing = (failure: unknown) =>
-  (failure as Partial<ApiError> | null)?.kind === "not-found"
 
 function Permissions({
   lead,
@@ -91,13 +88,13 @@ export function AccountSection({
       </h2>
       {pending ? <p role="status">Loading the account</p> : null}
       {value === null ? null : <Account account={value} />}
-      {isMissing(failure) ? (
+      {isNotFound(failure) ? (
         <p className="text-body">
           No GitHub account is connected. The operator of your server connects
           one with the command <code>connect-pat</code>.
         </p>
       ) : null}
-      {hasFailed && !isMissing(failure) ? (
+      {hasFailed && !isNotFound(failure) ? (
         <Problem onRetry={refresh}>
           {describeGithubFailure(failure, "The account could not load.")}
         </Problem>

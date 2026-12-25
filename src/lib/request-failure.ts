@@ -43,3 +43,11 @@ export function describeWriteFailure(
     return `No answer came from the server in time, so it is not known whether ${unknown}.`
   return describeFailure(failure, refused)
 }
+
+const kindOf = (failure: unknown) => (failure as Partial<ApiError> | null)?.kind
+
+/** The server has no such record, or none that this user may see. */
+export const isNotFound = (failure: unknown) => kindOf(failure) === "not-found"
+
+/** The server refused a value of the request, for example an old cursor. */
+export const isInvalid = (failure: unknown) => kindOf(failure) === "invalid"

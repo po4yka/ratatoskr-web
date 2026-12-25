@@ -74,6 +74,7 @@ ratatoskr-web/
 │   │   ├── git-vault
 │   │   ├── connections
 │   │   ├── source-analysis
+│   │   ├── claude
 │   │   ├── notes
 │   │   ├── sites
 │   │   ├── social-ai-archive

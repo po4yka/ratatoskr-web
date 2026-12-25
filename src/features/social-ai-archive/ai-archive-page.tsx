@@ -12,9 +12,7 @@ import {
   ArchiveState,
   FixtureIntegrationNotice,
 } from "@/features/social-ai-archive/archive-support"
-import { backupStatusLabel } from "@/features/social-ai-archive/backup-status"
 
-// eslint-disable-next-line complexity -- Route-state selection keeps each reader's absence explicit.
 export default function AiArchivePage({
   source = fixtureSocialAiArchiveSource,
 }: {
@@ -39,15 +37,6 @@ export default function AiArchivePage({
       <ConversationReader conversation={conversation} />
     ) : (
       <ArchiveState title="Conversation not found" />
-    )
-  const artifact = snapshot.artifacts.find(
-    (item) => item.provider === provider && item.id === itemId
-  )
-  if (view === "artifacts")
-    return artifact ? (
-      <ArtifactReader artifact={artifact} />
-    ) : (
-      <ArchiveState title="Artifact not found" />
     )
   return <ArchiveList provider={provider} snapshot={snapshot} />
 }
@@ -132,34 +121,6 @@ function ConversationReader({
   )
 }
 
-function ArtifactReader({
-  artifact,
-}: {
-  readonly artifact: SocialAiArchiveSnapshot["artifacts"][number]
-}) {
-  return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 sm:p-6">
-      <header>
-        <h1 className="text-heading-sm font-semibold">{artifact.title}</h1>
-      </header>
-      <FixtureIntegrationNotice surface="Claude artifact" />
-      <section className="rounded-xl border border-border bg-card p-5 shadow-subtle">
-        <p className="text-body">
-          {backupStatusLabel(artifact.evidence, artifact.status)}
-        </p>
-        <h2 className="mt-4 text-subheading font-semibold">Versions</h2>
-        <ol className="mt-3 flex flex-col gap-2">
-          {artifact.versions.map((version) => (
-            <li key={version.id}>
-              {version.label} · {version.createdAt}
-            </li>
-          ))}
-        </ol>
-      </section>
-    </section>
-  )
-}
-
 function ContentPart({ part }: { readonly part: ArchiveContentPart }) {
   if (part.kind === "code")
     return (
@@ -173,7 +134,7 @@ function ContentPart({ part }: { readonly part: ArchiveContentPart }) {
 }
 
 function isAiProvider(value: string | undefined): value is AiProvider {
-  return value === "chatgpt" || value === "claude"
+  return value === "chatgpt"
 }
 
 function useArchive(source: SocialAiArchiveSource) {
