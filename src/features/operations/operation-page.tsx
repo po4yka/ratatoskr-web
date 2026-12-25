@@ -9,6 +9,7 @@ import {
   rememberCapture,
 } from "@/features/capture/capture-intent"
 import { AnalysisNote } from "./analysis-note"
+import { ImportNote } from "./import-note"
 import {
   applyProgress,
   applySnapshot,
@@ -17,6 +18,7 @@ import {
   type TrackedOperation,
 } from "./operation-state"
 import { consumeProgress } from "./operation-stream"
+import { workOf } from "./operation-work"
 import { StopOperation } from "./stop-operation"
 
 const pollIntervalMs = 3000
@@ -130,7 +132,7 @@ export default function OperationPage() {
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 sm:p-6">
       <header>
-        <h1 className="text-heading font-semibold">Capture operation</h1>
+        <h1 className="text-heading font-semibold">{workOf(snapshot).title}</h1>
         <p className="mt-2 text-body text-muted-foreground">
           {snapshot.status}
           {snapshot.stage ? ` · ${snapshot.stage}` : ""}
@@ -162,6 +164,7 @@ export default function OperationPage() {
         </p>
       ))}
       <AnalysisNote operation={snapshot} />
+      <ImportNote operation={snapshot} />
       <StopOperation
         key={snapshot.operation_id}
         gateway={gateway}

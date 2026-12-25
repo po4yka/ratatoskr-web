@@ -205,7 +205,7 @@ density are requirements rather than polish:
 7. ~~Add the GitHub catalog and Git Vault views, including restore verification evidence.~~ Done
    against the mock Platform. The controls for a star and for tracking do not exist yet.
 8. Add social and AI-archive browsing with truthful provenance. The Claude archive, Threads
-   and Instagram read live routes. The views of ChatGPT and X exist and render fixtures.
+   and Instagram read live routes, and the last two take a data export. The views of ChatGPT and X exist and render fixtures.
 9. Add settings: devices, sessions, provider accounts, and revocation. The session list is live and
    ends site sessions, devices and passkeys are live, and `/connections` shows the GitHub account.
    The other provider accounts have no route yet.

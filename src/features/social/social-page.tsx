@@ -3,6 +3,7 @@ import { CursorList } from "@/components/cursor-list"
 import { Entry } from "@/components/entry"
 import { useCursorList } from "@/lib/use-cursor-list"
 import { DataExports } from "./data-exports"
+import { ExportImport } from "./export-import"
 import { PostPage } from "./post-page"
 import type { ListedPost, Provider } from "./social-source"
 import {
@@ -56,6 +57,7 @@ function Posts({ provider }: { readonly provider: Provider }) {
           <PostEntry key={post.source_id} post={post} provider={provider} />
         )}
       </CursorList>
+      <ExportImport provider={provider} />
       <DataExports provider={provider} />
     </section>
   )
