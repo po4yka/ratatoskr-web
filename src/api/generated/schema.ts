@@ -822,6 +822,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/gh/repositories/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add, track or star a repository
+         * @description `metadata` brings the repository into the catalog. `track` also watches it for the user and asks for its backup. `star` stars it at GitHub with the account of the preview and asks for its backup. `target` is the one of the preview. Send the request only after the user confirmed that repository: `confirmation_evidence_ref` names this confirmation, for example `web-confirmation:<uuid>`. The idempotency key is the member `idempotency_key` of the body, not a header: the same request with the same key gives the recorded result again, also a failed one, so a new attempt needs a new key. The answer tells what became of each step. A step has a `reason` only when its `status` is `refused`, `failed` or `skipped`. An `accepted` backup is a wish that was taken, not a backup that exists.
+         */
+        post: operations["actOnGithubRepository"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gh/repositories/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look at a repository before an action
+         * @description Reads the repository at GitHub and changes nothing. The URL is exactly `https://github.com/<owner>/<repository>`. Show the answer to the user and ask for a confirmation before an action.
+         */
+        post: operations["previewGithubRepository"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/gh/repositories/{id}": {
         parameters: {
             query?: never;
@@ -2142,6 +2182,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vault/drills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the restore drills
+         * @description The restore drills of the user's mirrors, the one that ended last first. A drill stays in the list after its snapshot was deleted.
+         */
+        get: operations["listVaultDrills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vault/mirrors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the backed up repositories
+         * @description The repositories and wikis that Vault keeps for the user, the one that it heard of last first. A repository that left the policy can stay in the list with the level `none`.
+         */
+        get: operations["listVaultMirrors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vault/mirrors/{mirror_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one backed up repository
+         * @description One mirror of the user, with its newest snapshot, check, copy and restore drill. A successful fetch is not a backup: `last_verified_snapshot` is the age of the backup.
+         */
+        get: operations["readVaultMirror"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vault/mirrors/{mirror_id}/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the snapshots of a repository
+         * @description The snapshots of one mirror whose bytes Vault keeps, newest first. Failed, quarantined, expired and deleted ones are not in the list.
+         */
+        get: operations["listVaultSnapshots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vault/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the state of the backups
+         * @description The number of the user's mirrors in each state, and the space of Vault. The space counts the mirrors and snapshots of ALL users, because they share the budgets.
+         */
+        get: operations["readVaultOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2851,6 +2991,12 @@ export interface components {
             /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
             next_cursor: string | null;
         };
+        /**
+         * ConfirmationEvidenceRef
+         * @description Opaque bounded reference to the caller's completed confirmation evidence.
+         * @example telegram-confirmation:018f0000-0000-7000-8000-000000000605
+         */
+        ConfirmationEvidenceRef: string;
         /** @description A content digest with an explicit algorithm. */
         ContentDigest: {
             /** @description Hash algorithm used to produce `hex`. */
@@ -3023,6 +3169,12 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * GitHubAccountRef
+         * @description Opaque reference to one connected GitHub account; never a credential.
+         * @example github-account:018f0000-0000-7000-8000-000000000604
+         */
+        GitHubAccountRef: string;
+        /**
          * @description One repository whose signed builds the owner approves for a site.
          *
          *     Both fields are part of the manifest digest and the approval event. A changed name or id needs
@@ -3051,6 +3203,18 @@ export interface components {
          * @example owner/docs-site
          */
         GitHubRepositoryName: string;
+        /**
+         * GitHubRepositoryNumericId
+         * @description Stable positive GitHub numeric repository identity.
+         * @example 42
+         */
+        GitHubRepositoryNumericId: number;
+        /**
+         * GitHubRepositoryUrl
+         * @description Canonical HTTPS GitHub repository URL with exactly an owner and repository path.
+         * @example https://github.com/owner/repository
+         */
+        GitHubRepositoryUrl: string;
         /** @description The GitHub account of the user and the state of its synchronization. */
         GithubAccount: {
             /** @description The login at GitHub. */
@@ -3165,6 +3329,24 @@ export interface components {
             items: components["schemas"]["GithubRepository"][];
             /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
             next_cursor: string | null;
+        };
+        /** @description A repository at GitHub, before the user acts on it. */
+        GithubRepositoryPreview: {
+            /** @description The account that would give the star. It is there exactly when `available_actions` has `star`. */
+            account_ref: components["schemas"]["GitHubAccountRef"] | null;
+            /** @description What the user can do with the repository. */
+            available_actions: components["schemas"]["RepositoryActionCapability"][];
+            /** @description The description at GitHub, as plain text that can contain markup. */
+            description: components["schemas"]["RepositoryDescription"] | null;
+            /** @description The main language. */
+            primary_language: components["schemas"]["RepositoryLanguage"] | null;
+            /**
+             * Format: uint64
+             * @description Stars now.
+             */
+            stargazer_count: number;
+            /** @description The repository. An action names it with the same three members. */
+            target: components["schemas"]["RepositoryPreviewTarget"];
         };
         /** @description One synchronization that ended. */
         GithubSync: {
@@ -4262,6 +4444,145 @@ export interface components {
             /** @description Replacement state. */
             read_state: components["schemas"]["ReadState"];
         };
+        /** @description Aggregate truth derived from the three repository-action components. */
+        RepositoryActionAggregate: "succeeded" | "partial" | "failed";
+        /** @description Repository actions currently available to the authenticated caller. */
+        RepositoryActionCapability: "metadata" | "track" | "star";
+        /** @description Safe failure classes for an attempted repository-action component. */
+        RepositoryActionFailureReason: "dependency_unavailable" | "provider_unavailable" | "outcome_unknown" | "catalog_persistence_failed" | "policy_publication_failed";
+        /**
+         * RepositoryActionIdempotencyKey
+         * @description Bounded opaque identity of one logical repository action.
+         * @example telegram-github-action.018f0000-0000-7000-8000-000000000606
+         */
+        RepositoryActionIdempotencyKey: string;
+        /** @description Safe reasons why a repository-action component was refused. */
+        RepositoryActionRefusalReason: "not_authorized" | "account_required" | "account_selection_required" | "scope_missing" | "target_changed";
+        RepositoryActionRequest: {
+            /** @description Acting connected account when required by the mode. */
+            account_ref?: components["schemas"]["GitHubAccountRef"] | null;
+            /** @description Opaque reference proving the caller completed its confirmation flow. */
+            confirmation_evidence_ref: components["schemas"]["ConfirmationEvidenceRef"];
+            /** @description Opaque key that gives one logical action a stable request identity. */
+            idempotency_key: components["schemas"]["RepositoryActionIdempotencyKey"];
+            /** @description Requested repository mode. */
+            mode: components["schemas"]["RepositoryActionCapability"];
+            /** @description Exact stable target returned by preview. */
+            target: components["schemas"]["RepositoryPreviewTarget"];
+        };
+        RepositoryActionResult: {
+            /** @description Aggregate outcome derived from the three component facts. */
+            aggregate: components["schemas"]["RepositoryActionAggregate"];
+            /** @description Desired-backup component fact. */
+            desired_backup: components["schemas"]["RepositoryDesiredBackupOutcome"];
+            /** @description Metadata component fact. */
+            metadata: components["schemas"]["RepositoryMetadataOutcome"];
+            /** @description Provider-star component fact. */
+            provider_star: components["schemas"]["RepositoryProviderStarOutcome"];
+        };
+        /** @description Safe reasons why a repository-action component was not attempted. */
+        RepositoryActionSkipReason: "not_applicable" | "prerequisite_failed";
+        /**
+         * RepositoryDescription
+         * @description Bounded repository description supplied as analysis input.
+         * @example A small repository description.
+         */
+        RepositoryDescription: string;
+        /** @description Truthful outcome of desired-backup-policy handling. */
+        RepositoryDesiredBackupOutcome: {
+            /** @constant */
+            status: "accepted";
+        } | {
+            /** @constant */
+            status: "already_applied";
+        } | {
+            /** @description Safe refusal class. */
+            reason: components["schemas"]["RepositoryActionRefusalReason"];
+            /** @constant */
+            status: "refused";
+        } | {
+            /** @description Safe failure class. */
+            reason: components["schemas"]["RepositoryActionFailureReason"];
+            /** @constant */
+            status: "failed";
+        } | {
+            /** @description Safe skip class. */
+            reason: components["schemas"]["RepositoryActionSkipReason"];
+            /** @constant */
+            status: "skipped";
+        };
+        /**
+         * RepositoryFullName
+         * @description GitHub owner/name alias observed for the repository revision.
+         * @example owner/repository
+         */
+        RepositoryFullName: string;
+        /**
+         * RepositoryLanguage
+         * @description Bounded primary-language label supplied as analysis input.
+         * @example Rust
+         */
+        RepositoryLanguage: string;
+        /** @description Truthful outcome of the metadata component. */
+        RepositoryMetadataOutcome: {
+            /** @constant */
+            status: "succeeded";
+        } | {
+            /** @constant */
+            status: "already_applied";
+        } | {
+            /** @description Safe refusal class. */
+            reason: components["schemas"]["RepositoryActionRefusalReason"];
+            /** @constant */
+            status: "refused";
+        } | {
+            /** @description Safe failure class. */
+            reason: components["schemas"]["RepositoryActionFailureReason"];
+            /** @constant */
+            status: "failed";
+        } | {
+            /** @description Safe skip class. */
+            reason: components["schemas"]["RepositoryActionSkipReason"];
+            /** @constant */
+            status: "skipped";
+        };
+        /** @description A read-only repository preview request. */
+        RepositoryPreviewRequest: {
+            /** @description Canonical GitHub repository URL supplied by the caller. */
+            repository_url: components["schemas"]["GitHubRepositoryUrl"];
+        };
+        /** @description Stable provider identity and current display alias returned by a preview. */
+        RepositoryPreviewTarget: {
+            /** @description Canonical HTTPS GitHub repository URL. */
+            canonical_url: components["schemas"]["GitHubRepositoryUrl"];
+            /** @description Stable positive GitHub numeric repository identity. */
+            github_repository_numeric_id: components["schemas"]["GitHubRepositoryNumericId"];
+            /** @description Current GitHub owner/name alias. */
+            repository_full_name: components["schemas"]["RepositoryFullName"];
+        };
+        /** @description Truthful outcome of the provider-star component. */
+        RepositoryProviderStarOutcome: {
+            /** @constant */
+            status: "succeeded";
+        } | {
+            /** @constant */
+            status: "already_applied";
+        } | {
+            /** @description Safe refusal class. */
+            reason: components["schemas"]["RepositoryActionRefusalReason"];
+            /** @constant */
+            status: "refused";
+        } | {
+            /** @description Safe failure class. */
+            reason: components["schemas"]["RepositoryActionFailureReason"];
+            /** @constant */
+            status: "failed";
+        } | {
+            /** @description Safe skip class. */
+            reason: components["schemas"]["RepositoryActionSkipReason"];
+            /** @constant */
+            status: "skipped";
+        };
         /** @description What a client submits to ask for a digest now. */
         RequestRun: {
             /** @description The language of the recap. Required: there is no default language. */
@@ -5026,6 +5347,290 @@ export interface components {
          * @example 018f0000-0000-7000-8000-000000000001
          */
         UserId: string;
+        /** @description A check of the stored bytes of a snapshot. */
+        VaultCheck: {
+            /** @description Why it failed, for example `hash_mismatch` or `timed_out`. */
+            failure_code: string | null;
+            /** @description When it ended. */
+            finished_at: components["schemas"]["WireTimestamp"];
+            /** @description `passed` or `failed`. */
+            outcome: string;
+            /**
+             * Format: uuid
+             * @description The snapshot.
+             */
+            snapshot_id: string;
+        };
+        /** @description The copy of a snapshot in an S3 storage. */
+        VaultCopy: {
+            /** @description When its last object was there. */
+            copied_at: components["schemas"]["WireTimestamp"];
+            /**
+             * Format: uuid
+             * @description The snapshot.
+             */
+            snapshot_id: string;
+            /** @description The oldest time at which one of its objects was last read back and compared. */
+            verified_at: components["schemas"]["WireTimestamp"];
+        };
+        /** @description One restore drill: Vault restored a snapshot and compared the result. */
+        VaultDrill: {
+            /**
+             * Format: uuid
+             * @description The drill.
+             */
+            drill_id: string;
+            /**
+             * Format: uint64
+             * @description The number of refs that the snapshot has.
+             */
+            expected_refs: number;
+            /** @description Why it failed, for example `ref_mismatch` or `disk_full`. */
+            failure_code: string | null;
+            /** @description When it ended. The listing follows this time. */
+            finished_at: components["schemas"]["WireTimestamp"];
+            /** @description Owner and name, or `null` when no policy named them. */
+            full_name: string | null;
+            /** @description `repository` or `wiki`. */
+            kind: string;
+            /** @description Whether the LFS objects came back, or `null` when the snapshot has none. */
+            lfs_restored: boolean | null;
+            /**
+             * Format: uuid
+             * @description The mirror of the snapshot.
+             */
+            mirror_id: string;
+            /** @description `passed` or `failed`. */
+            outcome: string;
+            /**
+             * Format: uint64
+             * @description The number of refs that came back.
+             */
+            restored_refs: number;
+            /**
+             * Format: uuid
+             * @description The snapshot. It can be deleted since.
+             */
+            snapshot_id: string;
+            /** @description Where the bytes came from: `local`, or `replica` for the S3 storage. */
+            source: string;
+            /** @description When it began. */
+            started_at: components["schemas"]["WireTimestamp"];
+        };
+        /** @description One page of a listing, the first entry first. */
+        VaultDrillPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["VaultDrill"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description The newest restore drill of a mirror or a snapshot. */
+        VaultLastDrill: {
+            /**
+             * Format: uuid
+             * @description The drill.
+             */
+            drill_id: string;
+            /** @description Why it failed. */
+            failure_code: string | null;
+            /** @description When it ended. */
+            finished_at: components["schemas"]["WireTimestamp"];
+            /** @description `passed` or `failed`. */
+            outcome: string;
+            /**
+             * Format: uuid
+             * @description The snapshot that it restored.
+             */
+            snapshot_id: string;
+        };
+        /** @description The newest snapshot of a mirror. */
+        VaultLastSnapshot: {
+            /** @description When it was built. */
+            created_at: components["schemas"]["WireTimestamp"];
+            /** @description Whether it has LFS objects. */
+            includes_lfs: boolean;
+            /**
+             * Format: uint64
+             * @description Its bytes, with the LFS objects and without the manifest.
+             */
+            size_bytes: number;
+            /**
+             * Format: uuid
+             * @description The snapshot.
+             */
+            snapshot_id: string;
+        };
+        /** @description One repository or wiki that Vault keeps for the user. */
+        VaultMirror: {
+            /** @description When Vault first heard of the repository. The listing follows this time. */
+            added_at: components["schemas"]["WireTimestamp"];
+            /** @description Why the state is `degraded`, a code that starts with `vault.`. */
+            failure_code: string | null;
+            /** @description Owner and name, or `null` when no policy named them. */
+            full_name: string | null;
+            /** @description `repository` or `wiki`. */
+            kind: string;
+            /** @description The newest check of a snapshot, passed or failed. The snapshot can be deleted since. */
+            last_check: components["schemas"]["VaultCheck"] | null;
+            /** @description The newest kept snapshot that is complete in an S3 storage. */
+            last_copy: components["schemas"]["VaultCopy"] | null;
+            /** @description The newest restore drill, passed or failed. The snapshot can be deleted since. */
+            last_drill: components["schemas"]["VaultLastDrill"] | null;
+            /** @description The end of the last fetch that succeeded. It is not the age of the backup. */
+            last_fetch_at: components["schemas"]["WireTimestamp"] | null;
+            /** @description The newest kept snapshot, checked or not. */
+            last_snapshot: components["schemas"]["VaultLastSnapshot"] | null;
+            /** @description The newest kept snapshot whose last check passed. Show this one as the age of the backup. */
+            last_verified_snapshot: components["schemas"]["VaultVerifiedSnapshot"] | null;
+            /**
+             * Format: uuid
+             * @description The identity in Vault. It stays when the repository gets another name.
+             */
+            mirror_id: string;
+            /**
+             * Format: uuid
+             * @description For a wiki, the mirror of its repository.
+             */
+            parent_mirror_id: string | null;
+            /** @description What the user wants to be kept. */
+            policy: components["schemas"]["VaultPolicy"];
+            /**
+             * Format: uuid
+             * @description The `id` of the repository below `/v1/gh/repositories`. A wiki has the one of its repository.
+             */
+            repository_id: string | null;
+            /**
+             * Format: uint64
+             * @description The space of the mirror on the host, without its snapshots.
+             */
+            size_bytes: number | null;
+            /**
+             * @description The state, for example `cloning`, `healthy`, `degraded` or `paused`. Only `healthy` means that
+             *     the policy is met.
+             */
+            state: string;
+        };
+        /** @description One page of a listing, the first entry first. */
+        VaultMirrorPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["VaultMirror"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description The mirrors of the user by state, and the space of Vault. */
+        VaultOverview: {
+            /**
+             * Format: uint64
+             * @description The mirrors of the user, with the wikis.
+             */
+            mirrors: number;
+            /** @description The space of all users together, not only of this one. */
+            space: components["schemas"]["VaultSpace"];
+            /** @description How many of them are in each state. Every state is there, also with 0. */
+            states: {
+                [key: string]: number;
+            };
+        };
+        /** @description What protects a snapshot from deletion. */
+        VaultPin: {
+            /**
+             * Format: uuid
+             * @description The pin. The command of the operator that releases it takes this identity.
+             */
+            pin_id: string;
+            /** @description Since when it protects the snapshot. */
+            pinned_at: components["schemas"]["WireTimestamp"];
+            /** @description `operator`, `user` or `replaced_history`. */
+            source: string;
+        };
+        /** @description What the user wants to be kept of a repository. */
+        VaultPolicy: {
+            /** @description How often the mirror is fetched, for example `daily`. */
+            cadence: string;
+            /** @description Whether the issues are wanted. */
+            include_issues: boolean;
+            /** @description Whether the releases are wanted. */
+            include_releases: boolean;
+            /** @description Whether the wiki is wanted. */
+            include_wiki: boolean;
+            /** @description How much is kept, for example `git_mirror`. `none` when the repository left the policy. */
+            level: string;
+            /** @description Whether the user pinned the repository. */
+            pinned: boolean;
+        };
+        /** @description One kept snapshot of a mirror. */
+        VaultSnapshot: {
+            /** @description When it was built. The listing follows this time. */
+            created_at: components["schemas"]["WireTimestamp"];
+            /** @description Whether it has LFS objects. */
+            includes_lfs: boolean;
+            /** @description Its newest check, passed or failed. */
+            last_check: components["schemas"]["VaultCheck"] | null;
+            /** @description Its copy, when it is complete in an S3 storage. */
+            last_copy: components["schemas"]["VaultCopy"] | null;
+            /** @description Its newest restore drill, passed or failed. */
+            last_drill: components["schemas"]["VaultLastDrill"] | null;
+            /** @description What protects it from deletion now, the oldest first. */
+            pins: components["schemas"]["VaultPin"][];
+            /**
+             * Format: uint64
+             * @description Its bytes, with the LFS objects and without the manifest.
+             */
+            size_bytes: number;
+            /**
+             * Format: uuid
+             * @description The snapshot.
+             */
+            snapshot_id: string;
+            /** @description The state, for example `built` or `restorable`. */
+            state: string;
+        };
+        /** @description One page of a listing, the first entry first. */
+        VaultSnapshotPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["VaultSnapshot"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description The space that Vault uses for all users together, because they share the budgets. */
+        VaultSpace: {
+            /** @description The mirrors of all users. */
+            mirrors: components["schemas"]["VaultUsage"];
+            /** @description The snapshots of all users. Equal bytes count once. */
+            snapshots: components["schemas"]["VaultUsage"];
+        };
+        /** @description Used and allowed space, for all users together. */
+        VaultUsage: {
+            /**
+             * Format: uint64
+             * @description The budget, or `null` when none is configured.
+             */
+            budget_bytes: number | null;
+            /**
+             * Format: uint64
+             * @description The space in use, without the reservations of running work.
+             */
+            used_bytes: number;
+        };
+        /** @description A snapshot that passed its last check. */
+        VaultVerifiedSnapshot: {
+            /** @description When it was built. */
+            created_at: components["schemas"]["WireTimestamp"];
+            /** @description Whether it has LFS objects. */
+            includes_lfs: boolean;
+            /**
+             * Format: uint64
+             * @description Its bytes, with the LFS objects and without the manifest.
+             */
+            size_bytes: number;
+            /**
+             * Format: uuid
+             * @description The snapshot.
+             */
+            snapshot_id: string;
+            /** @description When its last check passed. */
+            verified_at: components["schemas"]["WireTimestamp"];
+        };
         /**
          * VaultWritePath
          * @description A path that a write may change: a [`crate::VaultPath`] whose first segment is not
@@ -8196,6 +8801,211 @@ export interface operations {
                 };
             };
             /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    actOnGithubRepository: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepositoryActionRequest"];
+            };
+        };
+        responses: {
+            /** @description What became of each step. This is the answer also when steps were refused or failed, so read `aggregate`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryActionResult"];
+                };
+            };
+            /** @description The body breaks its rules: `star` needs `account_ref`, and the other modes refuse it. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The `idempotency_key` belongs to another request, or to one that has no recorded result. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The body is larger than Edge relays. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot use its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. Steps can have been done all the same: a repeat with a new key stars and tracks nothing twice. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    previewGithubRepository: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepositoryPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The repository. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GithubRepositoryPreview"];
+                };
+            };
+            /** @description The body breaks its rules, or the URL is not one of a repository. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description GitHub shows no such repository to the user, or it has another name now. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The body is larger than Edge relays. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller or the GitHub account has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service, its database or GitHub is not there now. Try again later. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -13341,6 +14151,452 @@ export interface operations {
                 };
             };
             /** @description The user has no such post. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listVaultDrills: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultDrillPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listVaultMirrors: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultMirrorPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readVaultMirror: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `mirror_id` of a mirror. */
+                mirror_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultMirror"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such mirror. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listVaultSnapshots: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The `mirror_id` of a mirror. */
+                mirror_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultSnapshotPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such mirror. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readVaultOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultOverview"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
             404: {
                 headers: {
                     [name: string]: unknown;
