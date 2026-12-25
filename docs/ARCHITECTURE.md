@@ -75,6 +75,7 @@ ratatoskr-web/
 │   │   ├── connections
 │   │   ├── source-analysis
 │   │   ├── ai-archive
+│   │   ├── archive-upload
 │   │   ├── chatgpt
 │   │   ├── claude
 │   │   ├── social

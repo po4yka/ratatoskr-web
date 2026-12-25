@@ -1,29 +1,28 @@
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
 import { useGateway } from "@/api/gateway/context"
-import { problemOf, sendExport } from "./export-upload"
-import { describeExport, PROBLEMS, type ExportProblem } from "./export-words"
-import type { ExportProvider } from "./social-source"
+import { problemOf, sendArchive } from "./send-archive"
+import { importPath, type UploadTarget } from "./upload-target"
+import { describeUpload, problemsOf, type UploadProblem } from "./upload-words"
 
-/** The page of an import, which leads back to its provider. */
-export const importPath = (operation: string, { id }: ExportProvider) =>
-  `/operations/${encodeURIComponent(operation)}?provider=${id}`
-
-/** The upload of one chosen export: its progress, its failure and its stop. */
-export function useExportUpload(provider: ExportProvider) {
+/** The upload of one chosen archive: its progress, its failure and its stop. */
+export function useArchiveUpload(target: UploadTarget) {
   const gateway = useGateway()
   const navigate = useNavigate()
   const [file, setFile] = useState<File | null>(null)
-  const [problem, setProblem] = useState<ExportProblem | null>(null)
+  const [problem, setProblem] = useState<UploadProblem | null>(null)
   /** The bytes read for the digest, or null when it is not being made. */
   const [read, setRead] = useState<number | null>(null)
   /** The bytes that arrived, or null when nothing is sent. */
   const [sent, setSent] = useState<number | null>(null)
+  /** The seconds that the server asked to wait, or null. */
+  const [wait, setWait] = useState<number | null>(null)
   const [stopped, setStopped] = useState(false)
   const attempt = useRef(1)
   const running = useRef<AbortController | null>(null)
   /** The last request is on its way, so a stop would come too late. */
   const isEnding = useRef(false)
+  const isWaiting = useRef(false)
 
   // A page that goes away sends no end, so it starts no import.
   useEffect(() => () => running.current?.abort(), [])
@@ -31,6 +30,7 @@ export function useExportUpload(provider: ExportProvider) {
   function clear() {
     setRead(null)
     setSent(null)
+    setWait(null)
   }
 
   function choose(chosen: File | null) {
@@ -42,21 +42,27 @@ export function useExportUpload(provider: ExportProvider) {
 
   async function send(chosen: File, { signal }: AbortController) {
     try {
-      const operation = await sendExport(gateway, {
-        provider,
+      const operation = await sendArchive(gateway, {
+        target,
         file: chosen,
         attempt: attempt.current,
         signal,
         onRead: setRead,
+        onWait(seconds) {
+          // A request that was refused has started nothing, so a stop helps.
+          isWaiting.current = seconds !== null
+          // The wait of an upload that was stopped ends too, and is not shown.
+          if (!signal.aborted) setWait(seconds)
+        },
         onSent(bytes) {
           setRead(null)
           isEnding.current = bytes === chosen.size
           setSent(bytes)
         },
       })
-      if (!signal.aborted) navigate(importPath(operation, provider))
+      if (!signal.aborted) navigate(importPath(operation, target))
     } catch (failure) {
-      if (!signal.aborted) setProblem(describeExport(failure, provider))
+      if (!signal.aborted) setProblem(describeUpload(failure, target))
     }
   }
 
@@ -65,11 +71,16 @@ export function useExportUpload(provider: ExportProvider) {
     const controller = new AbortController()
     running.current = controller
     isEnding.current = false
+    isWaiting.current = false
     setProblem(null)
     setStopped(false)
-    const wrong = await problemOf(file)
+    const wrong = await problemOf(file, target)
     if (wrong !== null)
-      setProblem({ text: PROBLEMS[wrong], operation: null, hasEnded: false })
+      setProblem({
+        text: problemsOf(target)[wrong],
+        operation: null,
+        hasEnded: false,
+      })
     else if (!controller.signal.aborted) {
       setRead(0)
       setSent(0)
@@ -82,7 +93,7 @@ export function useExportUpload(provider: ExportProvider) {
   }
 
   function stop() {
-    if (isEnding.current) return
+    if (isEnding.current && !isWaiting.current) return
     running.current?.abort()
     running.current = null
     clear()
@@ -94,6 +105,7 @@ export function useExportUpload(provider: ExportProvider) {
     problem,
     read,
     sent,
+    wait,
     stopped,
     choose,
     submit,

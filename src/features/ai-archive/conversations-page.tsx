@@ -14,6 +14,7 @@ import {
   describeArchive,
   type Archive,
 } from "./archive-words"
+import { useTakesUploads } from "./use-takes-uploads"
 
 export function ConversationsPage<Types extends ArchiveTypes>({
   archive: { reads, words },
@@ -25,6 +26,9 @@ export function ConversationsPage<Types extends ArchiveTypes>({
 }) {
   const { name, address } = words
   const navigate = useNavigate()
+  const way = useTakesUploads(words)
+    ? `Send an export of ${name} on the page Imports, or let the Export Agent on your computer bring it.`
+    : `The Export Agent on your computer brings the exports of ${name}.`
   const project = uuidOf(useSearchParams()[0].get("project"))
   const projects = useList(reads.projectChoices)
   // Without any project there is nothing to choose.
@@ -63,7 +67,7 @@ export function ConversationsPage<Types extends ArchiveTypes>({
         }
         empty={
           project === null
-            ? `Your archive has no conversation yet. The Export Agent on your computer brings the exports of ${name}.`
+            ? `Your archive has no conversation yet. ${way}`
             : "The archive has no conversation of this project."
         }
         label="Conversations"

@@ -36,10 +36,10 @@ How a user submits a URL or a PDF file on `/capture` and follows the result on `
 - A `409` says that the capture can no longer be stopped. Without a clear answer, the page says that the outcome is not known. The question stays open in both cases.
 - The server does not say that a stop was asked for, so this browser tab remembers it and does not offer the stop twice. Another tab or browser offers it again, and a second request changes nothing.
 
-## An import of a data export
+## An import of an export
 
-- An operation of the kind `social_export.import` has its own title and its own words for a stop. Its end leads to no reader.
-- The operation does not name its provider. The [form of the import](social-posts.md#the-import-of-a-data-export) puts it into the address as `provider`, and the page then links to the data exports of that provider. Another value gives no link.
+- An operation of the kind `social_export.import` or `ai_archive.import` has its own title and its own words for a stop. Its end leads to no reader.
+- The operation does not name its provider. The [form of the import](social-posts.md#the-import-of-a-data-export) puts it into the address as `provider`, and the page then links to the data exports or the imports of that provider. Another value gives no link.
 
 ## Results
 

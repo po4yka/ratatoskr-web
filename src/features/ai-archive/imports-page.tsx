@@ -5,6 +5,7 @@ import { When } from "@/features/sessions/site-session-group"
 import { useCursorList } from "@/lib/use-cursor-list"
 import { spaced, wordsFor } from "@/lib/words"
 import type { ArchiveTypes } from "./archive-source"
+import { ArchiveUpload } from "./archive-upload"
 import { ArchiveView } from "./archive-view"
 import { describeArchive, type Archive } from "./archive-words"
 
@@ -103,9 +104,7 @@ export function ImportsPage<Types extends ArchiveTypes>({
   )
   return (
     <ArchiveView view="Imports" words={words}>
-      <p className="text-body">
-        {`The Export Agent on your computer brings the exports of ${words.name}. This page shows what became of them.`}
-      </p>
+      <ArchiveUpload words={words} />
       <CursorList
         describe={(failure) =>
           describeArchive(words)(failure, "The imports could not load.")

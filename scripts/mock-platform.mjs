@@ -818,6 +818,8 @@ async function route(request, response) {
             "library.search",
             "sessions.passkeys",
             "sites.manage",
+            "ai_archives.chatgpt",
+            "ai_archives.claude",
             "social_exports.instagram",
             "social_exports.threads",
           ]

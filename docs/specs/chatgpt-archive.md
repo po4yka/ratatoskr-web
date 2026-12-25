@@ -1,8 +1,8 @@
 # ChatGPT archive
 
-The pages under `/archives/chatgpt`: conversations, projects and imports. They only read. The Export Agent on the computer of the user brings the exports, so there is no upload here.
+The pages under `/archives/chatgpt`: conversations, projects and imports. They only read, except for the [upload of an export](claude-archive.md#the-upload-of-an-export) on the page of the imports.
 
-The rules of [claude-archive.md](claude-archive.md) for the availability, the lists, a conversation, the long texts, the imports and the analysis hold here too, with the section `chatgpt` in `services`. This page names only what differs.
+The rules of [claude-archive.md](claude-archive.md) for the availability, the lists, a conversation, the long texts, the imports, the upload and the analysis hold here too, with the section `chatgpt` in `services`. This page names only what differs.
 
 ## What the service does not have
 
@@ -30,4 +30,4 @@ The rules of [claude-archive.md](claude-archive.md) for the availability, the li
 
 - An archive that was imported again has one entry for each run. Loaded entries with the same `archive_id` say that the archive was imported more than once.
 
-Tests: `src/features/chatgpt/conversation.test.tsx`, `src/features/chatgpt/records.test.tsx`, `src/features/ai-archive/branches.test.ts`, `e2e/chatgpt.spec.ts`.
+Tests: `src/features/chatgpt/conversation.test.tsx`, `src/features/chatgpt/records.test.tsx`, `src/features/ai-archive/archive-upload.test.tsx`, `src/features/ai-archive/branches.test.ts`, `e2e/chatgpt.spec.ts`, `e2e/ai-archive-upload.spec.ts`.

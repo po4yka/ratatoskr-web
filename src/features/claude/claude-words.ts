@@ -7,7 +7,10 @@ import { wordsFor } from "@/lib/words"
 export const ARCHIVE = "/archives/claude"
 
 export const CLAUDE_WORDS: ArchiveWords = {
+  id: "claude",
   name: "Claude",
+  exportNote:
+    " When Claude gives you several files, send each one: each is an import of its own.",
   address: ARCHIVE,
   views: ["Conversations", "Projects", "Artifacts", "Imports"],
   saidKinds: new Set(["text", "markdown"]),
