@@ -70,7 +70,10 @@ ratatoskr-web/
 │   │   ├── collections
 │   │   ├── capture
 │   │   ├── tags
-│   │   ├── github-vault
+│   │   ├── github
+│   │   ├── git-vault
+│   │   ├── connections
+│   │   ├── source-analysis
 │   │   ├── notes
 │   │   ├── sites
 │   │   ├── social-ai-archive

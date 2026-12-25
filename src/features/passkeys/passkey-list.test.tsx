@@ -12,7 +12,7 @@ import {
 const LIST = "GET /v1/passkeys"
 const DELETE = `DELETE /v1/passkeys/${LAPTOP}`
 const noPasskeys: Answers = {
-  "GET /v1/capabilities": () => ({ capabilities: [] }),
+  "GET /v1/capabilities": () => ({ capabilities: [], services: [] }),
 }
 
 async function askToRemove() {

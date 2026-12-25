@@ -11,10 +11,9 @@
  * and nothing here needs to change when Platform grows the set. When this
  * client gains a gated feature, its capability joins this one union.
  *
- * `github.catalog` and `vault.git` are contract-fixed fixture names for the
- * integration-pending catalog slice. They are deliberately not generated Edge
- * vocabulary; a workspace contract change must replace them before live calls
- * are introduced.
+ * `vault.git`, `ai.archive.*` and `social.*` are names of the fixture views.
+ * Platform never sends them, so no deployment shows these views. Each goes when
+ * its view gets real routes and names its service in `ServiceName` instead.
  *
  * `notes.vaults` gates the Obsidian vault routes of workspace spec
  * notes-vault-connections. The pinned contract does not list it yet, and
@@ -39,10 +38,8 @@ export const KNOWN_CAPABILITIES = [
   "platform.operations.inspect",
   "platform.schedules.inspect",
   "platform.audit.inspect",
-  "github.catalog",
   "ai.archive.chatgpt",
   "ai.archive.claude",
-  "connections.providers",
   "library.read_state",
   "library.search",
   "notes.vaults",
@@ -56,3 +53,10 @@ export const KNOWN_CAPABILITIES = [
 ] as const
 
 export type CapabilityName = (typeof KNOWN_CAPABILITIES)[number]
+
+/**
+ * The services behind Platform that a feature can need, by the name of their
+ * section in `services` of the capability document. Platform has a closed table
+ * of these names (its docs/specs/edge-gateway.md).
+ */
+export type ServiceName = "github"

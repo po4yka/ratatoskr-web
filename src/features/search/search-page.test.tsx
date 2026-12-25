@@ -176,7 +176,7 @@ describe("the search form", () => {
 
   it("is not there when the deployment has no library", async () => {
     const calls = renderLibrary("/", {
-      "GET /v1/capabilities": () => ({ capabilities: [] }),
+      "GET /v1/capabilities": () => ({ capabilities: [], services: [] }),
     })
 
     await screen.findByText(/not available in this deployment/i)

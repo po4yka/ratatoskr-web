@@ -79,13 +79,6 @@ export interface ArchiveArtifactVersion {
   readonly label: string
 }
 
-export interface ProviderConnection {
-  readonly authorizationStatus: "expired" | "valid"
-  readonly authorizationUrl?: string
-  readonly connected: boolean
-  readonly provider: Provider
-}
-
 export interface SocialAiArchiveSnapshot {
   readonly integration: "fixture"
   readonly artifacts: readonly ArchiveArtifact[]
@@ -94,11 +87,9 @@ export interface SocialAiArchiveSnapshot {
   readonly imports: readonly ArchiveImport[]
   readonly conversations: readonly ArchiveConversation[]
   readonly projects: readonly ArchiveProject[]
-  readonly connections: readonly ProviderConnection[]
 }
 
 export interface SocialAiArchiveSource {
-  disconnect(provider: Provider): Promise<SocialAiArchiveSnapshot>
   read(): Promise<SocialAiArchiveSnapshot>
 }
 
@@ -218,39 +209,14 @@ export const fixtureSocialAiArchiveSnapshot: SocialAiArchiveSnapshot = {
       ],
     },
   ],
-  connections: [
-    {
-      provider: "x",
-      connected: true,
-      authorizationStatus: "valid",
-      authorizationUrl: "https://edge.example/oauth/x/authorize",
-    },
-    {
-      provider: "claude",
-      connected: true,
-      authorizationStatus: "expired",
-    },
-  ],
 }
 
 export function createFixtureSocialAiArchiveSource(
   initial: SocialAiArchiveSnapshot = fixtureSocialAiArchiveSnapshot
 ): SocialAiArchiveSource {
-  let snapshot = initial
   return {
     async read() {
-      return snapshot
-    },
-    async disconnect(provider) {
-      snapshot = {
-        ...snapshot,
-        connections: snapshot.connections.map((connection) =>
-          connection.provider === provider
-            ? { ...connection, connected: false }
-            : connection
-        ),
-      }
-      return snapshot
+      return initial
     },
   }
 }

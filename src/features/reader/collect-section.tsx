@@ -8,7 +8,7 @@ import type {
   ItemPage,
 } from "@/features/organize/organize-source"
 import { useChange } from "@/features/organize/use-change"
-import { useList } from "@/features/organize/use-list"
+import { useList } from "@/lib/use-list"
 import { useOrganizeSource } from "@/features/organize/use-organize-source"
 import { describeOrganizeFailure } from "@/features/organize/write-failure"
 import { describeLibraryFailure } from "@/lib/library-failure"

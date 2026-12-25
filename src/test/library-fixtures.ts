@@ -132,6 +132,7 @@ export const routes = {
 const defaults: Answers = {
   "GET /v1/capabilities": () => ({
     capabilities: ["library.search", "library.read_state"],
+    services: [],
   }),
   [routes.search]: () => pageOf([item, readItem]),
   [routes.analysis]: () => analysis,

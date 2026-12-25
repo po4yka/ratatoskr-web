@@ -42,7 +42,7 @@ export type Answers = Readonly<
 
 /** The routes, by `"<METHOD> <path>"`. A test replaces the ones it is about. */
 const defaults: Answers = {
-  "GET /v1/capabilities": () => ({ capabilities: [] }),
+  "GET /v1/capabilities": () => ({ capabilities: [], services: [] }),
   "GET /v1/devices": () => ({ devices, next_cursor: null }),
   "POST /v1/devices/pairing-codes": () => ({
     code: CODE,

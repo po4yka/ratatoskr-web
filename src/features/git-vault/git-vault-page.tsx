@@ -1,19 +1,19 @@
 import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router"
 import { Button } from "@/components/ui/button"
-import { FixtureIntegrationNotice } from "@/features/github-vault/fixture-integration-notice"
+import { FixtureIntegrationNotice } from "@/features/git-vault/fixture-integration-notice"
 import {
-  fixtureGitHubVaultSource,
-  type GitHubVaultSnapshot,
-  type GitHubVaultSource,
+  fixtureGitVaultSource,
+  type GitVaultSnapshot,
+  type GitVaultSource,
   type VaultMirror,
-} from "@/features/github-vault/github-vault-source"
-import { MirrorDetail } from "@/features/github-vault/vault-mirror-detail"
+} from "@/features/git-vault/git-vault-source"
+import { MirrorDetail } from "@/features/git-vault/vault-mirror-detail"
 
 export default function GitVaultPage({
-  source = fixtureGitHubVaultSource,
+  source = fixtureGitVaultSource,
 }: {
-  readonly source?: GitHubVaultSource
+  readonly source?: GitVaultSource
 }) {
   const { snapshot, error, retry } = useVault(source)
   const { mirrorId } = useParams()
@@ -62,8 +62,8 @@ function MirrorRoute({ mirror }: { readonly mirror?: VaultMirror }) {
   )
 }
 
-function useVault(source: GitHubVaultSource) {
-  const [snapshot, setSnapshot] = useState<GitHubVaultSnapshot | null>(null)
+function useVault(source: GitVaultSource) {
+  const [snapshot, setSnapshot] = useState<GitVaultSnapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 

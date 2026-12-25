@@ -28,7 +28,10 @@ export type Answers = Readonly<
 
 /** A server with one passkey that takes one more. */
 const server = (passkeys = [laptop]): Answers => ({
-  "GET /v1/capabilities": () => ({ capabilities: ["sessions.passkeys"] }),
+  "GET /v1/capabilities": () => ({
+    capabilities: ["sessions.passkeys"],
+    services: [],
+  }),
   "GET /v1/passkeys": () => ({ passkeys }),
   "POST /v1/passkeys/registrations": () => ({
     public_key: options,

@@ -119,3 +119,38 @@ describe("evaluateGate", () => {
     })
   })
 })
+
+describe("evaluateGate with a service", () => {
+  describe("a feature of one service", () => {
+    const gated: FeatureGate = { service: "github" }
+    const section = { service: "github", document: null, stale: false }
+    const withServices = (services: (typeof section)[]) => ({
+      status: "ready" as const,
+      document: { ...emptyDeployment, services },
+    })
+
+    it("is available when the deployment has a section for the service", () => {
+      expect(evaluateGate(gated, withServices([section]))).toEqual({
+        state: "available",
+      })
+    })
+
+    it("stays available when the section is stale", () => {
+      expect(
+        evaluateGate(gated, withServices([{ ...section, stale: true }]))
+      ).toEqual({ state: "available" })
+    })
+
+    it("is unavailable naming the service without a section", () => {
+      expect(
+        evaluateGate(gated, withServices([{ ...section, service: "claude" }]))
+      ).toEqual({ state: "unavailable", missing: "github" })
+    })
+
+    it("is undecidable when the read failed", () => {
+      expect(evaluateGate(gated, { status: "failed", document: null })).toEqual(
+        { state: "undecidable" }
+      )
+    })
+  })
+})

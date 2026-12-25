@@ -6,7 +6,7 @@ Threads sources, ChatGPT and Claude exports, Git Vault snapshots, and the operat
 them.
 
 > **Status:** active development. The typed Edge gateway, authenticated shell, capability gating,
-> search and the reader, collections and tags, fixture-backed views of the other archive data, capture with operation
+> search and the reader, collections and tags, the GitHub catalog, fixture-backed views of the other archive data, capture with operation
 > tracking, notes and site administration views, owner-only operational inspectors, public status page, and Playwright accessibility suite
 > are in the tree. `docs/IMPLEMENTATION_PLAN.md` distinguishes live
 > API integrations from fixture-backed slices and unbuilt work.
@@ -201,11 +201,12 @@ density are requirements rather than polish:
    Platform. The API gives no extraction warnings yet, so the reader shows none.
 5. ~~Add collections and tags.~~ Done against the mock Platform.
 6. ~~Add operation tracking with streaming and a polling fallback.~~ Done, with capture by URL.
-7. Add the GitHub catalog and Git Vault views, including restore verification evidence. The views
-   exist and render fixtures.
+7. Add the GitHub catalog and Git Vault views, including restore verification evidence. The GitHub
+   catalog reads live routes. The Git Vault view exists and renders fixtures.
 8. Add social and AI-archive browsing with truthful provenance. The views exist and render fixtures.
 9. Add settings: devices, sessions, provider accounts, and revocation. The session list is live and
-   ends site sessions; the provider connections render fixtures, and devices are not built.
+   ends site sessions, devices and passkeys are live, and `/connections` shows the GitHub account.
+   The other provider accounts have no route yet.
 10. Add operational views, the public status page, accessibility hardening, and workspace
     integration. The browser surfaces and repository tests are implemented; the workspace changeset
     owns the composed-profile smoke and compatible repository pins.

@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router"
 import { describe, expect, it } from "vitest"
-import GitVaultPage from "@/features/github-vault/git-vault-page"
-import { createFixtureGitHubVaultSource } from "@/features/github-vault/github-vault-source"
+import GitVaultPage from "@/features/git-vault/git-vault-page"
+import { createFixtureGitVaultSource } from "@/features/git-vault/git-vault-source"
 
 function renderVault(path: string) {
   return render(
@@ -10,11 +10,11 @@ function renderVault(path: string) {
       <Routes>
         <Route
           path="/vault"
-          element={<GitVaultPage source={createFixtureGitHubVaultSource()} />}
+          element={<GitVaultPage source={createFixtureGitVaultSource()} />}
         />
         <Route
           path="/vault/:mirrorId"
-          element={<GitVaultPage source={createFixtureGitHubVaultSource()} />}
+          element={<GitVaultPage source={createFixtureGitVaultSource()} />}
         />
       </Routes>
     </MemoryRouter>

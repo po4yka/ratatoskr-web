@@ -73,7 +73,9 @@ describe("capability-gated navigation", () => {
 
   it("hides GitHub and Vault when their capabilities are absent", async () => {
     renderApp({
-      gateway: gatewayOf(() => Promise.resolve({ capabilities: [] })),
+      gateway: gatewayOf(() =>
+        Promise.resolve({ capabilities: [], services: [] })
+      ),
     })
 
     await waitFor(() => {
@@ -92,7 +94,9 @@ describe("capability-gated navigation", () => {
 
   it("hides social and AI archive providers when their capabilities are absent", async () => {
     renderApp({
-      gateway: gatewayOf(() => Promise.resolve({ capabilities: [] })),
+      gateway: gatewayOf(() =>
+        Promise.resolve({ capabilities: [], services: [] })
+      ),
     })
 
     await waitFor(() => {

@@ -59,9 +59,8 @@ const defaultCapture = () => import("@/features/capture/capture-page")
 const defaultOperations = () => import("@/features/operations/operation-page")
 const defaultReader = () => import("@/features/reader/reader-page")
 const defaultTags = () => import("@/features/tags/tags-page")
-const defaultGithub = () =>
-  import("@/features/github-vault/github-catalog-page")
-const defaultVault = () => import("@/features/github-vault/git-vault-page")
+const defaultGithub = () => import("@/features/github/github-page")
+const defaultVault = () => import("@/features/git-vault/git-vault-page")
 const defaultNotes = () => import("@/features/notes/notes-page")
 const defaultSites = () => import("@/features/sites/sites-page")
 const defaultSessions = () => import("@/features/sessions/sessions-page")
@@ -72,7 +71,7 @@ const defaultSocial = () =>
 const defaultAiArchive = () =>
   import("@/features/social-ai-archive/ai-archive-page")
 const defaultConnections = () =>
-  import("@/features/social-ai-archive/connections-page")
+  import("@/features/connections/connections-page")
 const defaultOperationsAdmin = () =>
   import("@/features/operations-admin/operations-page")
 const defaultOperationAdminDetail = () =>

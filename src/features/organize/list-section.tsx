@@ -3,7 +3,7 @@ import { Pager } from "@/components/pager"
 import { Button } from "@/components/ui/button"
 import { describeLibraryFailure } from "@/lib/library-failure"
 import type { ItemPage } from "./organize-source"
-import type { useList } from "./use-list"
+import type { useList } from "@/lib/use-list"
 
 /** A page of a list with its states: loading, failed, empty and stale. */
 export function ListSection<Item>({

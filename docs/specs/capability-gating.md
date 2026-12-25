@@ -11,14 +11,17 @@ How the client learns what a deployment offers, and what it shows for a feature 
 ## The rule
 
 - Each feature declares at most one capability, from the closed list in `src/capabilities/vocabulary.ts`. A name outside that list is a compile error.
+- A feature whose routes belong to one service behind Platform declares that service instead. It is there when `services` of the document has a section with its name. Platform sends a section for each service that the deployment routes. The names are a closed table in Platform; the client uses `github`.
+- A stale section counts as there. The request itself tells whether the service answers now.
+- Git Vault, the social posts and the AI archives still declare names that Platform never sends, because they show fixtures. No deployment shows them.
 - One function gives one verdict for each feature:
 
 | Verdict | When |
 |---|---|
-| Available | The feature needs no capability, or the document lists it |
+| Available | The feature needs nothing, or the document has the capability or the service |
 | Pending | The read has not answered yet |
 | Undecidable | The read failed and no document is held |
-| Unavailable | The document does not list the capability. The verdict names it |
+| Unavailable | The document does not have the capability or the service. The verdict names it |
 
 - A feature without a requirement is available in every state. An empty document makes every other feature unavailable.
 - A name in the document that the client does not know has no effect.

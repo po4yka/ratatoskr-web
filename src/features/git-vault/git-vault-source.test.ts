@@ -1,20 +1,19 @@
 import { describe, expect, it } from "vitest"
 import {
-  createFixtureGitHubVaultSource,
-  fixtureGitHubVaultSnapshot,
-} from "@/features/github-vault/github-vault-source"
+  createFixtureGitVaultSource,
+  fixtureGitVaultSnapshot,
+} from "@/features/git-vault/git-vault-source"
 
-describe("GitHub and vault fixture source", () => {
-  it("keeps fixture GitHub and vault projections integration-pending", async () => {
-    const snapshot = await createFixtureGitHubVaultSource().read()
+describe("Git Vault fixture source", () => {
+  it("keeps the fixture projection integration-pending", async () => {
+    const snapshot = await createFixtureGitVaultSource().read()
 
     expect(snapshot.integration).toBe("fixture")
-    expect(snapshot.repositories).toHaveLength(3)
     expect(snapshot.mirrors).toHaveLength(2)
   })
 
   it("preserves supplied mirror snapshots and drill facts", () => {
-    const [passing, failing] = fixtureGitHubVaultSnapshot.mirrors
+    const [passing, failing] = fixtureGitVaultSnapshot.mirrors
 
     expect(passing.snapshots[0]?.manifestDigest).toBe("sha256:5d11b3b68dfe9a80")
     expect(passing.restoreDrill?.outcome).toBe("passed")

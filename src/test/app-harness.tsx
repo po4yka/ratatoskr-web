@@ -26,7 +26,7 @@ export function gatewayOf(
 export function visitorGateway(): Gateway {
   let hasStarted = false
   return gatewayOf(async () => {
-    if (hasStarted) return { capabilities: ["library.search"] }
+    if (hasStarted) return { capabilities: ["library.search"], services: [] }
     hasStarted = true
     throw { kind: "unauthenticated", status: 401 }
   })

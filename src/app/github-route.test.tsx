@@ -10,7 +10,7 @@ const githubRegistry: readonly NavEntry[] = [
     id: "github",
     label: "GitHub",
     path: "/github",
-    requires: "github.catalog",
+    service: "github",
   },
 ]
 
@@ -22,7 +22,7 @@ describe("GitHub capability route", () => {
     localStorage.clear()
   })
 
-  it("explains a direct GitHub route whose capability is absent", async () => {
+  it("explains a direct GitHub route whose service is absent", async () => {
     window.history.replaceState(null, "", "/github")
     renderApp({
       gateway: gatewayOf(() => Promise.resolve(emptyDeployment)),
