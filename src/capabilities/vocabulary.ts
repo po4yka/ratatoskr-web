@@ -30,7 +30,9 @@
  * sign-in page cannot read it, because there is no session yet.
  *
  * `social_exports.instagram` and `social_exports.threads` gate the import of a
- * data export on the page of that provider.
+ * data export on the page of that provider. `ai_archives.chatgpt` and
+ * `ai_archives.claude` gate the upload of an export on the imports page of that
+ * archive. Platform names them only for a session that may upload.
  */
 export const KNOWN_CAPABILITIES = [
   "content.submit",
@@ -38,6 +40,8 @@ export const KNOWN_CAPABILITIES = [
   "platform.operations.inspect",
   "platform.schedules.inspect",
   "platform.audit.inspect",
+  "ai_archives.chatgpt",
+  "ai_archives.claude",
   "library.read_state",
   "library.search",
   "notes.vaults",

@@ -47,7 +47,7 @@ Only Threads and Instagram have this section and the import. The page of X does 
 - `platform.social_export.ended` and `platform.social_export.cancelled` are never repeated with the same key. The form links to the old import and offers "Import it again", which uses `{provider}:{sha256}:2`, then `:3`, and so on.
 - After a `5xx` or a lost answer to a chunk, the client reads the status, which also renews a session that has ended, and sends what is missing. After three failures without a new chunk between them it stops and says that what arrived stays.
 - A `429` stores nothing. The client waits for the seconds of `Retry-After`, or 60 without it, and sends the same request again. That is not one of the three failures. The form says so for a wait of 5 seconds or more, and "Stop sending" works during every wait, also before the end. When the waits for one request would be longer than 5 minutes together, the upload stops and says when to try again.
-- A `413` for the preparation repeats what to export. A `413` for a chunk says that the operator has to raise the limit for a request.
+- A `413` for the preparation repeats what to export. A `404` or a `503` for it says that the archive takes no exports now. A `413` for a chunk says that the operator has to raise the limit for a request.
 - Without a clear answer to the end, the form says that it is not known whether the import started. When the service refused the export, it says so and links to the operation.
 - "Stop sending" is there until the last chunk is sent. It sends no end, so no import starts. Leaving the page does the same.
 

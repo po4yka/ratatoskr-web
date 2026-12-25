@@ -1,7 +1,9 @@
 import type { ArchiveWords } from "@/features/ai-archive/archive-words"
 
 export const CHATGPT_WORDS: ArchiveWords = {
+  id: "chatgpt",
   name: "ChatGPT",
+  exportNote: "",
   address: "/archives/chatgpt",
   views: ["Conversations", "Projects", "Imports"],
   saidKinds: new Set(["text"]),

@@ -2,7 +2,8 @@ import { createHash } from "node:crypto"
 
 const OPERATION = "018f0000-0000-7000-8000-00000000e001"
 const TOKEN = "rst_1c9d5b3k8qn2f7v4mz6hw0ys"
-const EXPORTS = /^\/v1\/social-exports\/(?:instagram|threads)(\/.*)?$/
+const EXPORTS =
+  /^(\/v1\/(?:social-exports\/(?:instagram|threads)|ai-archives\/(?:chatgpt|claude)))(\/.*)?$/
 const now = "2026-12-20T09:00:00Z"
 
 let upload = null
@@ -36,12 +37,17 @@ function finalize() {
   return [200, { outcome: "stored" }]
 }
 
-function answer(rest, { key, body }) {
+function answer(base, { rest, key, body }) {
   if (rest === undefined) {
     // The same key returns the import that lives, with its chunks.
     if (upload?.key !== key)
-      upload = { key, sha256: JSON.parse(body).sha256, chunks: new Map() }
-    const upload_path = `/v1/social-exports/instagram/${OPERATION}/uploads`
+      upload = {
+        base,
+        key,
+        sha256: JSON.parse(body).sha256,
+        chunks: new Map(),
+      }
+    const upload_path = `${base}/${OPERATION}/uploads`
     return [202, { operation_id: OPERATION, status: "accepted", upload_path }]
   }
   if (upload === null) return [404, {}]
@@ -69,7 +75,9 @@ function answer(rest, { key, body }) {
 
 const operation = () => ({
   operation_id: OPERATION,
-  kind: "social_export.import",
+  kind: upload?.base.startsWith("/v1/ai-archives")
+    ? "ai_archive.import"
+    : "social_export.import",
   status: upload?.isDelivered ? "succeeded" : "accepted",
   correlation_id: `operation:${OPERATION}`,
   retryable: false,
@@ -91,5 +99,7 @@ export async function exportRoutes(request, response, path) {
   const match = EXPORTS.exec(path)
   if (match === null) return false
   const key = request.headers["idempotency-key"]
-  return reply(...answer(match[1], { key, body: await read(request) }))
+  return reply(
+    ...answer(match[1], { rest: match[2], key, body: await read(request) })
+  )
 }

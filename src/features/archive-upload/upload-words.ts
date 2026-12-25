@@ -23,13 +23,19 @@ export interface UploadProblem {
   readonly hasEnded: boolean
 }
 
+/** The words after which the same file needs another key. */
 const ENDED = [
   ["ended", "The import of this file has already ended."],
   ["cancelled", "The import of this file was cancelled."],
 ] as const
 
+/** The key belongs to one kind of client, for example to the Export Agent. */
+const KEY_IS_TAKEN = "platform.request.idempotency_conflict"
+
 const endedText = (code: string | undefined, { codes }: UploadTarget) =>
-  ENDED.find(([word]) => code === `${codes}.${word}`)?.[1]
+  code === KEY_IS_TAKEN
+    ? "Another app of yours has already begun to send this file."
+    : ENDED.find(([word]) => code === `${codes}.${word}`)?.[1]
 
 /** Statuses that say nothing about the file, also at the end of the upload. */
 const ABOUT_THE_CALLER = new Set([401, 403, 404, 408, 429])
@@ -53,7 +59,8 @@ const STAGES: Readonly<Record<UploadFailure["stage"], Describe>> = {
     if (status === 413) return texts.tooLarge
     if (code === `${codes}.storage_full`)
       return "The server has no room for the file now. Try again later."
-    return status === 503
+    // An AI archive that is not ready is a 404, like an unknown provider.
+    return status === 503 || status === 404
       ? `The archive of ${name} takes no exports now. Try again later.`
       : null
   },

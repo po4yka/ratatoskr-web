@@ -1,9 +1,5 @@
 import type { OperationSnapshot } from "./operation-state"
 
-const IMPORT_KIND = "social_export.import"
-
-export const isImport = ({ kind }: OperationSnapshot) => kind === IMPORT_KIND
-
 const CAPTURE = {
   title: "Capture operation",
   tooLate:
@@ -26,6 +22,13 @@ const IMPORT: typeof CAPTURE = {
     "The import ends, and the server drops the file. You can send the same export again.",
 }
 
+const WORKS = new Map([
+  ["social_export.import", IMPORT],
+  ["ai_archive.import", { ...IMPORT, title: "Import of an AI archive" }],
+])
+
+export const isImport = ({ kind }: OperationSnapshot) => WORKS.has(kind ?? "")
+
 /** The words for the kind of work that an operation does. */
-export const workOf = (operation: OperationSnapshot) =>
-  isImport(operation) ? IMPORT : CAPTURE
+export const workOf = ({ kind }: OperationSnapshot) =>
+  WORKS.get(kind ?? "") ?? CAPTURE

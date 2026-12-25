@@ -1,6 +1,6 @@
 # Claude archive
 
-The pages under `/archives/claude`: conversations, projects, Artifacts and imports. They only read. The Export Agent on the computer of the user brings the exports, so there is no upload here.
+The pages under `/archives/claude`: conversations, projects, Artifacts and imports. They only read, except for the [upload of an export](#the-upload-of-an-export) on the page of the imports.
 
 ## Availability
 
@@ -38,8 +38,21 @@ The pages under `/archives/claude`: conversations, projects, Artifacts and impor
 - An import shows its state, when it arrived and ended, its size, and the report: how much was read, the warnings, the files that are not proven to have arrived, and every count that is not zero.
 - Only the status `complete` of the report is shown as a complete reading. Without a report the page says so.
 
+## The upload of an export
+
+- The page of the imports has the form only when the deployment has `ai_archives.claude`, for ChatGPT `ai_archives.chatgpt`. Platform names them for a browser session. The pages then name the form first and the Export Agent second, also where the archive has no conversation yet. Without the capability they name only the Export Agent.
+- The form says before the upload: the browser reads the whole file first; the page has to stay open until all of it is sent; the same file goes on where it stopped when it is chosen again within a day, and is read again; the texts of the conversations, of their text attachments and of the projects go to a remote model, and the reasoning of the model and the output of tools do not; the analysis has a limit of its own, so a large archive can take weeks. It gives no number of that limit, because the server sets it.
+- An export of Claude can be several ZIP files. The form asks for each one, because each is an import of its own.
+- The upload is the one of a [data export](social-posts.md#the-import-of-a-data-export), with the same steps, waits, stops and failures. These things differ:
+  - The requests go to `/v1/ai-archives/{provider}`, and the codes start with `platform.ai_archive`.
+  - A file has at most 10737418240 bytes. The server can take less and then answers `413`.
+  - A chunk has 16 MiB, the most that the contract has. The limit of requests is one for all sessions of the user, and larger chunks need fewer requests.
+  - A `404` for the preparation says that the archive takes no exports now.
+- The `Idempotency-Key` is `{provider}:{sha256}`. The Export Agent has keys of another form. When another kind of client has used the key all the same (`platform.request.idempotency_conflict`), the form says so and offers "Import it again" with the next key, as after an import that has ended.
+- The operation of the kind `ai_archive.import` leads back to the imports of its archive.
+
 ## Analysis
 
 - A conversation and a project look up their analysis in the library by `source_id`, with the families `ai_archive_conversation` and `ai_archive_project`, and link to the [reader](archive-search-reader.md). The rules are those of a [repository](github-catalog.md#one-repository).
 
-Tests: `src/features/ai-archive/branches.test.ts`, `src/features/claude/conversations-page.test.tsx`, `src/features/claude/conversation-page.test.tsx`, `src/features/claude/records.test.tsx`, `e2e/claude.spec.ts`.
+Tests: `src/features/ai-archive/branches.test.ts`, `src/features/claude/conversations-page.test.tsx`, `src/features/claude/conversation-page.test.tsx`, `src/features/claude/records.test.tsx`, `src/features/ai-archive/archive-upload.test.tsx`, `e2e/claude.spec.ts`, `e2e/ai-archive-upload.spec.ts`.
