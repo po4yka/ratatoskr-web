@@ -203,7 +203,7 @@ density are requirements rather than polish:
 6. ~~Add operation tracking with streaming and a polling fallback.~~ Done, with capture by URL
    and of a PDF file.
 7. ~~Add the GitHub catalog and Git Vault views, including restore verification evidence.~~ Done
-   against the mock Platform. The controls for a star and for tracking do not exist yet.
+   against the mock Platform. A repository can be starred and tracked, and both can be undone.
 8. Add social and AI-archive browsing with truthful provenance. The Claude archive, Threads
    and Instagram read live routes, and the last two take a data export. The views of ChatGPT and X exist and render fixtures.
 9. Add settings: devices, sessions, provider accounts, and revocation. The session list is live and
