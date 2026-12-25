@@ -132,7 +132,7 @@ const routes = [
     name: "one post of Instagram",
     path: "/social/instagram/398b382a-2a10-5f4c-8bb3-cebf630bba3e",
     credential: "owner-credential",
-    content: "Saved without its text.",
+    content: "A synthetic reel about composition",
   },
   {
     name: "Git Vault",

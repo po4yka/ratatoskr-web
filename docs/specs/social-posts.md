@@ -13,7 +13,7 @@ The pages under `/social/threads` and `/social/instagram`: the saved posts, the 
 
 - A post has no title, so its entry has the author and the time when it was collected: when the user saved it, or for a post of an Instagram export the time that the export gives. A post without an author says so.
 - An entry shows the start of the text, how the post was saved, and the last known availability at the provider. "Load more" follows the cursor.
-- Instagram gives no text today, and a post of Threads that was saved by its link has none either. The page then says "Saved without its text."
+- A post can have no text, for example one that was saved by its link. The page then says "Saved without its text."
 - No page says that a post is in the Saved list of the provider now, because no route knows it.
 
 ## One post
