@@ -15,7 +15,7 @@ type Analysis = components["schemas"]["LibrarySourceAnalysis"]
 interface Source {
   /** What `sourceId` names, in the words of the library. */
   readonly family:
-    "repository" | "ai_archive_conversation" | "ai_archive_project"
+    "repository" | "ai_archive_conversation" | "ai_archive_project" | "social"
   readonly sourceId: string
 }
 

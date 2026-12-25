@@ -110,6 +110,24 @@ const routes = [
     credential: "owner-credential",
     content: "Partly imported",
   },
+  {
+    name: "the posts of Threads",
+    path: "/social/threads",
+    credential: "owner-credential",
+    content: "Imported with warnings",
+  },
+  {
+    name: "one post of Threads",
+    path: "/social/threads/4b83aedb-b22e-53ce-8d85-e799accf8a15",
+    credential: "owner-credential",
+    content: "Open the analysis",
+  },
+  {
+    name: "one post of Instagram",
+    path: "/social/instagram/398b382a-2a10-5f4c-8bb3-cebf630bba3e",
+    credential: "owner-credential",
+    content: "Saved without its text.",
+  },
 ] as const
 
 const themes = ["light", "dark"] as const

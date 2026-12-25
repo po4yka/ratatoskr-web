@@ -18,15 +18,10 @@ function renderSocial(path: string) {
 }
 
 describe("SocialPostsPage", () => {
-  it("maps bookmark snapshot explicit capture and import provenance badges", async () => {
+  it("maps bookmark snapshot and import provenance badges", async () => {
     renderSocial("/social/x")
     expect(await screen.findByText(/bookmark snapshot/i)).toBeInTheDocument()
-
-    renderSocial("/social/instagram")
-    expect(await screen.findByText(/^explicit capture$/i)).toBeInTheDocument()
-
-    renderSocial("/social/threads")
-    expect(await screen.findByText(/^import$/i)).toBeInTheDocument()
+    expect(screen.getByText(/^import$/i)).toBeInTheDocument()
   })
 
   it("filters by supplied folder", async () => {
@@ -47,7 +42,8 @@ describe("SocialPostsPage", () => {
       await screen.findByRole("link", { name: /open extracted article/i })
     ).toHaveAttribute("href", "/documents/document-contracts")
 
-    renderSocial("/social/threads/threads-import")
+    renderSocial("/social/x/x-import")
+    expect(await screen.findByText(/not in a folder/i)).toBeInTheDocument()
     expect(
       screen.queryByRole("link", { name: /extracted article/i })
     ).not.toBeInTheDocument()

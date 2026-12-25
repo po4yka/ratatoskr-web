@@ -46,7 +46,19 @@ const [oldVersion] = claude["artifact-versions"].items.slice(-1)
 const conversation = `conversations/${claude.conversation.source_id}`
 const artifact = `artifacts/${claude.artifact.artifact_id}`
 
+const social = ["threads", "instagram"].flatMap((provider) => {
+  const [posts, post, dataExports] = ["posts", "post", "data-exports"].map(
+    (name) => example(`${provider}/${name}`)
+  )
+  return [
+    [`/v1/${provider}/posts`, posts],
+    [`/v1/${provider}/posts/${post.source_id}`, post],
+    [`/v1/${provider}/data-exports`, dataExports],
+  ]
+})
+
 const records = new Map([
+  ...social,
   ["/v1/gh/account", account],
   ["/v1/gh/lists", lists],
   ...[analyzed, unread].map((item) => [`/v1/gh/repositories/${item.id}`, item]),
@@ -81,6 +93,7 @@ const analyses = new Map([
     `ai_archive_conversation/${claude.conversation.source_id}`,
     "2026-10-03T08:00:00Z",
   ],
+  [`social/${example("threads/post").source_id}`, "2026-08-18T05:30:00Z"],
 ])
 
 /** The analysis of a source that has one. */

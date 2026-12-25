@@ -781,7 +781,7 @@ async function route(request, response) {
       api_version: "1",
       minimum_client_versions: { web: "0.0.1", mobile: "0.0.1" },
       services: isOwner(request)
-        ? ["claude", "github"].map((service) => ({
+        ? ["claude", "github", "instagram", "threads"].map((service) => ({
             service,
             document: null,
             stale: false,
@@ -813,7 +813,10 @@ async function route(request, response) {
     return captureRoutes(request, response, url)
   if (url.pathname.startsWith("/v1/library/sources/") && isOwner(request))
     return found(response, sourceAnalysis(url.pathname, analysisId))
-  if (/^\/v1\/(claude|gh)\//.test(url.pathname) && isOwner(request))
+  if (
+    /^\/v1\/(claude|gh|instagram|threads)\//.test(url.pathname) &&
+    isOwner(request)
+  )
     return found(response, sourceAnswer(url))
   if (url.pathname.startsWith("/v1/library/") && isOwner(request))
     return libraryRoutes(request, response, url)

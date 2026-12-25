@@ -20,8 +20,6 @@ export const fullDeployment = documentOf([
   "ai.archive.chatgpt",
   "notes.vaults",
   "sites.manage",
-  "social.instagram",
-  "social.threads",
   "social.x",
   "telegram.mini_app",
   "vault.git",

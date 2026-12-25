@@ -1,5 +1,5 @@
 import { useParams } from "react-router"
-import { PlainLink } from "./archive-view"
+import { PlainLink } from "@/components/plain-link"
 import { ArtifactPage } from "./artifact-page"
 import { ArtifactsPage } from "./artifacts-page"
 import { ARCHIVE } from "./claude-words"

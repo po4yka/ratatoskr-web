@@ -34,6 +34,8 @@ export interface RouteModules {
   devices?: FeatureModuleLoader
   passkeys?: FeatureModuleLoader
   social?: FeatureModuleLoader
+  instagram?: FeatureModuleLoader
+  threads?: FeatureModuleLoader
   aiArchive?: FeatureModuleLoader
   claude?: FeatureModuleLoader
   connections?: FeatureModuleLoader
@@ -69,6 +71,8 @@ const defaultDevices = () => import("@/features/devices/devices-page")
 const defaultPasskeys = () => import("@/features/passkeys/passkeys-page")
 const defaultSocial = () =>
   import("@/features/social-ai-archive/social-posts-page")
+const defaultInstagram = () => import("@/features/social/instagram-page")
+const defaultThreads = () => import("@/features/social/threads-page")
 const defaultAiArchive = () =>
   import("@/features/social-ai-archive/ai-archive-page")
 const defaultClaude = () => import("@/features/claude/claude-page")
@@ -99,6 +103,8 @@ function resolveRouteModules(seams: RouterSeams): Required<RouteModules> {
     devices: seams.routeModules?.devices ?? defaultDevices,
     passkeys: seams.routeModules?.passkeys ?? defaultPasskeys,
     social: seams.routeModules?.social ?? defaultSocial,
+    instagram: seams.routeModules?.instagram ?? defaultInstagram,
+    threads: seams.routeModules?.threads ?? defaultThreads,
     aiArchive: seams.routeModules?.aiArchive ?? defaultAiArchive,
     claude: seams.routeModules?.claude ?? defaultClaude,
     connections: seams.routeModules?.connections ?? defaultConnections,
@@ -140,7 +146,11 @@ export function createAppRouter(
   const SessionsRoute = lazy(modules.sessions)
   const DevicesRoute = lazy(modules.devices)
   const PasskeysRoute = lazy(modules.passkeys)
-  const SocialRoute = lazy(modules.social)
+  const socialViews = {
+    x: lazy(modules.social),
+    instagram: lazy(modules.instagram),
+    threads: lazy(modules.threads),
+  }
   const AiArchiveRoute = lazy(modules.aiArchive)
   const ClaudeRoute = lazy(modules.claude)
   const ConnectionsRoute = lazy(modules.connections)
@@ -264,7 +274,7 @@ export function createAppRouter(
             />
           ),
         })),
-        ...socialRoutes(navEntries, SocialRoute),
+        ...socialRoutes(navEntries, socialViews),
         {
           path: "archives/chatgpt/:view?/:itemId?",
           element: (
@@ -357,16 +367,16 @@ export function createAppRouter(
 
 function socialRoutes(
   navEntries: readonly NavEntry[],
-  SocialRoute: ComponentType
+  views: Readonly<Record<string, ComponentType>>
 ) {
-  return ["x", "instagram", "threads"].map((provider) => ({
+  return Object.entries(views).map(([provider, view]) => ({
     path: `social/${provider}/:postId?`,
     element: (
       <FeatureRoute
         entry={navEntries.find(
           (entry) => entry.id === `social-${provider}` || entry.id === provider
         )}
-        view={SocialRoute}
+        view={view}
       />
     ),
   }))

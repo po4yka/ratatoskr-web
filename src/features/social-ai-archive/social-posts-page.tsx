@@ -151,7 +151,7 @@ function PostDetail({ post }: { readonly post: SocialPost }) {
 }
 
 function isSocialProvider(value: string | undefined): value is SocialProvider {
-  return value === "x" || value === "instagram" || value === "threads"
+  return value === "x"
 }
 
 function useSnapshot(source: SocialAiArchiveSource) {

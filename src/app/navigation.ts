@@ -71,13 +71,13 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     id: "instagram",
     label: "Instagram",
     path: "/social/instagram",
-    requires: "social.instagram",
+    service: "instagram",
   },
   {
     id: "threads",
     label: "Threads",
     path: "/social/threads",
-    requires: "social.threads",
+    service: "threads",
   },
   {
     id: "chatgpt-archive",

@@ -5,7 +5,7 @@ import { RecordPage } from "@/components/record-page"
 import { When } from "@/features/sessions/site-session-group"
 import { SourceAnalysis } from "@/features/source-analysis/source-analysis"
 import { useList } from "@/lib/use-list"
-import { PlainLink } from "./archive-view"
+import { PlainLink } from "@/components/plain-link"
 import type { ClaudeConversationDetail } from "./claude-source"
 import {
   ARCHIVE,

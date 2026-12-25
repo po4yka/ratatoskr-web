@@ -203,8 +203,8 @@ density are requirements rather than polish:
 6. ~~Add operation tracking with streaming and a polling fallback.~~ Done, with capture by URL.
 7. Add the GitHub catalog and Git Vault views, including restore verification evidence. The GitHub
    catalog reads live routes. The Git Vault view exists and renders fixtures.
-8. Add social and AI-archive browsing with truthful provenance. The Claude archive reads live routes.
-   The views of ChatGPT, X, Instagram and Threads exist and render fixtures.
+8. Add social and AI-archive browsing with truthful provenance. The Claude archive, Threads
+   and Instagram read live routes. The views of ChatGPT and X exist and render fixtures.
 9. Add settings: devices, sessions, provider accounts, and revocation. The session list is live and
    ends site sessions, devices and passkeys are live, and `/connections` shows the GitHub account.
    The other provider accounts have no route yet.
