@@ -6,7 +6,7 @@ How the client learns what a deployment offers, and what it shows for a feature 
 
 - With a session, the client reads `GET /v1/capabilities` through the gateway. This document is the only basis for gating. Without a session it reads the route only once, at the start, to learn whether a session stands ([session-auth.md](session-auth.md)).
 - A read that fails, or an answer without a body, is its own state. The client then holds no document and says that it cannot decide. It offers a retry and never derives a set of capabilities from a failure.
-- When the browser comes back online after a failed read, the client reads the document again. If it already holds a document, it keeps it.
+- When the browser comes back online after a failed read, the client reads the document again. When it comes back online during a read that then fails, the client reads once more, and only once for that return. If it already holds a document, it keeps it.
 
 ## The rule
 
@@ -46,4 +46,4 @@ A direct visit passes the same gate as a click:
 - The unavailable page is not the "not found" page, an offline state or a refusal by Platform.
 - When Platform answers `forbidden` later, the page shows the refusal and no earlier data.
 
-Tests: `src/capabilities/gating.test.ts`, `src/capabilities/capabilities-context.test.tsx`, `src/components/shell/nav-gating.test.tsx`, `src/app/capability-route.test.tsx`, `src/app/github-route.test.tsx`, `src/app/ops-route.test.tsx`.
+Tests: `src/capabilities/gating.test.ts`, `src/capabilities/capabilities-context.test.tsx`, `src/capabilities/capabilities-reconnect.test.tsx`, `src/components/shell/nav-gating.test.tsx`, `src/app/capability-route.test.tsx`, `src/app/github-route.test.tsx`, `src/app/ops-route.test.tsx`.
