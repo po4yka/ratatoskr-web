@@ -62,6 +62,24 @@ const routes = [
     credential: "owner-credential",
     content: "Stop…",
   },
+  {
+    name: "github",
+    path: "/github",
+    credential: "owner-credential",
+    content: "acme/widget-1",
+  },
+  {
+    name: "one repository",
+    path: "/github/018f0000-0000-7000-8000-000000000001",
+    credential: "owner-credential",
+    content: "Open the analysis",
+  },
+  {
+    name: "connections",
+    path: "/connections",
+    credential: "owner-credential",
+    content: "octo-reader",
+  },
 ] as const
 
 const themes = ["light", "dark"] as const

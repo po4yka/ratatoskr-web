@@ -10,7 +10,8 @@ const offline: ApiError = { kind: "offline" }
 const refused: ApiError = { kind: "unauthenticated", status: 401 }
 const HOUR = 60 * 60 * 1000
 
-const accepting = () => Promise.resolve({ capabilities: ["library.search"] })
+const accepting = () =>
+  Promise.resolve({ capabilities: ["library.search"], services: [] })
 const signInHeading = () =>
   screen.findByRole("heading", { name: /sign in to ratatoskr/i })
 

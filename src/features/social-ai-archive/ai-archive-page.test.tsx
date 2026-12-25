@@ -45,7 +45,6 @@ describe("AiArchivePage", () => {
 
   it("renders an explicit empty state when no provider imports are supplied", async () => {
     const source: SocialAiArchiveSource = {
-      disconnect: () => Promise.resolve(fixtureSocialAiArchiveSnapshot),
       read: () =>
         Promise.resolve({ ...fixtureSocialAiArchiveSnapshot, imports: [] }),
     }
@@ -58,7 +57,6 @@ describe("AiArchivePage", () => {
 
   it("renders an explicit empty state when no provider projects are supplied", async () => {
     const source: SocialAiArchiveSource = {
-      disconnect: () => Promise.resolve(fixtureSocialAiArchiveSnapshot),
       read: () =>
         Promise.resolve({ ...fixtureSocialAiArchiveSnapshot, projects: [] }),
     }

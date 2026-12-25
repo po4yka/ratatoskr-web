@@ -7,7 +7,7 @@ async function openSignOut(signOut: () => Promise<SignOutOutcome>) {
   const spy = vi.fn(signOut)
   renderApp({
     gateway: gatewayOf(() =>
-      Promise.resolve({ capabilities: ["library.search"] })
+      Promise.resolve({ capabilities: ["library.search"], services: [] })
     ),
     provider: { signOut: spy },
     routeModules: {

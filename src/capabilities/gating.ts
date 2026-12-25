@@ -1,5 +1,5 @@
 import type { components } from "@/api/generated/schema"
-import type { CapabilityName } from "./vocabulary"
+import type { CapabilityName, ServiceName } from "./vocabulary"
 
 /** The capability document exactly as the pinned contract shapes it. */
 export type CapabilityDocument = components["schemas"]["CapabilityDocument"]
@@ -16,6 +16,8 @@ export type CapabilitiesStatus = "loading" | "ready" | "failed"
  */
 export interface FeatureGate {
   readonly requires?: CapabilityName
+  /** The service behind Platform that answers the routes of this feature. */
+  readonly service?: ServiceName
 }
 
 /**
@@ -38,7 +40,20 @@ export type GateVerdict =
   | { state: "available" }
   | { state: "pending" }
   | { state: "undecidable" }
-  | { state: "unavailable"; missing: CapabilityName }
+  | { state: "unavailable"; missing: CapabilityName | ServiceName }
+
+/** What the feature needs and the deployment does not have. */
+function missingFrom(
+  { capabilities, services }: CapabilityDocument,
+  { requires, service }: FeatureGate
+): CapabilityName | ServiceName | undefined {
+  if (requires !== undefined && !capabilities.includes(requires))
+    return requires
+  // A stale section still says that the deployment has the service. The
+  // request itself tells whether the service answers now.
+  const isHere = services.some((section) => section.service === service)
+  return isHere ? undefined : service
+}
 
 /**
  * The one gating rule every navigation entry and route goes through. Total
@@ -50,14 +65,16 @@ export function evaluateGate(
   gate: FeatureGate | undefined,
   discovery: DiscoveryState
 ): GateVerdict {
-  const requires = gate?.requires
-  if (requires === undefined) return { state: "available" }
+  const { requires, service } = gate ?? {}
+  if (requires === undefined && service === undefined)
+    return { state: "available" }
 
   const { status, document } = discovery
   if (status === "loading") return { state: "pending" }
   if (status === "failed" || document === null) return { state: "undecidable" }
 
-  return document.capabilities.includes(requires)
+  const missing = missingFrom(document, { requires, service })
+  return missing === undefined
     ? { state: "available" }
-    : { state: "unavailable", missing: requires }
+    : { state: "unavailable", missing }
 }

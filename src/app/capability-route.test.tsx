@@ -203,7 +203,9 @@ describe("capability-gated routes", () => {
 
   it("offers collections and tags together with the search", async () => {
     window.history.replaceState(null, "", "/tags")
-    renderApp({ gateway: gatewayOf(async () => ({ capabilities: [] })) })
+    renderApp({
+      gateway: gatewayOf(async () => ({ capabilities: [], services: [] })),
+    })
 
     expect(
       await screen.findByText(/not available in this deployment/i)

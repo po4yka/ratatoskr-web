@@ -46,7 +46,7 @@ describe("capture library", () => {
   it("renders one bounded page of recent captures", async () => {
     renderLibrary(async (request) =>
       request.path === "/v1/capabilities"
-        ? { capabilities: ["content.submit"] }
+        ? { capabilities: ["content.submit"], services: [] }
         : captureList(request)
     )
 
@@ -58,7 +58,7 @@ describe("capture library", () => {
   it("offers no control that changes only the view", async () => {
     renderLibrary(async (request) =>
       request.path === "/v1/capabilities"
-        ? { capabilities: ["content.submit"] }
+        ? { capabilities: ["content.submit"], services: [] }
         : captureList(request)
     )
 

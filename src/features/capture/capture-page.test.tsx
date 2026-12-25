@@ -22,7 +22,8 @@ function renderCapture(run: (request: GatewayRequest) => Promise<unknown>) {
 describe("capture page", () => {
   it("does not fetch or submit capture work when the capability is absent", async () => {
     const request = vi.fn(async (request: GatewayRequest) => {
-      if (request.path === "/v1/capabilities") return { capabilities: [] }
+      if (request.path === "/v1/capabilities")
+        return { capabilities: [], services: [] }
       return { operations: [], next_cursor: null }
     })
     renderCapture(request)
@@ -43,7 +44,7 @@ describe("capture page", () => {
   it("blocks an invalid URL before submitting", async () => {
     const request = vi.fn(async (request: GatewayRequest) =>
       request.path === "/v1/capabilities"
-        ? { capabilities: ["content.submit"] }
+        ? { capabilities: ["content.submit"], services: [] }
         : { operations: [], next_cursor: null }
     )
     renderCapture(request)
@@ -63,7 +64,7 @@ describe("capture page", () => {
     let calls = 0
     renderCapture(async (request) => {
       if (request.path === "/v1/capabilities") {
-        return { capabilities: ["content.submit"] }
+        return { capabilities: ["content.submit"], services: [] }
       }
       if (request.path === "/v1/operations")
         return { operations: [], next_cursor: null }

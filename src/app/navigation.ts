@@ -1,21 +1,16 @@
-import type { CapabilityName } from "@/capabilities/vocabulary"
+import type { FeatureGate } from "@/capabilities/gating"
 
 /**
  * One primary-navigation destination. A feature that needs something this
  * deployment may not have declares it here, once, beside its label and
  * address — the shell renders entries through the gate, never by hand.
  */
-export interface NavEntry {
+export interface NavEntry extends FeatureGate {
   /** Stable identity for keys and tests. */
   readonly id: string
   readonly label: string
   readonly path: string
   readonly group?: "operations"
-  /**
-   * The capability this feature requires. Absent, the entry belongs to every
-   * deployment and renders in every discovery state.
-   */
-  readonly requires?: CapabilityName
 }
 
 /** The page of the passkeys. The account menu links to it, not the navigation. */
@@ -51,7 +46,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     id: "github",
     label: "GitHub",
     path: "/github",
-    requires: "github.catalog",
+    service: "github",
   },
   {
     id: "vault",
@@ -100,7 +95,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     id: "connections",
     label: "Connections",
     path: "/connections",
-    requires: "connections.providers",
+    service: "github",
   },
   {
     id: "ops",

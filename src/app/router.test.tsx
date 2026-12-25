@@ -21,7 +21,7 @@ describe("document reader route", () => {
         Promise.resolve(
           path === "/v1/library/search"
             ? pageOf([item])
-            : { capabilities: ["library.search"] }
+            : { capabilities: ["library.search"], services: [] }
         )
       ),
       routeModules,
@@ -43,7 +43,7 @@ describe("document reader route", () => {
     } as RouteModules
     renderApp({
       gateway: gatewayOf(() =>
-        Promise.resolve({ capabilities: ["library.search"] })
+        Promise.resolve({ capabilities: ["library.search"], services: [] })
       ),
       routeModules,
     })

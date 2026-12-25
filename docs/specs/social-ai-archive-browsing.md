@@ -1,10 +1,10 @@
 # Social and AI archive browsing
 
-The pages for saved social posts (`/social/{provider}`), imported ChatGPT and Claude archives (`/archives/{provider}`) and provider connections (`/connections`). All of them work on fixture data today.
+The pages for saved social posts (`/social/{provider}`) and imported ChatGPT and Claude archives (`/archives/{provider}`). Both work on fixture data today.
 
 ## Availability
 
-- Each provider and the connections page have their own capability. Without it, there is no navigation entry, and a direct link explains that the deployment does not offer the page. See [capability-gating.md](capability-gating.md).
+- Each provider has its own capability. Platform does not send these names, so no deployment shows the pages today. Without it, there is no navigation entry, and a direct link explains that the deployment does not offer the page. See [capability-gating.md](capability-gating.md).
 - The pages show fixed fixture data, say that the live integration is pending, and send no request. Planned: the live data.
 - Known gap: the routes in `src/app/router.tsx` do not pass the provider to the social and archive pages. In the running client these pages therefore say that the provider or the archive was not found. The views below work where a route has a `:provider` part, as in the tests.
 
@@ -28,11 +28,4 @@ The pages for saved social posts (`/social/{provider}`), imported ChatGPT and Cl
 - The authorization or connection state of the provider never changes this result.
 - The page shows the status for an artifact. Planned: the same for conversations and projects.
 
-## Connections
-
-- The page shows every connection that the source supplies. Planned: only the providers whose capability the deployment has.
-- It links to an OAuth authorization URL only when the source gives one, and to exactly that URL. Otherwise it says that authorization cannot start and shows no disabled button.
-- Disconnect asks first, in a dialog that names the provider. A cancel sends nothing, and a confirmation calls the source once. The page then shows the result and does not claim a revocation at the provider.
-- Provider tokens, OAuth callbacks and server-side revocation stay outside the browser.
-
-Tests: `src/features/social-ai-archive/social-posts-page.test.tsx`, `src/features/social-ai-archive/ai-archive-page.test.tsx`, `src/features/social-ai-archive/ai-artifact-page.test.tsx`, `src/features/social-ai-archive/backup-status.test.ts`, `src/features/social-ai-archive/connections-page.test.tsx`, `src/components/shell/nav-gating.test.tsx`.
+Tests: `src/features/social-ai-archive/social-posts-page.test.tsx`, `src/features/social-ai-archive/ai-archive-page.test.tsx`, `src/features/social-ai-archive/ai-artifact-page.test.tsx`, `src/features/social-ai-archive/backup-status.test.ts`, `src/components/shell/nav-gating.test.tsx`.

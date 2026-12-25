@@ -19,7 +19,11 @@ describe("the protected shell gate", () => {
       gateway: gatewayOf(({ path }) => {
         if (path === "/v1/sessions/browser") signedIn = true
         return signedIn
-          ? Promise.resolve({ ...session, capabilities: ["library.search"] })
+          ? Promise.resolve({
+              ...session,
+              capabilities: ["library.search"],
+              services: [],
+            })
           : Promise.reject(refused)
       }),
       // This test is about the shell returning the user to the URL they asked for, and the
@@ -68,7 +72,7 @@ describe("the protected shell gate", () => {
   })
 })
 
-const accepting = () => Promise.resolve({ capabilities: [] })
+const accepting = () => Promise.resolve({ capabilities: [], services: [] })
 
 async function renderAuthenticatedShell() {
   // Every test below is about the shell's own chrome — landmarks, the skip link, the theme

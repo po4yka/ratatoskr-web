@@ -5,6 +5,7 @@ import { gatewayOf, renderApp } from "@/test/app-harness"
 const accepting = () =>
   Promise.resolve({
     capabilities: ["library.search"],
+    services: [],
     items: [],
     has_more: false,
   })
@@ -45,7 +46,7 @@ describe("lazily loaded feature routes", () => {
     expect(pending).toHaveTextContent(/loading/i)
     expect(screen.queryByText(/search arrived/i)).not.toBeInTheDocument()
 
-    releaseModule({ capabilities: ["library.search"] })
+    releaseModule({ capabilities: ["library.search"], services: [] })
 
     await waitFor(() => {
       expect(screen.getByText(/search arrived/i)).toBeInTheDocument()
@@ -83,7 +84,7 @@ describe("lazily loaded feature routes", () => {
 
     // The navigation is a transition: the previous view is held, never a
     // blank region, while the next module arrives.
-    releaseCollections({ capabilities: ["library.search"] })
+    releaseCollections({ capabilities: ["library.search"], services: [] })
     await waitFor(() => {
       expect(screen.getByText(/collections arrived/i)).toBeInTheDocument()
     })

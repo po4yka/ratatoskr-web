@@ -155,7 +155,10 @@ describe("the read state", () => {
 
   it("is not offered without its capability", async () => {
     open({
-      "GET /v1/capabilities": () => ({ capabilities: ["library.search"] }),
+      "GET /v1/capabilities": () => ({
+        capabilities: ["library.search"],
+        services: [],
+      }),
     })
 
     await title()

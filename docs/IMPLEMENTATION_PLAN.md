@@ -20,21 +20,19 @@
    deferred server-side follow-ups.
 8. ~~Add capture by URL and operation tracking with streaming and polling recovery.~~ Done against
    `/v1/captures` and `/v1/operations`.
-9. ~~Add the GitHub catalog and Git Vault views, including restore verification evidence.~~ Done as a
-   fixture-backed first slice: capability-gated GitHub connection/catalog/detail views and Git Vault
-   mirror, snapshot, manifest-digest, and restore-drill evidence views are available. Integration is
-   pending because the generated Edge contract declares neither these operations nor their capability
-   names; fixture interactions do not claim a live provider write or backup verification. Star-list
-   management depth and watch configuration remain server-contract follow-ups.
+9. ~~Add the GitHub catalog and Git Vault views, including restore verification evidence.~~ The
+   GitHub account, catalog and detail views read the `/v1/gh` routes. The Git Vault mirror, snapshot,
+   manifest-digest and restore-drill views are a fixture-backed first slice, because the Edge contract
+   has no route for them yet. The controls for a star and for tracking wait for their routes too.
 10. ~~Add social and AI-archive browsing with truthful provenance.~~ Done as a
     fixture-backed first slice: capability-gated X, Instagram, and Threads
     post readers render supplied acquisition provenance, folder filters, and
     Document IR links; ChatGPT and Claude archive readers render import
     completeness, conversations, projects, and Claude artifact versions.
-    Provider connections expose only supplied OAuth redirects and confirmed
-    fixture disconnects. Local-backup status follows explicit evidence rather
+    Provider connections show the GitHub account, the only one with a route.
+    Local-backup status follows explicit evidence rather
     than authorization. Integration remains pending on Edge projections,
-    capability names, OAuth/disconnect semantics, and pagination.
+    capability names, and pagination.
 11. Add settings: sessions, devices, provider accounts, and revocation. Started: `/sessions` lists the
     sessions and ends the `site_owner` ones, `/devices` pairs, lists and revokes devices, and
     `/passkeys` adds, lists and removes passkeys. Ending

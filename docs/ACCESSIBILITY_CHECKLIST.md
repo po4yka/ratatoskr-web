@@ -9,7 +9,7 @@ The `/devices`, `/passkeys`, `/`, `/documents/<id>`, `/tags`, `/collections` and
 ## Route matrix
 
 The automated matrix covers each route in light and dark themes at 320 by 720 and 1280 by 800 CSS
-pixels. All 64 combinations passed after the fixes below.
+pixels. All 76 combinations passed after the fixes below.
 
 | Surface               | State exercised                         | Result     |
 | --------------------- | --------------------------------------- | ---------- |
@@ -29,6 +29,9 @@ pixels. All 64 combinations passed after the fixes below.
 | `/collections`        | one collection of two documents         | 4/4 passed |
 | `/collections/<id>`   | two documents with their controls       | 4/4 passed |
 | `/operations/<id>`    | capture whose analysis runs             | 4/4 passed |
+| `/github`             | account with a failed run, repositories | 4/4 passed |
+| `/github/<id>`        | one repository with an analysis         | 4/4 passed |
+| `/connections`        | the GitHub account                      | 4/4 passed |
 
 Each combination asserts:
 

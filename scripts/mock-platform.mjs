@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto"
 import { createServer } from "node:http"
+import { sourceAnalysis, sourceAnswer } from "./mock-sources.mjs"
 
 const host = "127.0.0.1"
 const port = Number.parseInt(process.env.MOCK_PLATFORM_PORT ?? "4310", 10)
@@ -645,6 +646,12 @@ function sessionOf(request) {
   return webSignIn ? sessions.get(credentialOf(request)) : undefined
 }
 
+function found(response, answer) {
+  return answer === null
+    ? error(response, 404, "mock.not_found", "There is no such record.")
+    : send(response, 200, answer)
+}
+
 function isOwner(request) {
   return sessionOf(request)?.role === "owner"
 }
@@ -773,7 +780,9 @@ async function route(request, response) {
     return send(response, 200, {
       api_version: "1",
       minimum_client_versions: { web: "0.0.1", mobile: "0.0.1" },
-      services: [],
+      services: isOwner(request)
+        ? [{ service: "github", document: null, stale: false }]
+        : [],
       capabilities: isOwner(request)
         ? [
             "platform.audit.inspect",
@@ -798,6 +807,10 @@ async function route(request, response) {
   if (url.pathname === "/v1/sessions") return send(response, 200, sessionList)
   if (url.pathname.startsWith("/v1/operations/") && isOwner(request))
     return captureRoutes(request, response, url)
+  if (url.pathname.startsWith("/v1/library/sources/") && isOwner(request))
+    return found(response, sourceAnalysis(url.pathname, analysisId))
+  if (url.pathname.startsWith("/v1/gh/") && isOwner(request))
+    return found(response, sourceAnswer(url))
   if (url.pathname.startsWith("/v1/library/") && isOwner(request))
     return libraryRoutes(request, response, url)
   if (url.pathname.startsWith("/v1/passkeys") && isOwner(request))

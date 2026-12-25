@@ -1,9 +1,9 @@
 import { Link } from "react-router"
-import { FixtureIntegrationNotice } from "@/features/github-vault/fixture-integration-notice"
+import { FixtureIntegrationNotice } from "@/features/git-vault/fixture-integration-notice"
 import type {
   RestoreDrill,
   VaultMirror,
-} from "@/features/github-vault/github-vault-source"
+} from "@/features/git-vault/git-vault-source"
 
 export function MirrorDetail({ mirror }: { readonly mirror: VaultMirror }) {
   return (
