@@ -2,7 +2,7 @@ import { useCallback } from "react"
 import { SelectField } from "@/components/select-field"
 import { Button } from "@/components/ui/button"
 import type { ItemPage, TagSummary } from "@/features/organize/organize-source"
-import { useList } from "@/features/organize/use-list"
+import { useList } from "@/lib/use-list"
 import { useOrganizeSource } from "@/features/organize/use-organize-source"
 
 /** What the choice lacks, when the tags are many or did not load. */

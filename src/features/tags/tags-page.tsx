@@ -8,7 +8,7 @@ import { NameForm } from "@/features/organize/name-form"
 import type { TagSummary } from "@/features/organize/organize-source"
 import { Rename } from "@/features/organize/rename"
 import { useChange } from "@/features/organize/use-change"
-import { useList } from "@/features/organize/use-list"
+import { useList } from "@/lib/use-list"
 import { useOrganizeSource } from "@/features/organize/use-organize-source"
 import {
   describeOrganizeFailure,

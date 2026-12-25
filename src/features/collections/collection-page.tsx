@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { ChangeOutcome } from "@/features/organize/change-outcome"
 import { ListSection } from "@/features/organize/list-section"
 import { Rename } from "@/features/organize/rename"
-import { useList } from "@/features/organize/use-list"
+import { useList } from "@/lib/use-list"
 import { useOrganizeSource } from "@/features/organize/use-organize-source"
 import {
   describeOrganizeFailure,
