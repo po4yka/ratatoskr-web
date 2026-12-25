@@ -95,7 +95,11 @@ export interface paths {
         put?: never;
         /**
          * Prepare an AI archive import
-         * @description Accepts immutable metadata for a registered export-agent archive and returns the operation-bound upload path. It does not mean that archive bytes have been received or imported.
+         * @description Accepts the size and the digest of an archive that the user exported from the provider, and returns the path that takes its bytes. It does not mean that bytes have been received or imported.
+         *
+         *     Two callers may send one: a paired export agent, and a browser session of the user. The archive of an agent belongs to its device, and the one of a browser to the user and to no device. Neither sees the transfer of the other. Offer the upload only while `GET /v1/capabilities` names `ai_archives.chatgpt` or `ai_archives.claude`.
+         *
+         *     Make the idempotency key of a browser from the provider and the digest, for example `chatgpt:<sha256>`. A page that was closed then goes on when the user chooses the same file again: this route returns the same operation, the open returns the same session, and its status names the chunks that arrived. When the import has ended or was cancelled, use another key.
          */
         post: operations["prepareAiArchive"];
         delete?: never;
@@ -349,7 +353,7 @@ export interface paths {
         };
         /**
          * List the caller's digest results
-         * @description Summaries of the caller's digest results, newest first, without recap content. Read from the digest service on the caller's behalf; the response is never cached.
+         * @description Summaries of the caller's digest results, newest first, without recap content. Each one has the window, the language and the trigger of its run, also when it failed. Read from the digest service on the caller's behalf; the response is never cached.
          */
         get: operations["listChannelDigestResults"];
         put?: never;
@@ -369,7 +373,7 @@ export interface paths {
         };
         /**
          * Read one digest result
-         * @description One of the caller's digest results, with its recap when it has one. A result that does not exist and one that belongs to someone else are the same 404. The response is never cached.
+         * @description One of the caller's digest results, with its recap when it has one. The texts of the recap are generated from public posts and are untrusted. `sources` says where a cited post comes from; a citation can have no source there. A result that does not exist and one that belongs to someone else are the same 404. The response is never cached.
          */
         get: operations["getChannelDigestResult"];
         put?: never;
@@ -391,7 +395,7 @@ export interface paths {
         put?: never;
         /**
          * Request a digest of the last 24 hours
-         * @description Accepts the request durably and returns the operation that tracks it. The digest covers the 24 hours before acceptance. `Idempotency-Key` is required; retrying with the same key and body returns the original operation.
+         * @description Accepts the request durably and returns the operation that tracks it. The digest covers the 24 hours before acceptance. `Idempotency-Key` is required; retrying with the same key and body returns the original operation. An operation that failed with `channel_digest.channels_not_found` is not retryable: Telegram knows no public channel with the subscribed names, so the user has to correct them.
          */
         post: operations["requestChannelDigestRun"];
         delete?: never;
@@ -409,7 +413,7 @@ export interface paths {
         };
         /**
          * List the caller's channel subscriptions
-         * @description The caller's subscriptions, newest first. Read from the digest service on the caller's behalf; the response is never cached.
+         * @description The caller's subscriptions, newest first. `read_state` is what Telegram last answered about the channel, and `read_state_at` is absent only for `not_read_yet`. Read from the digest service on the caller's behalf; the response is never cached.
          */
         get: operations["listChannelDigestSubscriptions"];
         put?: never;
@@ -430,7 +434,7 @@ export interface paths {
         get?: never;
         /**
          * Subscribe to or unsubscribe from a public channel
-         * @description Accepts the change durably and returns the operation that tracks it; the digest service applies it and reports the outcome on the operation. The username must already be canonical: lowercase, 5 to 32 characters, starting with a letter. `Idempotency-Key` is required; retrying with the same key and body returns the original operation.
+         * @description Accepts the change durably and returns the operation that tracks it; the digest service applies it and reports the outcome on the operation. The username must already be canonical: lowercase, 5 to 32 characters, starting with a letter. `Idempotency-Key` is required; retrying with the same key and body returns the original operation. The change does not check that the channel exists: after a digest run, `read_state` of the subscription says so.
          */
         put: operations["setChannelDigestSubscription"];
         post?: never;
@@ -2568,7 +2572,7 @@ export interface components {
          *     unrecognized method under a default is how provenance rots. Adding a variant is an additive
          *     wire change that consumers adopt by upgrading.
          */
-        AcquisitionMethod: "official_api" | "share_extension" | "browser_extension" | "sent_link" | "public_resolution" | "data_export" | "legacy_import";
+        AcquisitionMethod: "official_api" | "share_extension" | "browser_extension" | "sent_link" | "public_resolution" | "data_export";
         /** @description The answer of `GET /v1/sites/{site}/manifest`: the active manifest of the site. */
         ActiveSiteManifest: {
             /** @description The capabilities that the manifest requests. */
@@ -2819,6 +2823,26 @@ export interface components {
             status: string;
         };
         /**
+         * ChannelDigestCitation
+         * @description Reference of one immutable post revision that a recap cites,
+         *     `channel-post-revision:<uuid>`. The manifest calls the same value `revision_ref`.
+         * @example channel-post-revision:018f0000-0000-7000-8000-000000000b01
+         */
+        ChannelDigestCitation: string;
+        /** @description Where one cited post revision comes from. It never carries the text of the post. */
+        ChannelDigestCitedSource: {
+            /** @description Public username of the channel that published the post. */
+            channel_username: components["schemas"]["ChannelUsername"];
+            /** @description The cited revision, spelled as in the recap. */
+            citation: components["schemas"]["ChannelDigestCitation"];
+            /** @description Public address of the post. */
+            public_link: components["schemas"]["ChannelPostLink"];
+            /** @description Instant of publication according to Telegram. */
+            published_at: components["schemas"]["WireTimestamp"];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * ChannelDigestFailureClass
          * @description Content-free operational class explaining why a digest run or result failed, such as
          *     `provider_unavailable` or `manifest_invalid`.
@@ -2837,16 +2861,89 @@ export interface components {
          */
         ChannelDigestOutcome: "completed" | "partial" | "failed";
         /**
-         * @description The recap of a digest result: an opaque JSON object owned by Knowledge.
+         * ChannelDigestPageCursor
+         * @description Opaque continuation of a listing. Only the digest service reads what is inside.
+         * @example MjAyNi0wOC0yNlQwNjowMDowMFo
+         */
+        ChannelDigestPageCursor: string;
+        /** @description Exact source coverage reported by one successful recap. */
+        ChannelDigestRecapCoverage: {
+            /** @description Public channels represented by the included sources. */
+            channel_count: components["schemas"]["DigestChannelCount"];
+            /**
+             * Format: uint16
+             * @description Complete source revisions included in provider context.
+             */
+            included_count: number;
+            /**
+             * Format: uint16
+             * @description Complete source revisions omitted under the context budget.
+             */
+            omitted_count: number;
+            /** @description Verified source revisions selected from the manifest. */
+            selected_count: components["schemas"]["DigestSourceCount"];
+        };
+        /**
+         * @description The recap of a digest result, written by Knowledge.
          *
-         *     The digest service relays the object after checking its identity and digest against the stored
-         *     completion fact, and never interprets it. The contract names it so that an absent recap is a
-         *     typed optional member; its members are Knowledge's to define. On the wire it is exactly the
-         *     object, with no wrapper member.
+         *     The digest service relays it after checking its identity and digest against the stored
+         *     completion fact. The texts are generated from public posts and are untrusted. The further
+         *     members that Knowledge stores, such as its contract, prompt and context versions and the
+         *     manifest digest, stay in `extensions`. A length counts characters, not bytes.
          */
         ChannelDigestRecapDocument: {
+            /** @description How many of the selected posts the recap is based on. */
+            coverage: components["schemas"]["ChannelDigestRecapCoverage"];
+            /** @description Headline, 1 to 160 characters. */
+            headline: string;
+            /** @description At most 5 items that stand out. Can be empty. */
+            notable_items: components["schemas"]["ChannelDigestRecapNotableItem"][];
+            /** @description Language of the texts, the one that the run asked for. */
+            output_language: components["schemas"]["OutputLanguage"];
+            /** @description Overview of the whole window, 1 to 1600 characters. */
+            overview: string;
+            /** @description The 1 to 5 topics. */
+            topics: components["schemas"]["ChannelDigestRecapTopic"][];
+            /** @description At most 10 warnings. Can be empty. */
+            warnings: components["schemas"]["ChannelDigestRecapWarning"][];
+        } & {
             [key: string]: unknown;
         };
+        /** @description One item of a recap that stands out. */
+        ChannelDigestRecapNotableItem: {
+            /** @description The 1 to 10 revisions that the summary rests on. */
+            citations: components["schemas"]["ChannelDigestCitation"][];
+            /** @description What the cited posts say about it, 1 to 320 characters. */
+            summary: string;
+            /** @description Title of the item, 1 to 160 characters. */
+            title: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** @description One topic of a recap. */
+        ChannelDigestRecapTopic: {
+            /** @description The 1 to 10 revisions that the summary rests on. */
+            citations: components["schemas"]["ChannelDigestCitation"][];
+            /** @description Name of the topic, 1 to 80 characters. */
+            label: string;
+            /** @description What the cited posts say about it, 1 to 400 characters. */
+            summary: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * ChannelDigestRecapWarning
+         * @description Something that a reader of a recap should know, without content.
+         *
+         *     Knowledge writes `partial_acquisition`, `context_omitted_sources`, `conflicting_sources`,
+         *     `edited_sources` and `limited_evidence`.
+         *
+         *     Open on purpose: Knowledge owns the vocabulary, and a consumer shows an unrecognized
+         *     warning in a generic way.
+         * @example partial_acquisition
+         * @example limited_evidence
+         */
+        ChannelDigestRecapWarning: string;
         /**
          * ChannelDigestResultId
          * Format: uuid
@@ -2855,6 +2952,8 @@ export interface components {
         ChannelDigestResultId: string;
         /** @description Response of `GET /v1/results`: the owner's results, newest first, summaries only. */
         ChannelDigestResultPage: {
+            /** @description Cursor of the next page, sent back as `cursor`. Absent on the last page. */
+            next_cursor?: components["schemas"]["ChannelDigestPageCursor"] | null;
             /** @description The result summaries in this page. */
             results: components["schemas"]["ChannelDigestResultSummary"][];
         } & {
@@ -2866,12 +2965,18 @@ export interface components {
             created_at: components["schemas"]["WireTimestamp"];
             /** @description How the result ended. */
             outcome: components["schemas"]["ChannelDigestOutcome"];
+            /** @description Language that the run asked for, also when the result failed. */
+            output_language: components["schemas"]["OutputLanguage"];
             /** @description Identity of the result. */
             result_id: components["schemas"]["ChannelDigestResultId"];
             /** @description The digest run the result belongs to. */
             run_id: components["schemas"]["ChannelDigestRunId"];
             /** @description Why a failed result failed. Present exactly for failed results. */
             safe_failure_class?: components["schemas"]["ChannelDigestFailureClass"] | null;
+            /** @description What started the run. */
+            trigger: components["schemas"]["ChannelDigestRunTriggerKind"];
+            /** @description Closed-open publication window that the run covered. */
+            window: components["schemas"]["DigestWindow"];
         } & {
             [key: string]: unknown;
         };
@@ -2880,18 +2985,23 @@ export interface components {
          *
          *     A completed or partial result carries the local linkage and the Knowledge-owned recap, which
          *     the digest service returns only after the analysis identity and digest match the stored
-         *     completion fact. A failed result is local and minimized to `result_id`, `run_id`, `outcome`
-         *     and `safe_failure_class`. Absent optionals are not serialized.
+         *     completion fact. A failed result is local and has none of it: only the members of a
+         *     summary, with `safe_failure_class`. Absent optionals are not serialized.
          */
         ChannelDigestResultView: {
             /**
              * Format: uint16
-             * @description Number of citations the recap carries. Absent for a failed result.
+             * @description Number of sources that went into the context of the recap, the same as
+             *     `coverage.included_count`. It is not the number of citations. Absent for a failed result.
              */
             citation_count?: number | null;
+            /** @description Instant the digest service recorded the result, on its own clock. */
+            created_at: components["schemas"]["WireTimestamp"];
             /** @description How the result ended. */
             outcome: components["schemas"]["ChannelDigestOutcome"];
-            /** @description The recap itself, an opaque JSON object owned by Knowledge. Absent for a failed result. */
+            /** @description Language that the run asked for, also when the result failed. */
+            output_language: components["schemas"]["OutputLanguage"];
+            /** @description The recap itself, written by Knowledge. Absent for a failed result. */
             recap?: components["schemas"]["ChannelDigestRecapDocument"] | null;
             /**
              * Format: uuid
@@ -2907,6 +3017,16 @@ export interface components {
             run_id: components["schemas"]["ChannelDigestRunId"];
             /** @description Why a failed result failed. Present exactly for failed results. */
             safe_failure_class?: components["schemas"]["ChannelDigestFailureClass"] | null;
+            /**
+             * @description One entry for each cited revision that the digest service still knows, however often the recap
+             *     cites it. A reader must accept a citation without an entry. The order has no meaning. Absent
+             *     for a failed result.
+             */
+            sources?: components["schemas"]["ChannelDigestCitedSource"][];
+            /** @description What started the run. */
+            trigger: components["schemas"]["ChannelDigestRunTriggerKind"];
+            /** @description Closed-open publication window that the run covered. */
+            window: components["schemas"]["DigestWindow"];
         } & {
             [key: string]: unknown;
         };
@@ -2917,6 +3037,11 @@ export interface components {
          */
         ChannelDigestRunId: string;
         /**
+         * @description What started a digest run. The words are the `kind` of
+         *     [`ChannelDigestRunTrigger`](crate::ChannelDigestRunTrigger).
+         */
+        ChannelDigestRunTriggerKind: "on_demand" | "scheduled";
+        /**
          * ChannelDigestSubscriptionId
          * Format: uuid
          * @description Canonical channel-digest UUID identity.
@@ -2924,6 +3049,8 @@ export interface components {
         ChannelDigestSubscriptionId: string;
         /** @description Response of `GET /v1/subscriptions`: the owner's subscriptions, newest first. */
         ChannelDigestSubscriptionPage: {
+            /** @description Cursor of the next page, sent back as `cursor`. Absent on the last page. */
+            next_cursor?: components["schemas"]["ChannelDigestPageCursor"] | null;
             /** @description The subscriptions in this page. */
             subscriptions: components["schemas"]["ChannelDigestSubscriptionView"][];
         } & {
@@ -2935,11 +3062,34 @@ export interface components {
             channel_username: components["schemas"]["ChannelUsername"];
             /** @description Whether the subscription currently feeds digest runs. */
             enabled: boolean;
+            /** @description What Telegram last answered about the channel. */
+            read_state: components["schemas"]["ChannelReadState"];
+            /**
+             * @description Instant of the stored state, by the clock of the digest service. A later failure does not
+             *     move the instant of an answer. Absent exactly for `not_read_yet`; decoding refuses any other
+             *     combination.
+             */
+            read_state_at?: components["schemas"]["WireTimestamp"] | null;
             /** @description Identity of the subscription. */
             subscription_id: components["schemas"]["ChannelDigestSubscriptionId"];
         } & {
             [key: string]: unknown;
         };
+        /**
+         * ChannelPostLink
+         * @description Public address of one post, `https://t.me/<username>/<message_id>`, without a query or a
+         *     fragment. The post can be gone from Telegram.
+         * @example https://t.me/example_channel/1234
+         */
+        ChannelPostLink: string;
+        /**
+         * @description What Telegram last answered about the channel of a subscription.
+         *
+         *     It is a state of the subscription and not of the channel: only the runs of its owner count. A
+         *     failure or a delay of Telegram keeps an earlier answer. Closed on purpose: a client branches on
+         *     it to tell the user whether the username has to be corrected.
+         */
+        ChannelReadState: "not_read_yet" | "available" | "not_found" | "unavailable";
         /**
          * ChannelUsername
          * @description Canonical lowercase public Telegram channel username.
@@ -3562,11 +3712,28 @@ export interface components {
         /** @description Algorithm used to calculate a content digest. */
         DigestAlgorithm: "sha256";
         /**
+         * DigestChannelCount
+         * @description Positive bounded channel-digest count.
+         */
+        DigestChannelCount: number;
+        /**
          * DigestHex
          * @description Lowercase hexadecimal bytes of a content digest.
          * @example 0000000000000000000000000000000000000000000000000000000000000000
          */
         DigestHex: string;
+        /**
+         * DigestSourceCount
+         * @description Positive bounded channel-digest count.
+         */
+        DigestSourceCount: number;
+        /** @description Closed-open UTC source window for one digest run. */
+        DigestWindow: {
+            /** @description Exclusive upper bound. */
+            end_at: components["schemas"]["WireTimestamp"];
+            /** @description Inclusive lower bound. */
+            start_at: components["schemas"]["WireTimestamp"];
+        };
         /**
          * EntityRef
          * @description A namespaced, polymorphic wire reference, serialized as `<kind>:<local_id>`. The kind vocabulary is open: an unrecognised kind is preserved verbatim. The local identity is opaque and need not be a UUID; when it is one it must be the canonical lowercase hyphenated spelling, so one identity has one reference. Equality is octet equality of `<kind>:<local_id>`: the kind is lowercase by grammar, and the local part is case-sensitive and never case-folded, because provider identities are case-significant. This rule is narrower than the `pattern` below, which cannot express it.
@@ -5177,7 +5344,7 @@ export interface components {
          *     authoritative membership in the provider's native Saved list. An unknown authority must stop
          *     processing — a consumer that guesses treats a maybe-saved source as saved.
          */
-        SavedAuthority: "authoritative_platform_state" | "explicit_user_capture" | "export_observation" | "legacy_observation";
+        SavedAuthority: "authoritative_platform_state" | "explicit_user_capture" | "export_observation";
         /** @description Cursor page of deterministic schedule status summaries. */
         ScheduleInspectionPage: {
             /** @description At most 100 schedule status rows. */
@@ -6672,7 +6839,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description The provider is unsupported or this is not a registered export-agent device. */
+            /** @description The provider is unknown or takes no archives now, or this session is neither an export agent nor a browser session. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6681,7 +6848,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description The idempotency key is in use for different metadata. */
+            /** @description The idempotency key is in use for different metadata, or by the other kind of caller: a browser and an export agent of one user need keys of their own. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6693,6 +6860,17 @@ export interface operations {
             /** @description The declared archive is larger than this deployment accepts. Permanent for this archive: retrying cannot help. */
             413: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This caller has spent its request allowance. Each chunk counts. Nothing was stored, and the same request passes after the whole seconds of `Retry-After`. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6755,7 +6933,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description The bound operation is unavailable to this device. */
+            /** @description The caller has no such operation. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6767,6 +6945,17 @@ export interface operations {
             /** @description The import was cancelled, with the code `platform.ai_archive.cancelled`, or it has ended in another way and would need a new session, with the code `platform.ai_archive.ended`. Both are permanent for this operation, and the operation says how it ended. An open also gets `409` when it contradicts the session that lives. */
             409: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This caller has spent its request allowance. Each chunk counts. Nothing was stored, and the same request passes after the whole seconds of `Retry-After`. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6824,7 +7013,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description The bound session is unavailable to this device. */
+            /** @description The caller has no such session. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6845,6 +7034,17 @@ export interface operations {
             /** @description The chunk is larger than the route accepts. Permanent for this chunk: retrying the same bytes cannot help. */
             413: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This caller has spent its request allowance. Each chunk counts. Nothing was stored, and the same request passes after the whole seconds of `Retry-After`. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6900,7 +7100,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description The bound session is unavailable to this device. */
+            /** @description The caller has no such session. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6912,6 +7112,17 @@ export interface operations {
             /** @description The import was cancelled, with the code `platform.ai_archive.cancelled`. Permanent for this operation. A chunk also gets `409` when it contradicts what is stored. */
             409: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This caller has spent its request allowance. Each chunk counts. Nothing was stored, and the same request passes after the whole seconds of `Retry-After`. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -6963,7 +7174,7 @@ export interface operations {
                     "application/json": components["schemas"]["UploadStatusResponse"];
                 };
             };
-            /** @description The bound session is unavailable to this device. */
+            /** @description The caller has no such session. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6975,6 +7186,17 @@ export interface operations {
             /** @description The import was cancelled, with the code `platform.ai_archive.cancelled`. Permanent for this operation. A chunk also gets `409` when it contradicts what is stored. */
             409: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This caller has spent its request allowance. Each chunk counts. Nothing was stored, and the same request passes after the whole seconds of `Retry-After`. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -7516,6 +7738,8 @@ export interface operations {
             query?: {
                 /** @description Page size from 1 through 100; the digest service applies its own default when absent. */
                 page_size?: string;
+                /** @description The `next_cursor` of the page before, unchanged. Absent for the first page. A page without `next_cursor` is the last one. */
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -7532,7 +7756,7 @@ export interface operations {
                     "application/json": components["schemas"]["ChannelDigestResultPage"];
                 };
             };
-            /** @description An invalid page size. */
+            /** @description An invalid page size, or a cursor that no page returned. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7735,6 +7959,8 @@ export interface operations {
             query?: {
                 /** @description Page size from 1 through 100; the digest service applies its own default when absent. */
                 page_size?: string;
+                /** @description The `next_cursor` of the page before, unchanged. Absent for the first page. A page without `next_cursor` is the last one. */
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -7751,7 +7977,7 @@ export interface operations {
                     "application/json": components["schemas"]["ChannelDigestSubscriptionPage"];
                 };
             };
-            /** @description An invalid page size. */
+            /** @description An invalid page size, or a cursor that no page returned. */
             400: {
                 headers: {
                     [name: string]: unknown;
