@@ -17,6 +17,7 @@ How a user submits a URL or a PDF file on `/capture` and follows the result on `
 - A try that failed keeps its key, so the next one sends only the chunks that are missing and makes no second capture. Another file, a digest that does not match, a `409` or a `415` starts with a new key.
 - Without a clear answer to `finalize`, the form says that it is not known whether the capture started.
 - `platform.capture.storage_full` says that the server has no room now, and another `503` that the deployment takes no files now.
+- A `413` for the opening says that the file is too large. A `413` for a chunk says that the server does not take pieces of 4 MiB and that its operator has to raise the limit, because the limit for a request can be lower than a chunk.
 - "Stop sending" is there until the last chunk is sent. It sends no `finalize`, so there is no operation and no capture. Leaving the page does the same. The server removes the chunks when the session ends.
 - The name of the file is never sent. After a reload the form does not know the file, so the user chooses it again and it is sent as a new one.
 

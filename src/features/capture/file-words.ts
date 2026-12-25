@@ -1,6 +1,11 @@
 import type { HttpApiError } from "@/api/gateway/errors"
 import { describeFailure, isUnclear } from "@/lib/request-failure"
-import { CaptureUnclear, DigestMismatch, type FileProblem } from "./file-upload"
+import {
+  ChunkTooLarge,
+  CaptureUnclear,
+  DigestMismatch,
+  type FileProblem,
+} from "./file-upload"
 
 const TOO_LARGE = "The file is larger than 50 MiB."
 const NOT_PDF = "This file is not a PDF."
@@ -36,6 +41,8 @@ function describeRefusal(failure: unknown): string {
 export function describeUpload(failure: unknown): string {
   if (failure instanceof DigestMismatch)
     return "The file did not arrive as it is on your device. Send it again."
+  if (failure instanceof ChunkTooLarge)
+    return "This server does not take pieces of 4 MiB. Its operator has to raise the limit for the size of a request."
   if (!(failure instanceof CaptureUnclear)) return describeRefusal(failure)
   return isUnclear(failure.failure)
     ? "No clear answer came, so it is not known whether the capture started. Send the file again: that makes no second capture."
