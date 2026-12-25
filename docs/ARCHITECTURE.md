@@ -79,6 +79,7 @@ ratatoskr-web/
 │   │   ├── chatgpt
 │   │   ├── claude
 │   │   ├── social
+│   │   ├── channel-digests
 │   │   ├── notes
 │   │   ├── sites
 │   │   ├── operations
@@ -224,6 +225,7 @@ completes invalidates the searches and collections it touched.
 /sites[/:id]              site administration, and /sites/:id/sign-in for the consent page
 /social/:provider[/:id]   Threads, Instagram and X posts
 /archives/:provider/...   ChatGPT and Claude archives
+/digests[/:id]            Telegram channels, their digests, and one digest
 /connections              provider accounts
 /operations/:id           user operation monitoring
 /sessions                 the sessions of the user

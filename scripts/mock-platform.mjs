@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto"
 import { createServer } from "node:http"
+import { digestRoutes, digestSchedule, resetDigests } from "./mock-digests.mjs"
 import { exportRoutes, resetExports } from "./mock-exports.mjs"
 import { fileCapture, resetFiles } from "./mock-files.mjs"
 import {
@@ -113,6 +114,7 @@ const schedulePage = {
       next_due_at: now,
       last_outcome: "failed",
     },
+    digestSchedule(ids.owner),
   ],
   next_cursor: null,
 }
@@ -740,6 +742,7 @@ async function control(request, response, pathname) {
     captureStatus = "running"
     resetFiles()
     resetExports()
+    resetDigests()
     webSignIn = true
     return send(response, 200, { scenario })
   }
@@ -818,6 +821,7 @@ async function route(request, response) {
             "library.search",
             "sessions.passkeys",
             "sites.manage",
+            "channel_digests.manage",
             "ai_archives.chatgpt",
             "ai_archives.claude",
             "social_exports.instagram",
@@ -836,6 +840,11 @@ async function route(request, response) {
   }
   if (url.pathname === "/v1/sessions") return send(response, 200, sessionList)
   if (isOwner(request) && (await exportRoutes(request, response, url.pathname)))
+    return undefined
+  if (
+    isOwner(request) &&
+    (await digestRoutes(request, response, { url, readJson }))
+  )
     return undefined
   if (url.pathname.startsWith("/v1/captures/files") && isOwner(request))
     return fileCapture(request, response, {

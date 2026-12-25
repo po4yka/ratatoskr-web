@@ -8,6 +8,7 @@ import {
   rememberCapture,
 } from "@/features/capture/capture-intent"
 import { AnalysisNote } from "./analysis-note"
+import { DigestNote } from "./digest-note"
 import { ImportNote } from "./import-note"
 import { isTerminal } from "./operation-state"
 import { workOf } from "./operation-work"
@@ -89,6 +90,7 @@ export default function OperationPage() {
       ))}
       <AnalysisNote operation={snapshot} />
       <ImportNote operation={snapshot} />
+      <DigestNote operation={snapshot} />
       <StopOperation
         key={snapshot.operation_id}
         gateway={gateway}

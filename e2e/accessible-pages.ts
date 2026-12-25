@@ -175,4 +175,16 @@ export const routes = [
     credential: "owner-credential",
     content: "Not checked yet",
   },
+  {
+    name: "channel digests",
+    path: "/digests",
+    credential: "owner-credential",
+    content: "Complete",
+  },
+  {
+    name: "one digest",
+    path: "/digests/018f0000-0000-7000-8000-00000000d101",
+    credential: "owner-credential",
+    content: "Глина дольше держит холод.",
+  },
 ] as const
