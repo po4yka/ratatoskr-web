@@ -122,3 +122,40 @@ export function sourceAnalysis(pathname, analysisId) {
     ? null
     : { analysis_id: analysisId, analyzed_at: analyzedAt, title: null }
 }
+
+const repositoriesAtStart = structuredClone([analyzed, unread])
+
+export function resetSources() {
+  for (const [index, repository] of [analyzed, unread].entries())
+    Object.assign(repository, structuredClone(repositoriesAtStart[index]))
+}
+
+/** The preview of a repository, or null for a `404`. */
+export function repositoryPreview({ repository_url }) {
+  const preview = example("github/repository-actions/preview-answer")
+  const repository = [analyzed, unread].find(
+    ({ full_name }) => repository_url === `https://github.com/${full_name}`
+  )
+  return repository === undefined
+    ? null
+    : {
+        ...preview,
+        target: {
+          canonical_url: repository_url,
+          github_repository_numeric_id: repository.github_repository_numeric_id,
+          repository_full_name: repository.full_name,
+        },
+      }
+}
+
+/** Does one confirmed action, or null for a repository that is not there. */
+export function repositoryAction({ mode, target }) {
+  const repository = [analyzed, unread].find(
+    ({ github_repository_numeric_id: number }) =>
+      number === target.github_repository_numeric_id
+  )
+  if (repository === undefined) return null
+  if (mode === "star") repository.starred = true
+  if (mode === "track") repository.tracked = true
+  return example(`github/repository-actions/${mode}-answer`)
+}

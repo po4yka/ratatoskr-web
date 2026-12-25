@@ -1,7 +1,13 @@
 import { randomBytes, randomUUID } from "node:crypto"
 import { createServer } from "node:http"
 import { fileCapture, resetFiles } from "./mock-files.mjs"
-import { sourceAnalysis, sourceAnswer } from "./mock-sources.mjs"
+import {
+  repositoryAction,
+  repositoryPreview,
+  resetSources,
+  sourceAnalysis,
+  sourceAnswer,
+} from "./mock-sources.mjs"
 
 const host = "127.0.0.1"
 const port = Number.parseInt(process.env.MOCK_PLATFORM_PORT ?? "4310", 10)
@@ -721,6 +727,7 @@ async function control(request, response, pathname) {
   if (pathname === "/__mock/reset" && request.method === "POST") {
     requests.length = 0
     scenario = "owner"
+    resetSources()
     sessions = firstSessions()
     codes = firstCodes()
     devices = firstDevices()
@@ -788,7 +795,7 @@ async function route(request, response) {
               service,
               document: null,
               // Vault has no capability document.
-            stale: service === "vault",
+              stale: service === "vault",
             })
           )
         : [],
@@ -827,6 +834,12 @@ async function route(request, response) {
     return captureRoutes(request, response, url)
   if (url.pathname.startsWith("/v1/library/sources/") && isOwner(request))
     return found(response, sourceAnalysis(url.pathname, analysisId))
+  if (request.method === "POST" && isOwner(request)) {
+    if (url.pathname === "/v1/gh/repositories/preview")
+      return found(response, repositoryPreview(await readJson(request)))
+    if (url.pathname === "/v1/gh/repositories/actions")
+      return found(response, repositoryAction(await readJson(request)))
+  }
   if (
     /^\/v1\/(claude|gh|instagram|threads|vault)\//.test(url.pathname) &&
     isOwner(request)

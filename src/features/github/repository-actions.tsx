@@ -1,0 +1,131 @@
+import { useRef, type RefObject } from "react"
+import { Card } from "@/components/card"
+import { RemovalDialog } from "@/components/removal-dialog"
+import { Button } from "@/components/ui/button"
+import { ACTIONS, leadOf, stepsOf, type ActionMode } from "./action-words"
+import type { GithubRepository, RepositoryActionResult } from "./github-source"
+import { useRepositoryAction } from "./use-repository-action"
+
+function modesFor(repository: GithubRepository): ActionMode[] {
+  const { full_name, starred, tracked } = repository
+  // GitHub is asked by the name.
+  if (full_name === null) return []
+  const modes: ActionMode[] = []
+  if (!starred) modes.push("star")
+  if (!tracked) modes.push("track")
+  return modes
+}
+
+function Result({ result }: { readonly result: RepositoryActionResult }) {
+  return (
+    <>
+      <p className="text-body">{leadOf(result)}</p>
+      <ul className="flex flex-col gap-1 text-body">
+        {stepsOf(result).map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+type Action = ReturnType<typeof useRepositoryAction>
+
+function Buttons({
+  modes,
+  action: { ask, checking },
+}: {
+  readonly modes: readonly ActionMode[]
+  readonly action: Action
+}) {
+  return modes.length === 0 ? null : (
+    <div className="flex flex-wrap gap-3">
+      {modes.map((mode) => (
+        <Button
+          className="aria-disabled:opacity-50"
+          disabled={checking !== null}
+          focusableWhenDisabled
+          key={mode}
+          onClick={() => void ask(mode)}
+          variant="outline"
+        >
+          {ACTIONS[mode].ask}
+        </Button>
+      ))}
+    </div>
+  )
+}
+
+function Outcome({
+  action: { checking, problem, result },
+  outcomeRef,
+}: {
+  readonly action: Action
+  readonly outcomeRef: RefObject<HTMLDivElement | null>
+}) {
+  return (
+    <>
+      {problem === null ? null : (
+        <p className="text-body text-destructive" role="alert">
+          {problem}
+        </p>
+      )}
+      <div
+        className="flex flex-col gap-2 outline-none empty:hidden"
+        ref={outcomeRef}
+        role="status"
+        tabIndex={-1}
+      >
+        {checking === null ? null : <p>Asking GitHub about the repository</p>}
+        {result === null ? null : <Result result={result} />}
+      </div>
+    </>
+  )
+}
+
+function Question({
+  action: { question },
+  outcomeRef,
+}: {
+  readonly action: Action
+  readonly outcomeRef: RefObject<HTMLDivElement | null>
+}) {
+  const words = ACTIONS[question.item?.mode ?? "star"]
+  const name = question.item?.body.target.repository_full_name ?? ""
+  return (
+    <RemovalDialog
+      labels={{
+        keep: words.keep,
+        remove: words.confirm,
+        pending: "Asking the server…",
+      }}
+      outcomeRef={outcomeRef}
+      removal={question}
+      title={words.title(name)}
+      variant="default"
+    >
+      {words.consequence}
+    </RemovalDialog>
+  )
+}
+
+/** What the user can do with one repository. Each action asks first. */
+export function RepositoryActions({
+  repository,
+  onDone,
+}: {
+  readonly repository: GithubRepository
+  readonly onDone: () => void
+}) {
+  const outcome = useRef<HTMLDivElement>(null)
+  const action = useRepositoryAction(repository, onDone)
+  const modes = modesFor(repository)
+  if (modes.length === 0 && action.result === null) return null
+  return (
+    <Card title="Star and track">
+      <Buttons action={action} modes={modes} />
+      <Outcome action={action} outcomeRef={outcome} />
+      <Question action={action} outcomeRef={outcome} />
+    </Card>
+  )
+}

@@ -26,12 +26,13 @@ function actionLabel(
   return problem === null ? labels.remove : "Try again"
 }
 
-/** The question before a removal, open until the server has answered. */
+/** The question before a removal or another write, open until the server has answered. */
 export function RemovalDialog<Item>({
   removal,
   title,
   labels,
   outcomeRef,
+  variant = "destructive",
   children,
 }: {
   readonly removal: ReturnType<typeof useRemoval<Item>>
@@ -39,6 +40,8 @@ export function RemovalDialog<Item>({
   readonly labels: Labels
   /** Takes the focus when the row that asked is gone. */
   readonly outcomeRef: RefObject<HTMLElement | null>
+  /** `default` for a question that takes nothing away. */
+  readonly variant?: "default" | "destructive"
   /** The consequence. */
   readonly children: ReactNode
 }) {
@@ -64,7 +67,7 @@ export function RemovalDialog<Item>({
           <AlertDialogAction
             disabled={pending}
             onClick={() => void confirm()}
-            variant="destructive"
+            variant={variant}
           >
             {actionLabel(labels, removal)}
           </AlertDialogAction>

@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright"
 import { holdSession, mockUrl } from "./session"
 import { expect, test } from "./test"
 
@@ -58,4 +59,29 @@ test("a service that is down leaves the rest of the client", async ({
   await expect(
     page.getByRole("link", { name: "Evidence at the boundary" })
   ).toBeVisible()
+})
+
+test("a repository is tracked by the keyboard after a question", async ({
+  page,
+}) => {
+  await page.goto("/github/018f0000-0000-7000-8000-000000000002")
+  await page.getByRole("button", { name: "Track…" }).press("Enter")
+  const question = page.getByRole("alertdialog", { name: "Track acme/unread?" })
+  await expect(
+    question.getByRole("button", { name: "Do not track it" })
+  ).toBeFocused()
+  // A dialog that still fades in has less contrast.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map(({ finished }) => finished))
+  )
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map(({ id }) => id)).toEqual([])
+
+  await question
+    .getByRole("button", { name: "Track it", exact: true })
+    .press("Enter")
+  await expect(page.getByText("Starred, tracked")).toBeVisible()
+  const outcome = page.getByRole("status").filter({ hasText: "It is done." })
+  await expect(outcome).toBeFocused()
+  await expect(outcome).toContainText("A backup is asked for.")
 })

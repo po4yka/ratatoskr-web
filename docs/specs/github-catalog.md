@@ -1,6 +1,6 @@
 # GitHub catalog
 
-The pages `/github`, `/github/{id}` and `/connections`: the GitHub account, the repositories of the user and the way to their analyses. They only read.
+The pages `/github`, `/github/{id}` and `/connections`: the GitHub account, the repositories of the user and the way to their analyses. The page of one repository can also star and track it.
 
 ## Availability
 
@@ -28,11 +28,20 @@ The pages `/github`, `/github/{id}` and `/connections`: the GitHub account, the 
 - The page shows the relation, the star lists, the times and what GitHub said, with the time of that state. `404` and `400` mean that there is no such repository.
 - It shows the state of the newest analysis request. Next to it, it looks up the analysis with `GET /v1/library/sources/repository/{source_id}/analysis` and links to the [reader](archive-search-reader.md). `404` means that the library has none, and any other failure can be tried again.
 - The lookup needs the capability `library.search`. Without it the page says that the library is not available, and sends no request.
-- There is no control for a star or for tracking, because the contract has no route for them yet.
+
+## Star and track
+
+- The page of a repository offers "Star at GitHub" when the user has not starred it, and "Track" when the user does not track it. A repository without a name offers neither, because GitHub is asked by the name. There is no control yet that takes a star or a track back, because the contract does not describe it.
+- A press first sends `POST /v1/gh/repositories/preview`. The page asks nothing and sends no action when `available_actions` does not have the action, when the number of the repository is another one, or when the preview fails. It says why.
+- Then a question names the repository and the consequence. The button that does it never has the first focus.
+- The confirmation sends `POST /v1/gh/repositories/actions` with the target of the preview. `idempotency_key` is a member of the body, and `confirmation_evidence_ref` is `web-confirmation:<uuid>`. Only `star` sends `account_ref`.
+- The answer `200` alone is no success. `aggregate` says whether all, a part or nothing was done, and each step that belongs to the action has its own sentence. An accepted backup is named as asked for, not as done.
+- After `github.action.in_progress`, a `5xx` or a lost answer, the question stays open and "Try again" sends the same request with the same key. After any `200`, or when the question was closed, a new attempt has a new key and a new confirmation.
+- After an answer the page reads the repository again.
 
 ## Connections
 
 - `/connections` shows the GitHub account as above. It offers no way to connect or disconnect, because no route does.
 - It says that no route tells the state of X, Instagram and Threads yet.
 
-Tests: `src/features/github/account-section.test.tsx`, `src/features/github/github-page.test.tsx`, `src/features/github/repository-page.test.tsx`, `src/features/connections/connections-page.test.tsx`, `src/app/github-route.test.tsx`, `e2e/github.spec.ts`.
+Tests: `src/features/github/account-section.test.tsx`, `src/features/github/github-page.test.tsx`, `src/features/github/repository-page.test.tsx`, `src/features/github/repository-actions.test.tsx`, `src/features/connections/connections-page.test.tsx`, `src/app/github-route.test.tsx`, `e2e/github.spec.ts`.

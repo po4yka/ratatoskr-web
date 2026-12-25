@@ -7,6 +7,9 @@ export type GithubAccount = Schemas["GithubAccount"]
 export type GithubSync = Schemas["GithubSync"]
 export type GithubRepository = Schemas["GithubRepository"]
 export type GithubList = Schemas["GithubList"]
+export type RepositoryPreview = Schemas["GithubRepositoryPreview"]
+export type RepositoryAction = Schemas["RepositoryActionRequest"]
+export type RepositoryActionResult = Schemas["RepositoryActionResult"]
 
 export interface RepositoryFilters {
   readonly relation: "starred" | "tracked" | null
@@ -21,7 +24,7 @@ function present<Answer>(answer: Answer | undefined): Answer {
   return answer
 }
 
-/** The reads of the GitHub Catalog, all through the one gateway. */
+/** The routes of the GitHub Catalog, all through the one gateway. */
 export function githubSource(gateway: Gateway) {
   const read = async <Answer>(request: GatewayRequest) =>
     present(await gateway.request<Answer>(request))
@@ -53,6 +56,20 @@ export function githubSource(gateway: Gateway) {
       read<GithubRepository>({
         path: `/v1/gh/repositories/${encodeURIComponent(id)}`,
         signal,
+      }),
+    /** Reads the repository at GitHub and changes nothing. */
+    preview: (body: Schemas["RepositoryPreviewRequest"]) =>
+      read<RepositoryPreview>({
+        path: "/v1/gh/repositories/preview",
+        method: "POST",
+        body,
+      }),
+    /** The key is a member of the body. The answer tells what became of it. */
+    act: (body: RepositoryAction) =>
+      read<RepositoryActionResult>({
+        path: "/v1/gh/repositories/actions",
+        method: "POST",
+        body,
       }),
   }
 }

@@ -9,6 +9,7 @@ import { wordsFor } from "@/lib/words"
 import { describeGithubFailure } from "./github-failure"
 import type { GithubRepository } from "./github-source"
 import { nameOf, relationOf } from "./repository-words"
+import { RepositoryActions } from "./repository-actions"
 import { useGithubSource } from "./use-github-source"
 
 const REQUEST = new Map([
@@ -95,6 +96,7 @@ export function RepositoryPage({
           {repository.description === null ? null : (
             <p className="text-body break-words">{repository.description}</p>
           )}
+          <RepositoryActions onDone={record.refresh} repository={repository} />
           <Details repository={repository} />
           <Card title="Analysis">
             <p className="text-body break-words">{requestText(repository)}</p>
