@@ -75,6 +75,19 @@ describe("the channels of the digest", () => {
 })
 
 describe("a change of a channel", () => {
+  it("says that it is on its way, and takes no second one", async () => {
+    const calls = renderDigests({
+      [digests.set("old_news")]: () => new Promise(() => {}),
+    })
+    const press = await screen.findByRole("button", {
+      name: "Switch on @old_news",
+    })
+    fireEvent.click(press)
+    expect(await screen.findByText("Sending the change")).toBeVisible()
+    fireEvent.click(press)
+    expect(writes(calls)).toHaveLength(1)
+  })
+
   it("switches a channel off, and waits for the service to say so", async () => {
     let list = [active]
     let status: "running" | "succeeded" = "running"

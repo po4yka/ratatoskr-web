@@ -11,7 +11,7 @@ import type { DigestLanguage, digestsSource } from "./digests-source"
 const isLanguage = (value: string): value is DigestLanguage =>
   Object.hasOwn(LANGUAGES, value)
 
-function RunForm({
+function RunControls({
   source,
 }: {
   readonly source: ReturnType<typeof digestsSource>
@@ -44,13 +44,7 @@ function RunForm({
 
   return (
     <>
-      <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void start()
-        }}
-      >
+      <div className="flex flex-wrap items-end gap-3">
         <SelectField
           label="Language of the digest"
           onChange={(value) => {
@@ -64,10 +58,15 @@ function RunForm({
             </option>
           ))}
         </SelectField>
-        <Button disabled={pending} focusableWhenDisabled type="submit">
+        <Button
+          disabled={pending}
+          focusableWhenDisabled
+          onClick={() => void start()}
+        >
           Make a digest
         </Button>
-      </form>
+        {pending ? <p role="status">Sending the request</p> : null}
+      </div>
       {problem === null ? null : (
         <p className="text-body text-destructive" role="alert">
           {problem}
@@ -92,7 +91,7 @@ export function RunSection({
           <p className="text-body">
             It covers the last 24 hours of the channels that are on.
           </p>
-          <RunForm source={source} />
+          <RunControls source={source} />
         </>
       ) : (
         <p className="text-body">Switch a channel on to make a digest.</p>

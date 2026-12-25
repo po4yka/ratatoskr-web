@@ -19,7 +19,6 @@ export function ChannelForm({
   return (
     <form
       className="flex flex-wrap items-end gap-3"
-      noValidate
       onSubmit={(event) => {
         event.preventDefault()
         const name = channelNameOf(typed)
@@ -40,10 +39,12 @@ export function ChannelForm({
           autoCapitalize="none"
           autoComplete="off"
           id={id}
+          maxLength={60}
           onChange={(event) => {
             setIsWrong(false)
             setTyped(event.target.value)
           }}
+          required
           spellCheck={false}
           value={typed}
         />
@@ -64,6 +65,7 @@ export function ChannelForm({
       <Button disabled={pending} focusableWhenDisabled type="submit">
         Add the channel
       </Button>
+      {pending ? <p role="status">Sending the change</p> : null}
     </form>
   )
 }
