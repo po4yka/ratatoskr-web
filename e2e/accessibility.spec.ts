@@ -57,6 +57,12 @@ const routes = [
     content: "A second document",
   },
   {
+    name: "capture",
+    path: "/capture",
+    credential: "owner-credential",
+    content: "Capture a PDF file",
+  },
+  {
     name: "capture operation",
     path: "/operations/018f0000-0000-7000-8000-000000000103",
     credential: "owner-credential",

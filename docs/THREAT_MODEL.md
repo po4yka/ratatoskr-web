@@ -28,10 +28,14 @@ Platform endpoint, connected provider account state, and the integrity of the sh
   diagnostics export; tokens and credentialed endpoints redacted.
 - **Destructive-action surprise:** name the object and consequence, require confirmation, check
   capability, carry an idempotency key, and never make it the default focus.
+- **File upload:** the client sends one PDF, in chunks and only through the gateway, after its size and
+  its first bytes are checked. These checks save a useless request; Platform checks the size, the digest
+  and the type again and decides. The client never renders the file, never stores it, and never sends or
+  logs its name.
 - **Supply-chain attack:** lockfile, reviewed dependencies, pinned actions, audited builds, and a
   dependency budget — every dependency here ships to a browser.
 - **Deep-link abuse:** a deep link names a record and carries no token; an unauthenticated one
   resolves through normal authentication rather than granting a view.
 
-Re-review before adding a service worker, offline storage of archive content, file upload, embedded
-third-party media, an OAuth flow inside the browser, or any remote configuration.
+Re-review before adding a service worker, offline storage of archive content, the upload of
+another kind of file, embedded third-party media, an OAuth flow inside the browser, or any remote configuration.

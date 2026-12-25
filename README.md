@@ -50,7 +50,7 @@ response.
 - unified search across articles, repositories, social sources, and AI archives;
 - reader and detail views with provenance, warnings, and extraction quality visible;
 - collections, tags, and manual curation;
-- capture by URL, and capture review for what the other clients queued;
+- capture by URL or PDF file, and capture review for what the other clients queued;
 - GitHub catalog: tracked repositories, stars, lists, watches, and desired backup state;
 - Git Vault: snapshots, integrity results, and restore verification evidence;
 - operation monitoring — accepted, running, completed with warnings, failed;
@@ -200,7 +200,8 @@ density are requirements rather than polish:
 4. ~~Implement search and the article reader against a local Platform.~~ Done against the mock
    Platform. The API gives no extraction warnings yet, so the reader shows none.
 5. ~~Add collections and tags.~~ Done against the mock Platform.
-6. ~~Add operation tracking with streaming and a polling fallback.~~ Done, with capture by URL.
+6. ~~Add operation tracking with streaming and a polling fallback.~~ Done, with capture by URL
+   and of a PDF file.
 7. Add the GitHub catalog and Git Vault views, including restore verification evidence. The GitHub
    catalog reads live routes. The Git Vault view exists and renders fixtures.
 8. Add social and AI-archive browsing with truthful provenance. The Claude archive, Threads

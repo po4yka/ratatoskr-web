@@ -19,7 +19,7 @@
    tags. Nested and smart collections, public links, and collaborators remain
    deferred server-side follow-ups.
 8. ~~Add capture by URL and operation tracking with streaming and polling recovery.~~ Done against
-   `/v1/captures` and `/v1/operations`.
+   `/v1/captures` and `/v1/operations`. A PDF file goes in chunks to `/v1/captures/files`.
 9. ~~Add the GitHub catalog and Git Vault views, including restore verification evidence.~~ The
    GitHub account, catalog and detail views read the `/v1/gh` routes. The Git Vault mirror, snapshot,
    manifest-digest and restore-drill views are a fixture-backed first slice, because the Edge contract

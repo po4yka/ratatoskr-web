@@ -1,5 +1,5 @@
 import type { Gateway } from "@/api/gateway/client"
-import { sha256Hex } from "./digest"
+import { sha256Hex } from "@/lib/digest"
 
 /*
  * The /v1/notes wire shapes. The pinned Edge contract has no notes route yet,
