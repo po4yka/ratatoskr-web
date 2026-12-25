@@ -28,9 +28,11 @@ export default defineConfig({
       env: { MOCK_PLATFORM_PORT: "4310", MOCK_WEB_ORIGIN: appUrl },
     },
     {
-      command: "npm run dev -- --host 127.0.0.1 --port 4173 --strictPort",
+      // The bundle that is deployed, with the headers that nginx sends.
+      command:
+        "npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
       url: appUrl,
-      timeout: 20_000,
+      timeout: 60_000,
       reuseExistingServer: false,
       env: { RATATOSKR_PLATFORM_URL: platformUrl },
     },

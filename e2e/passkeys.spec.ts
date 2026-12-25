@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright"
-import { expect, test, type Page } from "@playwright/test"
+import type { Page } from "@playwright/test"
 import { mockUrl } from "./session"
+import { expect, test } from "./test"
 
 // WebAuthn takes a host name and no address, so these tests use `localhost`.
 const client = "http://localhost:4173"

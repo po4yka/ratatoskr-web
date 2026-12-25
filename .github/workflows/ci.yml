@@ -18,11 +18,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
   # On a pull request the newest push is the only one whose answer matters, and cancelling the
   # superseded run is what makes the queue keep up. On `main` it is the opposite: a cancelled run
-  # leaves that commit with no verdict at all, and `main` is the branch whose history is supposed to
-  # record whether each commit passed.
+  # leaves that commit with no verdict and no artifact. A group keeps only one waiting run and cancels
+  # the others also without `cancel-in-progress`, so on `main` each commit is a group of its own.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -64,6 +64,12 @@ jobs:
         run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run build
+      # The check of the archive runs here on every pull request. Only the job `release` publishes.
+      - run: npm run bundle
+      # The bundle has no package metadata left, so the SBOM comes from the packages that it was built
+      # from: the tree of `dependencies`.
+      - name: SBOM of the packages in the bundle
+        run: npm sbom --omit dev --sbom-format spdx > release/sbom.spdx.json
 
       # shadscan audits the tree for the UI fundamentals a shadcn app is supposed to have: error
       # states with a wired retry, document metadata, keyboard entry points, contrast and target
@@ -102,3 +108,91 @@ jobs:
           fi
           echo "the two lists are identical:"
           echo "$in_ci" | awk '{print "  " $0}'
+
+      # The last step, so only a commit that passed the whole gate has something to publish.
+      - name: Hand the bundle to the release job
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-bundle
+          path: release/
+          if-no-files-found: error
+          retention-days: 7
+
+  # `ghcr.io/po4yka/ratatoskr-web:sha-<commit>`, which Ansible in ratatoskr-workspace installs
+  # (docs/specs/release-bundle.md). The push follows `reusable-release-artifact.yml` there, which
+  # builds linux/arm64 binaries and so cannot build this. The job has no checkout and runs no npm:
+  # nothing from the dependency tree runs next to a token that can publish.
+  release:
+    needs: gate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      packages: write      # push to ghcr.io
+      id-token: write      # the OIDC token the attestation is signed with; no key is stored anywhere
+      attestations: write  # record the attestation against the repository
+
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-bundle
+          path: release
+
+      - name: Exactly the three files, and the archive is the one that was checked
+        working-directory: release
+        run: |
+          set -euo pipefail
+          diff <(printf '%s\n' SHA256SUMS sbom.spdx.json web-bundle.tar.gz) <(find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort)
+          sha256sum --strict --check SHA256SUMS
+
+      - name: Install oras
+        uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
+
+      - name: Push, unless this commit already has an artifact
+        id: push
+        working-directory: release
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          ref="$image:sha-$GITHUB_SHA"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          # Through stdin, so the token is never an argument in the process list.
+          printf '%s' "$REGISTRY_TOKEN" | oras login ghcr.io -u "$ACTOR" --password-stdin
+
+          # A published tag never moves: a re-run for the same commit reports the existing digest and
+          # publishes nothing.
+          if existing=$(oras manifest fetch --descriptor "$ref" 2>/dev/null); then
+            digest=$(printf '%s' "$existing" | jq -r .digest)
+            echo "::notice::$ref already exists at $digest; nothing is published"
+            echo "attest=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          digest=$(oras push "$ref" \
+            --artifact-type application/vnd.ratatoskr.web-bundle.v1 \
+            --annotation "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --format go-template='{{.digest}}' \
+            web-bundle.tar.gz:application/gzip \
+            SHA256SUMS:text/plain \
+            sbom.spdx.json:application/spdx+json)
+          case "$digest" in
+            sha256:*) ;;
+            *) echo "::error::could not read the pushed digest, got '$digest'"; exit 1 ;;
+          esac
+          echo "published $ref at $digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "attest=true" >> "$GITHUB_OUTPUT"
+
+      - name: Attest that this workflow built this digest
+        if: steps.push.outputs.attest == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.push.outputs.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true

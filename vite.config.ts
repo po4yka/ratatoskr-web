@@ -3,6 +3,7 @@ import path from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
+import { securityHeaders } from "./scripts/security-headers.ts"
 
 /**
  * The session is a cookie of the origin that serves the client, so the page and
@@ -19,7 +20,9 @@ const proxy = {
 // https://vite.dev/config/
 export default defineConfig({
   server: { proxy },
-  preview: { proxy },
+  // The built bundle gets the headers that nginx sends. The dev server does not,
+  // because Vite puts styles and its reload code inline.
+  preview: { proxy, headers: securityHeaders() },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -29,7 +32,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
     css: true,
     // The drift tests deliberately mutate the pinned contract file for the
     // seconds their subprocess runs, and other API tests read that same

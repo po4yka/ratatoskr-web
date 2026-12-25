@@ -91,6 +91,20 @@ export default defineConfig([
     },
   },
   {
+    // `e2e/test.ts` fails a test whose page breaks the Content Security Policy.
+    files: ["e2e/**/*.spec.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          name: "@playwright/test",
+          importNames: ["test"],
+          message: "Take `test` from ./test, which watches the policy.",
+        },
+      ],
+    },
+  },
+  {
     files: ["**/*.test.{ts,tsx}", "**/*.setup.ts"],
     languageOptions: {
       globals: { ...globals.browser, ...globals.node },

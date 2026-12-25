@@ -66,11 +66,17 @@ npm run format:check
 npm run test
 npm run test:e2e
 npm run build
+npm run bundle
 npm run audit:ui -- --fail-under 79
 ```
 
 This list and the one in `.github/workflows/ci.yml` are the same list, and the gate checks that they
 are. If they drift, this file is the one that is wrong.
+
+`npm run test:e2e` builds the client and runs the browser against that bundle, with the headers that nginx
+sends. `npm run bundle` packs `dist/` into `release/` and checks the archive. It needs `python3`. The job
+`release` publishes that archive for each commit on `main`. [release-bundle](docs/specs/release-bundle.md)
+says what it holds and who reads the headers.
 
 `npm audit --omit=dev --audit-level=high` runs after them. It asks about what a user actually
 downloads; the build tooling is covered by Dependabot alerts.
