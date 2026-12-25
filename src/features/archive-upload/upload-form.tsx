@@ -4,6 +4,7 @@ import { Link } from "react-router"
 import { UploadProgress } from "@/components/upload-progress"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { waitText } from "@/lib/wait-text"
 import { importPath, type UploadTarget } from "./upload-target"
 import type { UploadProblem } from "./upload-words"
 import { useArchiveUpload } from "./use-archive-upload"
@@ -43,8 +44,19 @@ function Failure({
 
 const PENDING = { read: "Reading the file…", send: "Sending the file…" }
 
+/** A shorter wait would only flicker. */
+const SHOWN_SECONDS = 5
+
+function WaitNote({ seconds }: { readonly seconds: number | null }) {
+  return seconds === null || seconds < SHOWN_SECONDS ? null : (
+    <p className="mt-2 text-caption text-muted-foreground">
+      {`The server takes only some requests in a minute. The upload goes on by itself in ${waitText(seconds)}.`}
+    </p>
+  )
+}
+
 function Buttons({
-  upload: { read, sent, size, stop },
+  upload: { read, sent, size, wait, stop },
   onStopped,
 }: {
   readonly upload: Upload
@@ -58,8 +70,8 @@ function Buttons({
           ? PENDING[read === null ? "send" : "read"]
           : "Import the export"}
       </Button>
-      {/* After the last chunk the import can have started. */}
-      {pending && sent < size ? (
+      {/* After the last chunk the import can have started, but not in a wait. */}
+      {pending && (sent < size || wait !== null) ? (
         <Button
           onClick={() => {
             // The button goes, so the focus moves to what happened.
@@ -131,6 +143,7 @@ export function UploadForm({ target }: { readonly target: UploadTarget }) {
         />
       )}
       {pending ? <UploadProgress read={read} sent={sent} size={size} /> : null}
+      <WaitNote seconds={upload.wait} />
       <p
         className="mt-2 text-body outline-none empty:hidden"
         ref={outcome}

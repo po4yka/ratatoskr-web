@@ -15,11 +15,14 @@ export function useArchiveUpload(target: UploadTarget) {
   const [read, setRead] = useState<number | null>(null)
   /** The bytes that arrived, or null when nothing is sent. */
   const [sent, setSent] = useState<number | null>(null)
+  /** The seconds that the server asked to wait, or null. */
+  const [wait, setWait] = useState<number | null>(null)
   const [stopped, setStopped] = useState(false)
   const attempt = useRef(1)
   const running = useRef<AbortController | null>(null)
   /** The last request is on its way, so a stop would come too late. */
   const isEnding = useRef(false)
+  const isWaiting = useRef(false)
 
   // A page that goes away sends no end, so it starts no import.
   useEffect(() => () => running.current?.abort(), [])
@@ -27,6 +30,7 @@ export function useArchiveUpload(target: UploadTarget) {
   function clear() {
     setRead(null)
     setSent(null)
+    setWait(null)
   }
 
   function choose(chosen: File | null) {
@@ -44,6 +48,12 @@ export function useArchiveUpload(target: UploadTarget) {
         attempt: attempt.current,
         signal,
         onRead: setRead,
+        onWait(seconds) {
+          // A request that was refused has started nothing, so a stop helps.
+          isWaiting.current = seconds !== null
+          // The wait of an upload that was stopped ends too, and is not shown.
+          if (!signal.aborted) setWait(seconds)
+        },
         onSent(bytes) {
           setRead(null)
           isEnding.current = bytes === chosen.size
@@ -61,6 +71,7 @@ export function useArchiveUpload(target: UploadTarget) {
     const controller = new AbortController()
     running.current = controller
     isEnding.current = false
+    isWaiting.current = false
     setProblem(null)
     setStopped(false)
     const wrong = await problemOf(file, target)
@@ -82,7 +93,7 @@ export function useArchiveUpload(target: UploadTarget) {
   }
 
   function stop() {
-    if (isEnding.current) return
+    if (isEnding.current && !isWaiting.current) return
     running.current?.abort()
     running.current = null
     clear()
@@ -94,6 +105,7 @@ export function useArchiveUpload(target: UploadTarget) {
     problem,
     read,
     sent,
+    wait,
     stopped,
     choose,
     submit,

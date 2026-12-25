@@ -2,6 +2,7 @@ import type { Gateway, GatewayRequest } from "@/api/gateway/client"
 import type { HttpApiError } from "@/api/gateway/errors"
 import { digestFile, UnreadableFile } from "@/lib/file-digest"
 import { isUnclear } from "@/lib/request-failure"
+import { askPatiently, type Patience } from "./patient-request"
 import type { UploadSchemas, UploadTarget } from "./upload-target"
 
 /** How often in a row a chunk may fail before the user has to decide. */
@@ -48,12 +49,11 @@ export class UploadFailure extends Error {
   }
 }
 
-export interface ArchiveUpload {
+export interface ArchiveUpload extends Patience {
   readonly target: UploadTarget
   readonly file: File
   /** 1, and one more each time the import of the same file is started anew. */
   readonly attempt: number
-  readonly signal: AbortSignal
   /** The bytes read for the digest. Nothing is sent before its end. */
   readonly onRead: (bytes: number) => void
   /** With all bytes the last request follows, and nothing can be stopped. */
@@ -106,7 +106,10 @@ export async function sendArchive(
 
   async function ask<T>(stage: Stage, request: GatewayRequest): Promise<T> {
     try {
-      const answer = await gateway.request<T>(request)
+      const answer = await askPatiently(
+        () => gateway.request<T>(request),
+        upload
+      )
       if (answer === undefined) throw new Error("The answer was empty.")
       return answer
     } catch (failure) {
@@ -180,7 +183,7 @@ export async function sendArchive(
   }
   onSent(file.size)
 
-  // It has no signal: an import that may have started cannot be taken back here.
+  // The request has no signal: an import that may have started cannot be taken back here.
   const body: UploadSchemas["UploadFinalizeRequest"] = { resumption_token }
   try {
     const { outcome } = await ask<UploadSchemas["UploadCompletionOutcome"]>(
