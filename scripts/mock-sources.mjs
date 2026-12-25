@@ -57,8 +57,25 @@ const social = ["threads", "instagram"].flatMap((provider) => {
   ]
 })
 
+const mirrors = example("vault/mirrors")
+const vault = [
+  ["/v1/vault/overview", example("vault/overview")],
+  ["/v1/vault/mirrors", mirrors],
+  ["/v1/vault/drills", example("vault/drills")],
+  ...mirrors.items.flatMap((mirror) => [
+    [`/v1/vault/mirrors/${mirror.mirror_id}`, mirror],
+    [
+      `/v1/vault/mirrors/${mirror.mirror_id}/snapshots`,
+      mirror.last_snapshot === null
+        ? { items: [], next_cursor: null }
+        : example("vault/snapshots"),
+    ],
+  ]),
+]
+
 const records = new Map([
   ...social,
+  ...vault,
   ["/v1/gh/account", account],
   ["/v1/gh/lists", lists],
   ...[analyzed, unread].map((item) => [`/v1/gh/repositories/${item.id}`, item]),

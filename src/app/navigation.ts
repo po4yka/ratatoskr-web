@@ -52,7 +52,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     id: "vault",
     label: "Git Vault",
     path: "/vault",
-    requires: "vault.git",
+    service: "vault",
   },
   {
     id: "notes",
