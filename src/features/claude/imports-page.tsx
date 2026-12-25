@@ -1,8 +1,9 @@
 import { useCallback } from "react"
+import { Counts } from "@/components/counts"
 import { CursorList } from "@/components/cursor-list"
 import { When } from "@/features/sessions/site-session-group"
 import { useCursorList } from "@/lib/use-cursor-list"
-import { wordsFor } from "@/lib/words"
+import { spaced, wordsFor } from "@/lib/words"
 import { ArchiveView } from "./archive-view"
 import type { ClaudeImport } from "./claude-source"
 import { describeClaudeFailure } from "./claude-words"
@@ -24,9 +25,6 @@ const COVERAGE = new Map([
 ])
 const ACQUISITION = new Map([["consumer_export", "Export of Claude"]])
 
-/** The codes and the names of the counts are words with underscores. */
-const spaced = (code: string) => code.replaceAll("_", " ")
-
 function Completeness({
   completeness,
 }: {
@@ -35,7 +33,9 @@ function Completeness({
   if (completeness === null)
     return <p className="text-body">There is no report yet.</p>
   const { status, warnings, unconfirmed_part_names, counts } = completeness
-  const found = Object.entries(counts).filter(([, count]) => count > 0)
+  const found = Object.fromEntries(
+    Object.entries(counts).filter(([, count]) => count > 0)
+  )
   return (
     <>
       <p className="text-body break-words">{wordsFor(COVERAGE, status)}</p>
@@ -49,14 +49,7 @@ function Completeness({
           {`Files of the export that are not proven to have arrived: ${unconfirmed_part_names.join(", ")}.`}
         </p>
       )}
-      <ul
-        aria-label="What the import found"
-        className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted-foreground"
-      >
-        {found.map(([name, count]) => (
-          <li key={name}>{`${spaced(name)}: ${count.toLocaleString()}`}</li>
-        ))}
-      </ul>
+      <Counts counts={found} label="What the import found" />
     </>
   )
 }

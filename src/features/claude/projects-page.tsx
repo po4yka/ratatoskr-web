@@ -7,7 +7,9 @@ import { When } from "@/features/sessions/site-session-group"
 import { SourceAnalysis } from "@/features/source-analysis/source-analysis"
 import { useCursorList } from "@/lib/use-cursor-list"
 import { useList } from "@/lib/use-list"
-import { ArchiveView, Entry, PlainLink, UpstreamNote } from "./archive-view"
+import { Entry } from "@/components/entry"
+import { PlainLink } from "@/components/plain-link"
+import { ArchiveView, UpstreamNote } from "./archive-view"
 import type { ClaudeProjectDetail } from "./claude-source"
 import {
   ARCHIVE,

@@ -6,7 +6,8 @@ import { When } from "@/features/sessions/site-session-group"
 import { useCursorList } from "@/lib/use-cursor-list"
 import { useList } from "@/lib/use-list"
 import { uuidOf } from "@/lib/uuid"
-import { ArchiveView, Entry, UpstreamNote } from "./archive-view"
+import { Entry } from "@/components/entry"
+import { ArchiveView, UpstreamNote } from "./archive-view"
 import {
   ARCHIVE,
   conversationTitle,

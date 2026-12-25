@@ -75,6 +75,7 @@ ratatoskr-web/
 │   │   ├── connections
 │   │   ├── source-analysis
 │   │   ├── claude
+│   │   ├── social
 │   │   ├── notes
 │   │   ├── sites
 │   │   ├── social-ai-archive
@@ -219,7 +220,7 @@ completes invalidates the searches and collections it touched.
 /vault[/:id]              snapshots, integrity, restore verification
 /notes[/:id]              Obsidian vaults, and /notes/conflicts/:id
 /sites[/:id]              site administration, and /sites/:id/sign-in for the consent page
-/social/:provider[/:id]   X, Instagram and Threads posts
+/social/:provider[/:id]   Threads, Instagram and X posts
 /archives/:provider/...   ChatGPT and Claude archives
 /connections              provider accounts
 /operations/:id           user operation monitoring

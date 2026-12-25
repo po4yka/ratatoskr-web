@@ -1,4 +1,4 @@
-export type SocialProvider = "x" | "instagram" | "threads"
+export type SocialProvider = "x"
 export type AiProvider = "chatgpt"
 export type Provider = SocialProvider | AiProvider
 
@@ -89,20 +89,6 @@ export const fixtureSocialAiArchiveSnapshot: SocialAiArchiveSnapshot = {
       provider: "x",
       author: "export-owner",
       text: "A post not in a folder.",
-      provenance: "import",
-    },
-    {
-      id: "instagram-capture",
-      provider: "instagram",
-      author: "archive-owner",
-      text: "An explicit capture remains distinct from a bookmark.",
-      provenance: "explicit_capture",
-    },
-    {
-      id: "threads-import",
-      provider: "threads",
-      author: "export-owner",
-      text: "An imported Threads post has no inferred article.",
       provenance: "import",
     },
   ],

@@ -258,6 +258,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/captures/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start to send a file for capture
+         * @description Opens a session that takes a PDF file of at most 50 MiB in chunks. The same key and declaration return the session that lives.
+         */
+        post: operations["openFileCapture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/captures/files/{token}/chunks/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Send one chunk of a file
+         * @description Stores the chunk with this index. The same chunk can be sent again.
+         */
+        put: operations["putFileCaptureChunk"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/captures/files/{token}/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Capture the file that arrived
+         * @description Checks the size, the digest and the type of the whole file and starts its capture. A repeat returns the same operation.
+         */
+        post: operations["finalizeFileCapture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/captures/files/{token}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read which chunks of a file arrived
+         * @description Names the stored chunks, so a client goes on after a lost connection.
+         */
+        get: operations["readFileCaptureStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/channel-digests/results": {
         parameters: {
             query?: never;
@@ -786,6 +866,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/instagram/data-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the data exports
+         * @description The data exports that the user sent, the one that arrived last first.
+         */
+        get: operations["listInstagramDataExports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/instagram/data-exports/{data_export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one data export
+         * @description One data export, and what its import found.
+         */
+        get: operations["readInstagramDataExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/instagram/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the archived posts
+         * @description The captured and imported posts, newest first. A post that the user captured and also imported is two entries.
+         */
+        get: operations["listInstagramPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/instagram/posts/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one post
+         * @description One archived post of the user.
+         */
+        get: operations["readInstagramPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/library/collections": {
         parameters: {
             query?: never;
@@ -1252,6 +1412,8 @@ export interface paths {
          * @description Records a request to stop one of your operations and delivers it to the service executing the work, which stops cooperatively and reports the outcome like any other progress report. The response carries the operation's CURRENT state, never the requested one: between the request and the confirmation the operation keeps whatever status its work has actually reached.
          *
          *     The route is idempotent without an `Idempotency-Key`. Cancelling twice queues one stop request, and cancelling an operation that already finished answers with its outcome as plain truth - a `succeeded` capture stays `succeeded`.
+         *
+         *     Until an archive is on its way to its importer, Platform ends the import itself: the answer is `200` with the operation `cancelled`, and the upload is gone.
          *
          *     Not every service can stop its work. Offer this only while the operation says `cancellable`; a request for a running operation that does not answers `409`.
          */
@@ -1892,6 +2054,86 @@ export interface paths {
          * @description Projects four sanitized public component groups from cached observations. It performs no request-time dependency probes and is not the operator health surface.
          */
         get: operations["readPublicStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/threads/data-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the data exports
+         * @description The data exports that the user sent, the one that arrived last first.
+         */
+        get: operations["listThreadsDataExports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/threads/data-exports/{data_export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one data export
+         * @description One data export, and what its import found.
+         */
+        get: operations["readThreadsDataExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/threads/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the archived posts
+         * @description The captured and imported posts, newest first. One post is one entry, however often it was captured or imported.
+         */
+        get: operations["listThreadsPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/threads/posts/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one post
+         * @description One archived post of the user.
+         */
+        get: operations["readThreadsPost"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2900,7 +3142,10 @@ export interface components {
             lists: components["schemas"]["GithubListReference"][];
             /** @description The last push. */
             pushed_at: components["schemas"]["WireTimestamp"] | null;
-            /** @description The identity with which the library names the repository, for the way to its analysis. */
+            /**
+             * Format: uuid
+             * @description The identity with which the library names the repository, for the way to its analysis.
+             */
             source_id: string;
             /** @description Whether the user stars it now. */
             starred: boolean;
@@ -2957,6 +3202,163 @@ export interface components {
          * @example eyJvYnNlcnZlZF9hdCI6IjIwMjYtMDgtMjdUMDk6MDA6MDBaIn0
          */
         InspectionCursor: string;
+        /** @description How a post came into the archive, and what that proves. */
+        InstagramAcquisition: {
+            /**
+             * Format: uuid
+             * @description The first data export that named the post.
+             */
+            data_export_id: string | null;
+            /** @description For example `browser_extension`, `sent_link` or `data_export`. */
+            method: string;
+            /**
+             * @description `explicit_user_capture` or `export_observation`. Neither says that the post is in the Saved list at
+             *     Instagram now.
+             */
+            saved_authority: string;
+        };
+        /** @description The newest observation of a post. */
+        InstagramAvailability: {
+            /** @description When it was observed. */
+            observed_at: components["schemas"]["WireTimestamp"] | null;
+            /** @description For example `available`, `deleted` or `private_or_inaccessible`; `unknown` without an observation. */
+            state: string;
+        };
+        /** @description One data export that the user sent. */
+        InstagramDataExport: {
+            /** @description How the export compares with the captures, or `null` before that was checked. */
+            completeness: components["schemas"]["InstagramExportCompleteness"] | null;
+            /**
+             * Format: uuid
+             * @description The identity of the import.
+             */
+            data_export_id: string;
+            /** @description Why the import failed. */
+            failure: string | null;
+            /** @description When the archive arrived. The listing follows this time. */
+            received_at: components["schemas"]["WireTimestamp"];
+            /** @description What the parser found, or `null` before it ran. */
+            records: components["schemas"]["InstagramExportRecords"] | null;
+            /**
+             * Format: int64
+             * @description The size of the archive.
+             */
+            size_bytes: number;
+            /** @description `received`, `inspected`, `parsed`, `reconciled` or `failed`. */
+            state: string;
+        };
+        /** @description One page of a listing, the first entry first. */
+        InstagramDataExportPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["InstagramDataExport"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description How a data export compares with the captures of the user. */
+        InstagramExportCompleteness: {
+            /**
+             * Format: int64
+             * @description Captured posts that the export does not name.
+             */
+            capture_only: number;
+            /** @description The categories found in the archive. */
+            categories: string[];
+            /** @description What the comparison does not prove. A client shows it with the counts. */
+            disclaimer: string;
+            /**
+             * Format: int64
+             * @description Posts only in the export.
+             */
+            export_only: number;
+            /**
+             * Format: int64
+             * @description Posts in the export and in the captures.
+             */
+            matched: number;
+            /**
+             * Format: int64
+             * @description Captures without an identity to compare.
+             */
+            not_comparable: number;
+            /** @description Codes of what the import did not understand. */
+            warnings: string[];
+        };
+        /** @description What a data export brought. */
+        InstagramExportRecords: {
+            /**
+             * Format: int64
+             * @description Entries that are posts.
+             */
+            posts: number;
+            /**
+             * Format: int64
+             * @description Entries that were kept and not understood.
+             */
+            unknown_records: number;
+            /**
+             * Format: int64
+             * @description Files that no parser reads.
+             */
+            unknown_sections: number;
+        };
+        /** @description One post in the listing. */
+        InstagramListedPost: {
+            /** @description How the post came into the archive. */
+            acquisition: components["schemas"]["InstagramAcquisition"];
+            /** @description The author that a data export names. `null` for a saved link. */
+            author: string | null;
+            /** @description The newest observation of the post at Instagram. */
+            availability: components["schemas"]["InstagramAvailability"];
+            /** @description When the user captured it, or the time that the export gives. */
+            collected_at: components["schemas"]["WireTimestamp"];
+            /** @description The start of the text. Always `null` today: neither a saved link nor an export has one. */
+            excerpt: string | null;
+            /** @description The known media items. Empty while nothing is known. */
+            media: components["schemas"]["InstagramMedia"][];
+            /** @description The link to the post. */
+            permalink: string;
+            /**
+             * Format: uuid
+             * @description The identity of the post, also for the way to its analysis.
+             */
+            source_id: string;
+        };
+        /** @description One page of a listing, the first entry first. */
+        InstagramListedPostPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["InstagramListedPost"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description One media item of a post. */
+        InstagramMedia: {
+            /** @description Whether the archive holds the bytes. */
+            archived: boolean;
+            /** @description `image`, `video`, `carousel`, `reel` or `unknown`. */
+            type: string;
+        };
+        /** @description One post. */
+        InstagramPost: {
+            /** @description How the post came into the archive. */
+            acquisition: components["schemas"]["InstagramAcquisition"];
+            /** @description The author that a data export names. `null` for a saved link. */
+            author: string | null;
+            /** @description The newest observation of the post at Instagram. */
+            availability: components["schemas"]["InstagramAvailability"];
+            /** @description When the user captured it, or the time that the export gives. */
+            collected_at: components["schemas"]["WireTimestamp"];
+            /** @description The known media items. Empty while nothing is known. */
+            media: components["schemas"]["InstagramMedia"][];
+            /** @description The link to the post. */
+            permalink: string;
+            /**
+             * Format: uuid
+             * @description The identity of the post, also for the way to its analysis.
+             */
+            source_id: string;
+            /** @description The whole text. Always `null` today, like the excerpt. */
+            text: string | null;
+        };
         /** @description One accepted analysis. */
         LibraryAnalysis: {
             /**
@@ -4298,6 +4700,158 @@ export interface components {
          * @example user:018f0000-0000-7000-8000-000000000005
          */
         TenantRef: string;
+        /** @description How a post came into the archive, and what that proves. */
+        ThreadsAcquisition: {
+            /**
+             * Format: uuid
+             * @description The first data export that named the post.
+             */
+            data_export_id: string | null;
+            /** @description For example `browser_extension`, `sent_link` or `data_export`. */
+            method: string;
+            /**
+             * @description `explicit_user_capture` or `export_observation`. Neither says that the post is in the Saved list at
+             *     Threads now.
+             */
+            saved_authority: string;
+        };
+        /** @description The newest observation of a post. */
+        ThreadsAvailability: {
+            /** @description When it was observed. */
+            observed_at: components["schemas"]["WireTimestamp"] | null;
+            /** @description For example `available`, `deleted` or `private_or_inaccessible`; `unknown` without an observation. */
+            state: string;
+        };
+        /** @description One data export that the user sent. */
+        ThreadsDataExport: {
+            /** @description How the export compares with the captures, or `null` before that was checked. */
+            completeness: components["schemas"]["ThreadsExportCompleteness"] | null;
+            /**
+             * Format: uuid
+             * @description The identity of the import.
+             */
+            data_export_id: string;
+            /** @description Why the import failed. */
+            failure: string | null;
+            /** @description When the archive arrived. The listing follows this time. */
+            received_at: components["schemas"]["WireTimestamp"];
+            /** @description What the import stored, or `null` until it completed. */
+            records: components["schemas"]["ThreadsExportRecords"] | null;
+            /**
+             * Format: int64
+             * @description The size of the archive.
+             */
+            size_bytes: number;
+            /** @description `running`, `completed`, `completed_with_warnings` or `failed`. */
+            state: string;
+        };
+        /** @description One page of a listing, the first entry first. */
+        ThreadsDataExportPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["ThreadsDataExport"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description How a data export compares with the captures of the user. */
+        ThreadsExportCompleteness: {
+            /**
+             * Format: uint64
+             * @description Captured posts that the export does not name.
+             */
+            capture_only: number;
+            /** @description What the comparison does not prove. A client shows it with the counts. */
+            disclaimer: string;
+            /**
+             * Format: uint64
+             * @description Posts only in the export.
+             */
+            export_only: number;
+            /**
+             * Format: uint64
+             * @description Posts in the export and in the captures.
+             */
+            matched: number;
+            /**
+             * Format: uint64
+             * @description Captures without an identity to compare.
+             */
+            not_comparable: number;
+            /** @description Codes of what the import did not understand. */
+            warnings: string[];
+        };
+        /** @description What a data export brought. */
+        ThreadsExportRecords: {
+            /**
+             * Format: uint64
+             * @description Distinct posts.
+             */
+            posts: number;
+            /**
+             * Format: int64
+             * @description All records: posts, relations and the files that no parser reads.
+             */
+            processed: number;
+        };
+        /** @description One post in the listing. */
+        ThreadsListedPost: {
+            /** @description How the post came into the archive. */
+            acquisition: components["schemas"]["ThreadsAcquisition"];
+            /** @description The handle in the permalink. Threads did not confirm it. */
+            author: string | null;
+            /** @description The newest observation of the post at Threads. */
+            availability: components["schemas"]["ThreadsAvailability"];
+            /** @description When it first came into the archive. The listing follows this time. */
+            collected_at: components["schemas"]["WireTimestamp"];
+            /** @description The first 280 characters of the text, or `null` when the archive has none. */
+            excerpt: string | null;
+            /** @description Always empty today, because the service records no media of a post yet. */
+            media: unknown[];
+            /** @description The link to the post. */
+            permalink: string;
+            /**
+             * Format: uuid
+             * @description The identity of the post, also for the way to its analysis.
+             */
+            source_id: string;
+        };
+        /** @description One page of a listing, the first entry first. */
+        ThreadsListedPostPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["ThreadsListedPost"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description One post. */
+        ThreadsPost: {
+            /** @description How the post came into the archive. */
+            acquisition: components["schemas"]["ThreadsAcquisition"];
+            /** @description The handle in the permalink. Threads did not confirm it. */
+            author: string | null;
+            /** @description The newest observation of the post at Threads. */
+            availability: components["schemas"]["ThreadsAvailability"];
+            /** @description When it first came into the archive. The listing follows this time. */
+            collected_at: components["schemas"]["WireTimestamp"];
+            /** @description Always empty today, because the service records no media of a post yet. */
+            media: unknown[];
+            /** @description The link to the post. */
+            permalink: string;
+            /** @description The posts that this one refers to. */
+            relations: components["schemas"]["ThreadsRelation"][];
+            /**
+             * Format: uuid
+             * @description The identity of the post, also for the way to its analysis.
+             */
+            source_id: string;
+            /** @description The whole text, as plain text that can contain markup, or `null` when the archive has none. */
+            text: string | null;
+        };
+        /** @description How a post refers to another one. */
+        ThreadsRelation: {
+            /** @description The kind at Threads, for example `reply` or `quote`. */
+            relation_kind: string;
+            /** @description The identity of the other post at Threads. */
+            target_post_id: string;
+        };
         /**
          * TraceId
          * @description W3C Trace Context `trace-id`: 32 lowercase hex characters.
@@ -4984,6 +5538,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description The import was cancelled, with the code `platform.ai_archive.cancelled`. Permanent for this operation. An open or a chunk also gets `409` when it contradicts what is stored. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description The host has no room for this archive now, with the code `platform.ai_archive.storage_full`. The operation stays, so the same request can succeed later. */
             503: {
                 headers: {
@@ -5037,6 +5600,15 @@ export interface operations {
             };
             /** @description The bound session is unavailable to this device. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The import was cancelled, with the code `platform.ai_archive.cancelled`. Permanent for this operation. An open or a chunk also gets `409` when it contradicts what is stored. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5111,6 +5683,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description The import was cancelled, with the code `platform.ai_archive.cancelled`. Permanent for this operation. An open or a chunk also gets `409` when it contradicts what is stored. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
             /** @description The receiver answered something Edge cannot relay, including an authentication challenge. Nothing has ended: finalize may be retried. */
             502: {
                 headers: {
@@ -5158,6 +5739,15 @@ export interface operations {
             };
             /** @description The bound session is unavailable to this device. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The import was cancelled, with the code `platform.ai_archive.cancelled`. Permanent for this operation. An open or a chunk also gets `409` when it contradicts what is stored. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5355,6 +5945,337 @@ export interface operations {
             };
             /** @description A dependency did not answer in time. Nothing was written; retrying with the same key is safe and is the intended response. */
             504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    openFileCapture: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A client-chosen key of 1 to 255 characters. One key makes one capture. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description The session takes chunks. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadSessionOpened"];
+                };
+            };
+            /** @description The declaration or the `Idempotency-Key` header is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The credential does not authenticate. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Only a browser session or a device session sends a file. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The key belongs to another file. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The file is larger than 50 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The file is no PDF, with the code `platform.capture.unsupported_file`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The host has no room for the file now, with the code `platform.capture.storage_full`, or this deployment takes no files. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    putFileCaptureChunk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The resumption token that the opened session names. */
+                token: string;
+                /** @description The index of the chunk, from zero. */
+                index: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description The chunk is stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadChunkReceipt"];
+                };
+            };
+            /** @description The chunk does not have the index or the size that the session expects. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The credential does not authenticate. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Only a browser session or a device session sends a file. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has no live session with this token. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The chunk is larger than the route takes. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment takes no files. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    finalizeFileCapture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The resumption token that the opened session names. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadFinalizeRequest"];
+            };
+        };
+        responses: {
+            /** @description The bytes do not have the declared digest. Only the outcome `digest_mismatch` occurs here, and the session has ended. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadCompletionOutcome"];
+                };
+            };
+            /** @description The capture is accepted. Follow the operation. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureAccepted"];
+                };
+            };
+            /** @description A chunk is missing, or the request is invalid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The credential does not authenticate. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Only a browser session or a device session sends a file. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has no live session with this token. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The key belongs to the capture of another file. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The first bytes are not those of a PDF, with the code `platform.capture.unsupported_file`. The session has ended. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment takes no files. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readFileCaptureStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The resumption token that the opened session names. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The state of the session. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadStatusResponse"];
+                };
+            };
+            /** @description The credential does not authenticate. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Only a browser session or a device session sends a file. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has no live session with this token. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment takes no files. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7449,6 +8370,362 @@ export interface operations {
                 };
             };
             /** @description A dependency did not answer in time. Nothing was written; redelivering the same signal is safe and is the intended response. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listInstagramDataExports: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstagramDataExportPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readInstagramDataExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of a data export. */
+                data_export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstagramDataExport"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such data export. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listInstagramPosts: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstagramListedPostPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readInstagramPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `source_id` of a post. */
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstagramPost"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such post. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
             504: {
                 headers: {
                     [name: string]: unknown;
@@ -9615,7 +10892,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Nothing to stop: the operation had already finished, and the body carries its outcome unchanged. */
+            /** @description The operation has ended. Either it had finished before, and the body carries its outcome unchanged, or this request ended the upload of an archive. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11752,6 +13029,362 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicStatusDocument"];
+                };
+            };
+        };
+    };
+    listThreadsDataExports: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadsDataExportPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readThreadsDataExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of a data export. */
+                data_export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadsDataExport"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such data export. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listThreadsPosts: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadsListedPostPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readThreadsPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `source_id` of a post. */
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadsPost"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such post. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
         };

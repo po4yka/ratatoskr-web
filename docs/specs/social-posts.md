@@ -1,0 +1,31 @@
+# Posts of Threads and Instagram
+
+The pages under `/social/threads` and `/social/instagram`: the saved posts and the data exports. They only read.
+
+## Availability
+
+- The pages of a provider need the section `threads` or `instagram` in `services` of the capability document ([capability-gating.md](capability-gating.md)).
+- When the service does not answer (`502` or `503`), the page says that its archive does not answer now. After a `504` it says that the server did not answer in time. Both offer to try again, and the rest of the client works.
+- Every text comes from other people and is shown as text. The link to a post is a link only when it is an HTTP or HTTPS address. Another address is shown and leads nowhere.
+- The method, the authority, the availability, the type of a medium and the state of an export can get new values. A value that the client does not know is shown as it is.
+
+## The list
+
+- A post has no title, so its entry has the author and the time when it was collected: when the user saved it, or for a post of an Instagram export the time that the export gives. A post without an author says so.
+- An entry shows the start of the text, how the post was saved, and the last known availability at the provider. "Load more" follows the cursor.
+- Instagram gives no text today, and a post of Threads that was saved by its link has none either. The page then says "Saved without its text."
+- No page says that a post is in the Saved list of the provider now, because no route knows it.
+
+## One post
+
+- The page shows the whole text, the link to the provider, the author, when and how the post was saved, why it is in the archive, and what the last check at the provider found and when. Without a check it says that the post was never checked.
+- The author is not confirmed by the provider, and the page says that.
+- A post of Instagram lists its media: the type, and whether the archive has the file. Threads sends no media today, so its page has no such section. A post of Threads lists the posts that it refers to.
+- The post looks up its analysis in the library by `source_id`, with the family `social`, and links to the [reader](archive-search-reader.md). The rules are those of a [repository](github-catalog.md#one-repository).
+
+## Data exports
+
+- The section shows only when there is an export or its read failed. There is no upload for these exports yet, so the page offers none.
+- An export shows its state, when it arrived, its size, a failure, what the import found, and the comparison with the saved posts. The disclaimer of the service is always beside the counts of the comparison, and the warnings are below it.
+
+Tests: `src/features/social/social-page.test.tsx`, `e2e/social.spec.ts`.

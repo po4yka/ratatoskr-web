@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { When } from "@/features/sessions/site-session-group"
+import { webAddress } from "@/lib/web-address"
 import type { LibraryAnalysis } from "./reader-source"
 
 const FAMILIES: Readonly<Record<string, string>> = {
@@ -9,14 +10,6 @@ const FAMILIES: Readonly<Record<string, string>> = {
   ai_archive_conversation: "Archived conversation",
   ai_archive_project: "Archived project",
   note: "Note",
-}
-
-/** Platform lets only web addresses through, and this link does not rely on it. */
-function webAddress(address: string | null | undefined): string | null {
-  const url = URL.canParse(address ?? "") ? new URL(address ?? "") : null
-  return url?.protocol === "https:" || url?.protocol === "http:"
-    ? url.href
-    : null
 }
 
 function Fact({
@@ -41,6 +34,7 @@ export function ProvenanceSection({
   readonly analysis: LibraryAnalysis
 }) {
   const { family, provider, model, analyzed_at } = analysis
+  // Platform lets only web addresses through, and this link does not rely on it.
   const address = webAddress(analysis.source_url)
   return (
     <section

@@ -42,52 +42,11 @@ export function ArchiveView({
   )
 }
 
-/** An entry of a list that leads to its page. */
-export function Entry({
-  to,
-  title,
-  children,
-}: {
-  readonly to: string
-  readonly title: string
-  readonly children: ReactNode
-}) {
-  return (
-    <li className="flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-card p-5 shadow-subtle">
-      <Link
-        className="inline-flex min-h-7 max-w-full items-center self-start text-subheading font-semibold underline-offset-4 hover:underline"
-        to={to}
-      >
-        <span className="min-w-0 break-words">{title}</span>
-      </Link>
-      {children}
-    </li>
-  )
-}
-
 /** The state at Claude, when it is another than the usual one. */
 export function UpstreamNote({ state }: { readonly state: string }) {
   return state === "present" ? null : (
     <p className="text-caption break-words text-muted-foreground">
       {upstreamText(state)}
     </p>
-  )
-}
-
-/** A link inside a page. */
-export function PlainLink({
-  to,
-  children,
-}: {
-  readonly to: string
-  readonly children: string
-}) {
-  return (
-    <Link
-      className="inline-flex min-h-7 items-center self-start text-body underline underline-offset-4"
-      to={to}
-    >
-      {children}
-    </Link>
   )
 }

@@ -8,7 +8,7 @@ import { When } from "@/features/sessions/site-session-group"
 import { useCursorList } from "@/lib/use-cursor-list"
 import { useList } from "@/lib/use-list"
 import { uuidOf } from "@/lib/uuid"
-import { PlainLink } from "./archive-view"
+import { PlainLink } from "@/components/plain-link"
 import { ArtifactText } from "./artifact-text"
 import type { ClaudeArtifact } from "./claude-source"
 import {
