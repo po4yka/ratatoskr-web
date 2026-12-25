@@ -3,7 +3,7 @@ import type { HttpApiError } from "@/api/gateway/errors"
 import type { components } from "@/api/generated/schema"
 import { sha256Hex } from "@/lib/digest"
 import { isUnclear } from "@/lib/request-failure"
-import type { Provider } from "./social-source"
+import type { ExportProvider } from "./social-source"
 
 type Schemas = components["schemas"]
 
@@ -52,7 +52,7 @@ export class ExportFailure extends Error {
 }
 
 export interface ExportUpload {
-  readonly provider: Provider
+  readonly provider: ExportProvider
   readonly file: File
   /** 1, and one more each time the import of the same file is started anew. */
   readonly attempt: number

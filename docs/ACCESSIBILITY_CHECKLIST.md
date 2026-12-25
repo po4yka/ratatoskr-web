@@ -9,7 +9,7 @@ The `/devices`, `/passkeys`, `/`, `/documents/<id>`, `/tags`, `/collections` and
 ## Route matrix
 
 The automated matrix covers each route in light and dark themes at 320 by 720 and 1280 by 800 CSS
-pixels. All 120 combinations passed after the fixes below.
+pixels. All 128 combinations passed after the fixes below.
 
 | Surface               | State exercised                         | Result     |
 | --------------------- | --------------------------------------- | ---------- |
@@ -41,6 +41,8 @@ pixels. All 120 combinations passed after the fixes below.
 | `/social/threads`     | two posts, one export, the import form  | 4/4 passed |
 | `/social/threads/<id>` | one post with its text and analysis    | 4/4 passed |
 | `/social/instagram/<id>` | one post with its text               | 4/4 passed |
+| `/social/x`           | a capture, a removed bookmark, a link   | 4/4 passed |
+| `/social/x/<id>`      | one bookmark with its scans             | 4/4 passed |
 | `/vault`              | overview, two mirrors and two drills    | 4/4 passed |
 | `/vault/<id>`         | one mirror with two snapshots           | 4/4 passed |
 
@@ -58,6 +60,7 @@ Each combination asserts:
 | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
 | Route changes left focus on the old control or document body.                       | `src/app/route-focus.test.tsx`; `e2e/keyboard-navigation.spec.ts`                        | One pathname-driven focus manager waits for lazy content and focuses the route `h1`.                   | 2 Vitest and 2 Chromium keyboard tests passed.                  |
 | The skip link changed the fragment without focusing the landmark.                   | The same unit and browser tests.                                                         | Both public and protected `main` elements are explicit focus targets; skip activation focuses them.    | Enter activation focuses `main` in Chromium.                    |
+| The navigation link "X" was 8 pixels wide. | `e2e/accessibility.spec.ts`: every page of the owner. | Navigation links have a minimum width of 28 pixels. | The target check passes on every page. |
 | Protected pages overflowed by 52–54px at 320px.                                     | First rendered matrix run failed member, owner, search, and reader cases in both themes. | The protected header stacks below the `sm` breakpoint and its navigation may wrap within the viewport. | All narrow cases report at most one rounding pixel of overflow. |
 | Theme, navigation, search-result, and provenance controls rendered at 18–24px high. | First rendered matrix run listed the undersized elements.                                | Authored controls now use a stable 28px minimum target.                                                | All 32 target-size assertions passed.                           |
 | The "Do not sign in" link of the site sign-in consent rendered 20px high.           | The first matrix run of `/sites/blog/sign-in` listed `A:88x20` in all four cases.        | The links of the consent page use the 28px minimum target of the other authored links.                 | All four consent cases passed.                                  |

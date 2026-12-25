@@ -6,11 +6,14 @@ import { When } from "@/features/sessions/site-session-group"
 import { SourceAnalysis } from "@/features/source-analysis/source-analysis"
 import { useList } from "@/lib/use-list"
 import { webAddress } from "@/lib/web-address"
+import { BookmarkCard } from "./bookmark-card"
 import type { Post, Provider } from "./social-source"
 import {
   authorityText,
   availabilityText,
+  bookmarkOf,
   describeSocialFailure,
+  HOW_TO_ADD_TEXT,
   methodText,
   NO_TEXT,
   postTitle,
@@ -39,9 +42,10 @@ function PostLink({
   )
 }
 
-/** Threads has no media yet, and its contract does not type the entries. */
+/** Only Instagram has media, and the contract types no entry of the others. */
 function Media({ post }: { readonly post: Post }) {
-  if ("relations" in post || post.media.length === 0) return null
+  if ("relations" in post || "bookmark" in post || post.media.length === 0)
+    return null
   return (
     <Card title="Media">
       <ul className="flex flex-col gap-2 text-body">
@@ -72,10 +76,18 @@ function Relations({ post }: { readonly post: Post }) {
 
 function Provenance({ post }: { readonly post: Post }) {
   const { author, acquisition, availability, collected_at } = post
+  const isBookmark = bookmarkOf(post) !== null
   return (
     <Facts>
-      <Fact name="Author, not confirmed">{author ?? "Not known"}</Fact>
-      <Fact name="Collected">
+      <Fact name={isBookmark ? "Author" : "Author, not confirmed"}>
+        {author ?? "Not known"}
+      </Fact>
+      {"published_at" in post ? (
+        <Fact name="Published">
+          <When none="Not known" value={post.published_at} />
+        </Fact>
+      ) : null}
+      <Fact name={isBookmark ? "Start of the scan" : "Collected"}>
         <When none="Not known" value={collected_at} />
       </Fact>
       <Fact name="How it was saved">{methodText(acquisition.method)}</Fact>
@@ -125,11 +137,15 @@ export function PostPage({
             <p className="text-body break-words whitespace-pre-wrap">
               {post.text ?? NO_TEXT}
             </p>
+            {post.text === null ? (
+              <p className="text-body">{HOW_TO_ADD_TEXT}</p>
+            ) : null}
             <PostLink name={provider.name} permalink={post.permalink} />
           </Card>
           <Card title="Provenance">
             <Provenance post={post} />
           </Card>
+          <BookmarkCard post={post} provider={provider} />
           <Media post={post} />
           <Relations post={post} />
           <Card title="Analysis">

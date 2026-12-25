@@ -66,7 +66,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     path: "/sites",
     requires: "sites.manage",
   },
-  { id: "social-x", label: "X", path: "/social/x", requires: "social.x" },
+  { id: "x", label: "X", path: "/social/x", service: "x" },
   {
     id: "instagram",
     label: "Instagram",

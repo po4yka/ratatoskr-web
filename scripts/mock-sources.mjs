@@ -57,6 +57,30 @@ const social = ["threads", "instagram"].flatMap((provider) => {
   ]
 })
 
+const xPosts = example("x/posts")
+const xPost = example("x/post")
+const goneBookmark = {
+  ...xPost.bookmark,
+  observed_removed_at: "2026-08-19T06:30:05Z",
+}
+const x = [
+  [
+    "/v1/x/posts",
+    {
+      ...xPosts,
+      items: xPosts.items.map((item) =>
+        item.bookmark === null ? item : { ...item, bookmark: goneBookmark }
+      ),
+    },
+  ],
+  ...xPosts.items.map(({ excerpt, ...item }) => [
+    `/v1/x/posts/${item.source_id}`,
+    item.source_id === xPost.source_id
+      ? { ...xPost, bookmark: goneBookmark }
+      : { ...item, text: excerpt },
+  ]),
+]
+
 const mirrors = example("vault/mirrors")
 const vault = [
   ["/v1/vault/overview", example("vault/overview")],
@@ -76,6 +100,7 @@ const vault = [
 const records = new Map([
   ...social,
   ...vault,
+  ...x,
   ["/v1/gh/account", account],
   ["/v1/gh/lists", lists],
   ...[analyzed, unread].map((item) => [`/v1/gh/repositories/${item.id}`, item]),
@@ -118,6 +143,7 @@ const analyses = new Map([
     "2026-10-03T08:00:00Z",
   ],
   [`social/${example("threads/post").source_id}`, "2026-08-18T05:30:00Z"],
+  [`social/${xPost.source_id}`, "2026-08-18T07:00:00Z"],
 ])
 
 /** The analysis of a source that has one. */

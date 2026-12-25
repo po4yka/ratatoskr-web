@@ -11,9 +11,9 @@
  * and nothing here needs to change when Platform grows the set. When this
  * client gains a gated feature, its capability joins this one union.
  *
- * `ai.archive.chatgpt` and `social.x` are names of the fixture views.
- * Platform never sends them, so no deployment shows these views. Each goes when
- * its view gets real routes and names its service in `ServiceName` instead.
+ * `ai.archive.chatgpt` is the name of a fixture view. Platform never sends it,
+ * so no deployment shows this view. It goes when the view gets real routes and
+ * names its service in `ServiceName` instead.
  *
  * `notes.vaults` gates the Obsidian vault routes of workspace spec
  * notes-vault-connections. The pinned contract does not list it yet, and
@@ -48,7 +48,6 @@ export const KNOWN_CAPABILITIES = [
   "notes.vaults",
   "sessions.passkeys",
   "sites.manage",
-  "social.x",
   "social_exports.instagram",
   "social_exports.threads",
   "telegram.mini_app",
@@ -62,4 +61,4 @@ export type CapabilityName = (typeof KNOWN_CAPABILITIES)[number]
  * of these names (its docs/specs/edge-gateway.md).
  */
 export type ServiceName =
-  "claude" | "github" | "instagram" | "threads" | "vault"
+  "claude" | "github" | "instagram" | "threads" | "vault" | "x"

@@ -1,7 +1,7 @@
 import type { HttpApiError } from "@/api/gateway/errors"
 import { describeFailure, isUnclear } from "@/lib/request-failure"
 import { ExportFailure, type FileProblem } from "./export-upload"
-import type { Provider } from "./social-source"
+import type { ExportProvider } from "./social-source"
 
 export const WHAT_TO_EXPORT =
   "Export only your saved posts, in the format JSON: photos and videos bring nothing more."
@@ -42,7 +42,7 @@ const RESEND = "The file could not be sent. Send it again: what arrived stays."
 
 type Describe = (
   answer: Partial<HttpApiError>,
-  provider: Provider
+  provider: ExportProvider
 ) => string | null
 
 const STAGES: Readonly<Record<ExportFailure["stage"], Describe>> = {
@@ -73,7 +73,7 @@ const STAGES: Readonly<Record<ExportFailure["stage"], Describe>> = {
 /** It never holds the name of the file. */
 export function describeExport(
   failure: unknown,
-  provider: Provider
+  provider: ExportProvider
 ): ExportProblem {
   if (!(failure instanceof ExportFailure))
     return { text: RESEND, operation: null, hasEnded: false }

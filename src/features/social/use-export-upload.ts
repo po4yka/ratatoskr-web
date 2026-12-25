@@ -3,14 +3,14 @@ import { useNavigate } from "react-router"
 import { useGateway } from "@/api/gateway/context"
 import { problemOf, sendExport } from "./export-upload"
 import { describeExport, PROBLEMS, type ExportProblem } from "./export-words"
-import type { Provider } from "./social-source"
+import type { ExportProvider } from "./social-source"
 
 /** The page of an import, which leads back to its provider. */
-export const importPath = (operation: string, { id }: Provider) =>
+export const importPath = (operation: string, { id }: ExportProvider) =>
   `/operations/${encodeURIComponent(operation)}?provider=${id}`
 
 /** The upload of one chosen export: its progress, its failure and its stop. */
-export function useExportUpload(provider: Provider) {
+export function useExportUpload(provider: ExportProvider) {
   const gateway = useGateway()
   const navigate = useNavigate()
   const [file, setFile] = useState<File | null>(null)

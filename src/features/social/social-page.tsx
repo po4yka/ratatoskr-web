@@ -8,7 +8,9 @@ import { PostPage } from "./post-page"
 import type { ListedPost, Provider } from "./social-source"
 import {
   availabilityText,
+  bookmarkOf,
   describeSocialFailure,
+  goneText,
   methodText,
   NO_TEXT,
   postTitle,
@@ -36,6 +38,9 @@ function PostEntry({
       <p className="text-caption break-words text-muted-foreground">
         {`${methodText(acquisition.method)} · At ${provider.name}: ${availabilityText(availability.state).toLowerCase()}`}
       </p>
+      {bookmarkOf(post)?.observed_removed_at == null ? null : (
+        <p className="text-caption">{goneText(provider.name)}</p>
+      )}
     </Entry>
   )
 }
@@ -57,8 +62,12 @@ function Posts({ provider }: { readonly provider: Provider }) {
           <PostEntry key={post.source_id} post={post} provider={provider} />
         )}
       </CursorList>
-      <ExportImport provider={provider} />
-      <DataExports provider={provider} />
+      {provider.id === "x" ? null : (
+        <>
+          <ExportImport provider={provider} />
+          <DataExports provider={provider} />
+        </>
+      )}
     </section>
   )
 }

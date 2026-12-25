@@ -4,7 +4,7 @@ import { CursorList } from "@/components/cursor-list"
 import { When } from "@/features/sessions/site-session-group"
 import { useCursorList } from "@/lib/use-cursor-list"
 import { spaced, wordsFor } from "@/lib/words"
-import type { DataExport, Provider } from "./social-source"
+import type { DataExport, ExportProvider } from "./social-source"
 import { describeSocialFailure } from "./social-words"
 import { useSocialSource } from "./use-social-source"
 
@@ -71,7 +71,11 @@ function ExportItem({ record }: { readonly record: DataExport }) {
 }
 
 /** The data exports. Without one there is nothing to say about them. */
-export function DataExports({ provider }: { readonly provider: Provider }) {
+export function DataExports({
+  provider,
+}: {
+  readonly provider: ExportProvider
+}) {
   const list = useCursorList(useSocialSource(provider).exports)
   if (list.items.length === 0 && !list.hasFailed && !list.hasMore) return null
   return (
