@@ -103,7 +103,7 @@ describe("capability-gated navigation", () => {
       expect(screen.getByRole("banner")).toBeInTheDocument()
     })
     expect(NAV_ENTRIES.map((entry) => entry.id)).toEqual(
-      expect.arrayContaining(["social-x", "chatgpt-archive", "claude-archive"])
+      expect.arrayContaining(["x", "chatgpt-archive", "claude-archive"])
     )
     expect(screen.queryByRole("link", { name: /^x$/i })).not.toBeInTheDocument()
     expect(

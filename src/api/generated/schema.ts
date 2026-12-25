@@ -225,7 +225,7 @@ export interface paths {
          *
          *     A link to a post of X, Instagram or Threads can go to the service of that provider. Then the operation has a result of the kind `social.post` in place of `content.document`. A client sends only the link; `social` is for the browser extension.
          *
-         *     For a post of Instagram or Threads the extension can add the text of the post in `social.text`. A link to such a post without a text is saved in the library of its service, but nothing analyses it until the extension sends the same post with its text.
+         *     The extension can add the text of the post in `social.text`. A link to a post of Instagram or Threads without a text is saved in the library of its service, but nothing analyses it until the extension sends the same post with its text. The same holds for a link to a post of X that its service could not read. Then the operation ends as `succeeded` with the stage `capture_preserved`.
          *
          *     The address is checked only for a usable scheme and host. Fetching it, following its redirects and bounding what it returns belong to the service that opens the connection, not to this one.
          */
@@ -1364,52 +1364,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/oauth/relays/{relay_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Claim a relayed callback
-         * @description For the service that owns the provider, and for nobody else. Returns the authorization code once and destroys it in the same statement, so a second claim returns nothing and no copy remains.
-         *
-         *     Requires a SERVICE session whose principal holds the claim capability for that provider, for example `oauth.claim.github`. A person's session is refused as if the relay did not exist. So is an unknown relay, an expired one, one already claimed, and one whose capability the caller does not hold — one answer for all five, because which relays exist and what each needs is not a caller's business.
-         */
-        post: operations["claimOauthRelay"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/oauth/{provider}/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Receive a provider's OAuth redirect
-         * @description The public endpoint a provider redirects a browser back to. It records the callback for the service that owns the provider and sends the browser to this deployment's completion page.
-         *
-         *     Platform does not exchange the authorization code, does not validate the `state`, and holds no client secret — all three belong to the owning service, which is the only party that can tell a real callback from a forged one. The code is handed to that service over an authenticated route and appears in no command, no log and no redirect.
-         *
-         *     Unauthenticated by construction: a browser arriving from a provider carries no credential of ours. The same completion page is returned whether the provider authorized or refused, because the person is finished here either way.
-         */
-        get: operations["receiveOauthCallback"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/operations": {
         parameters: {
             query?: never;
@@ -2394,6 +2348,46 @@ export interface paths {
          * @description The number of the user's mirrors in each state, and the space of Vault. The space counts the mirrors and snapshots of ALL users, because they share the budgets.
          */
         get: operations["readVaultOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/x/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the archived posts
+         * @description The bookmarked and captured posts, the one that came into the archive last first.
+         */
+        get: operations["listXPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/x/posts/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one post
+         * @description One archived post of the user.
+         */
+        get: operations["readXPost"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4547,17 +4541,6 @@ export interface components {
             /** @description The current, unspent link of the session's refresh chain. */
             refresh_token: string;
         };
-        /** @description What the owning service gets, once. */
-        RelayedCallback: {
-            /** @description The authorization code. Present exactly once, in this response, and nowhere else. */
-            code?: string | null;
-            /** @description The provider's error, when the user refused. */
-            error?: string | null;
-            /** @description Which provider redirected. */
-            provider: string;
-            /** @description The `state` this service issued, so it can match the callback to its own flow. */
-            state: string;
-        };
         /** @description `rename` and `move`: give a file a new path. Links to the file are rewritten. */
         RelocateFile: {
             /** @description The lowercase hex SHA-256 of the revision that the writer read. */
@@ -5159,9 +5142,8 @@ export interface components {
             saved_authority: components["schemas"]["SavedAuthority"];
             /**
              * @description The plain text of the captured post, as the browser of the user showed it: no comments, no
-             *     markup and nothing else of the page. Only for `instagram` and `threads`. At most 65536 bytes of
-             *     UTF-8, and no control character except tab, line feed and carriage return. A text of white
-             *     space only counts as absent.
+             *     markup and nothing else of the page. At most 65536 bytes of UTF-8, and no control character
+             *     except tab, line feed and carriage return. A text of white space only counts as absent.
              */
             text?: string | null;
         };
@@ -5875,6 +5857,102 @@ export interface components {
             set_property: components["schemas"]["SetFileProperty"];
         } | {
             resolve_conflict: components["schemas"]["ResolveConflict"];
+        };
+        /** @description How a post came into the archive, and what that proves. */
+        XAcquisition: {
+            /** @description `official_api` for a bookmark, `browser_extension` or `sent_link` for a captured post. */
+            method: string;
+            /**
+             * @description `authoritative_platform_state` for a bookmark, `explicit_user_capture` for a captured post. The
+             *     second does not say that the post is a bookmark at X.
+             */
+            saved_authority: string;
+        };
+        /** @description The newest observation of a post. It does not say that the post is there now. */
+        XAvailability: {
+            /** @description When it was observed. */
+            observed_at: components["schemas"]["WireTimestamp"] | null;
+            /** @description `available`, or `unknown` for a link that nobody has read. */
+            state: string;
+        };
+        /** @description What the scans of the bookmark list saw. X does not say when the user saved a bookmark. */
+        XBookmark: {
+            /** @description When a scan saw the bookmark for the first time. */
+            first_observed_saved_at: components["schemas"]["WireTimestamp"];
+            /** @description When a scan saw it for the last time. */
+            last_observed_saved_at: components["schemas"]["WireTimestamp"];
+            /**
+             * @description When a scan saw that the bookmark is gone, or `null` while it is there. The post stays in the
+             *     listing.
+             */
+            observed_removed_at: components["schemas"]["WireTimestamp"] | null;
+        };
+        /** @description One post in the listing. */
+        XListedPost: {
+            /** @description How the post came into the archive. */
+            acquisition: components["schemas"]["XAcquisition"];
+            /** @description The handle that X or the captured link gave. */
+            author: string | null;
+            /** @description The newest observation of the post at X. */
+            availability: components["schemas"]["XAvailability"];
+            /** @description What the scans saw of the bookmark, or `null` for a captured post. */
+            bookmark: components["schemas"]["XBookmark"] | null;
+            /**
+             * @description When the post came into the archive. For a bookmark it is the start of the scan that found it, not
+             *     the time when the user saved it. The listing follows this time.
+             */
+            collected_at: components["schemas"]["WireTimestamp"];
+            /** @description The first 280 characters of the text, or `null` for a link that nobody has read. */
+            excerpt: string | null;
+            /** @description Always empty today, because the service records no media of a post yet. */
+            media: unknown[];
+            /** @description The link to the post. */
+            permalink: string;
+            /** @description When the author published the post, or `null` when X did not say it to this user. */
+            published_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: uuid
+             * @description The identity of the post, also for the way to its analysis. A post that the user bookmarked and
+             *     also captured is two entries with two identities.
+             */
+            source_id: string;
+        };
+        /** @description One page of a listing, the first entry first. */
+        XListedPostPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["XListedPost"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description One post. */
+        XPost: {
+            /** @description How the post came into the archive. */
+            acquisition: components["schemas"]["XAcquisition"];
+            /** @description The handle that X or the captured link gave. */
+            author: string | null;
+            /** @description The newest observation of the post at X. */
+            availability: components["schemas"]["XAvailability"];
+            /** @description What the scans saw of the bookmark, or `null` for a captured post. */
+            bookmark: components["schemas"]["XBookmark"] | null;
+            /**
+             * @description When the post came into the archive. For a bookmark it is the start of the scan that found it, not
+             *     the time when the user saved it. The listing follows this time.
+             */
+            collected_at: components["schemas"]["WireTimestamp"];
+            /** @description Always empty today, because the service records no media of a post yet. */
+            media: unknown[];
+            /** @description The link to the post. */
+            permalink: string;
+            /** @description When the author published the post, or `null` when X did not say it to this user. */
+            published_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: uuid
+             * @description The identity of the post, also for the way to its analysis. A post that the user bookmarked and
+             *     also captured is two entries with two identities.
+             */
+            source_id: string;
+            /** @description The whole text, as plain text and not as markup, or `null` for a link that nobody has read. */
+            text: string | null;
         };
     };
     responses: never;
@@ -6599,7 +6677,7 @@ export interface operations {
                     "application/json": components["schemas"]["CaptureAccepted"];
                 };
             };
-            /** @description No `Idempotency-Key`, a body that is not readable, an address this API will not accept, or a `social.text` that is too long, holds a control character or belongs to a post of X. The `code` in the envelope distinguishes them. */
+            /** @description No `Idempotency-Key`, a body that is not readable, an address this API will not accept, or a `social.text` that is too long or holds a control character. The `code` in the envelope distinguishes them. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11627,113 +11705,6 @@ export interface operations {
             };
         };
     };
-    claimOauthRelay: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The relay, as named in the command the owning service received. */
-                relay_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The callback. Its code appears in this response and nowhere else. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayedCallback"];
-                };
-            };
-            /** @description No credential, or one that does not authenticate here. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description No claimable relay of that identity for this caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description This caller has spent its request allowance. Retryable: the allowance refills continuously, so waiting is the fix. */
-            429: {
-                headers: {
-                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description A dependency did not answer in time. */
-            504: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    receiveOauthCallback: {
-        parameters: {
-            query: {
-                /** @description The opaque value the owning service issued, carried back verbatim. */
-                state: string;
-                /** @description The authorization code, when the user authorized. Exactly one of `code` and `error` must be present. */
-                code?: string;
-                /** @description The provider's error code, when the user refused. */
-                error?: string;
-            };
-            header?: never;
-            path: {
-                /** @description The provider that redirected. A closed vocabulary; anything else is 404. */
-                provider: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Recorded. The browser is sent to the configured completion page. */
-            303: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Neither a `code` nor an `error`, both, or a value outside its bound. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description No such provider. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     listOperations: {
         parameters: {
             query?: {
@@ -15244,6 +15215,184 @@ export interface operations {
                 };
             };
             /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listXPosts: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XListedPostPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readXPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `source_id` of a post. */
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XPost"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such post. */
             404: {
                 headers: {
                     [name: string]: unknown;

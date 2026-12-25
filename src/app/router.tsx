@@ -33,7 +33,7 @@ export interface RouteModules {
   sessions?: FeatureModuleLoader
   devices?: FeatureModuleLoader
   passkeys?: FeatureModuleLoader
-  social?: FeatureModuleLoader
+  x?: FeatureModuleLoader
   instagram?: FeatureModuleLoader
   threads?: FeatureModuleLoader
   aiArchive?: FeatureModuleLoader
@@ -69,8 +69,7 @@ const defaultSites = () => import("@/features/sites/sites-page")
 const defaultSessions = () => import("@/features/sessions/sessions-page")
 const defaultDevices = () => import("@/features/devices/devices-page")
 const defaultPasskeys = () => import("@/features/passkeys/passkeys-page")
-const defaultSocial = () =>
-  import("@/features/social-ai-archive/social-posts-page")
+const defaultX = () => import("@/features/social/x-page")
 const defaultInstagram = () => import("@/features/social/instagram-page")
 const defaultThreads = () => import("@/features/social/threads-page")
 const defaultAiArchive = () =>
@@ -102,7 +101,7 @@ function resolveRouteModules(seams: RouterSeams): Required<RouteModules> {
     sessions: seams.routeModules?.sessions ?? defaultSessions,
     devices: seams.routeModules?.devices ?? defaultDevices,
     passkeys: seams.routeModules?.passkeys ?? defaultPasskeys,
-    social: seams.routeModules?.social ?? defaultSocial,
+    x: seams.routeModules?.x ?? defaultX,
     instagram: seams.routeModules?.instagram ?? defaultInstagram,
     threads: seams.routeModules?.threads ?? defaultThreads,
     aiArchive: seams.routeModules?.aiArchive ?? defaultAiArchive,
@@ -147,7 +146,7 @@ export function createAppRouter(
   const DevicesRoute = lazy(modules.devices)
   const PasskeysRoute = lazy(modules.passkeys)
   const socialViews = {
-    x: lazy(modules.social),
+    x: lazy(modules.x),
     instagram: lazy(modules.instagram),
     threads: lazy(modules.threads),
   }
@@ -373,9 +372,7 @@ function socialRoutes(
     path: `social/${provider}/:postId?`,
     element: (
       <FeatureRoute
-        entry={navEntries.find(
-          (entry) => entry.id === `social-${provider}` || entry.id === provider
-        )}
+        entry={navEntries.find((entry) => entry.id === provider)}
         view={view}
       />
     ),

@@ -7,6 +7,8 @@ import instagramPostsExample from "./platform-examples/instagram/posts.json"
 import threadsExportsExample from "./platform-examples/threads/data-exports.json"
 import threadsPostExample from "./platform-examples/threads/post.json"
 import threadsPostsExample from "./platform-examples/threads/posts.json"
+import xPostExample from "./platform-examples/x/post.json"
+import xPostsExample from "./platform-examples/x/posts.json"
 
 type Schemas = components["schemas"]
 
@@ -18,6 +20,8 @@ const instagramExports: Schemas["InstagramDataExportPage"] =
 const threadsPost: Schemas["ThreadsPost"] = threadsPostExample
 const threadsPosts: Schemas["ThreadsListedPostPage"] = threadsPostsExample
 const threadsExports: Schemas["ThreadsDataExportPage"] = threadsExportsExample
+const xPost: Schemas["XPost"] = xPostExample
+const xPosts: Schemas["XListedPostPage"] = xPostsExample
 
 export const social = {
   threads: { post: threadsPost, posts: threadsPosts, exports: threadsExports },
@@ -26,6 +30,7 @@ export const social = {
     posts: instagramPosts,
     exports: instagramExports,
   },
+  x: { post: xPost, posts: xPosts },
 }
 export type Provider = keyof typeof social
 
@@ -46,7 +51,7 @@ function mount(
     "GET /v1/capabilities": () => capabilitiesWith(provider),
     [routes.posts]: () => social[provider].posts,
     [routes.post]: () => social[provider].post,
-    [routes.exports]: () => none,
+    ...(provider === "x" ? {} : { [routes.exports]: () => none }),
     ...answers,
   })
 }

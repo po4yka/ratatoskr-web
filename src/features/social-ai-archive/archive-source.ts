@@ -1,24 +1,4 @@
-export type SocialProvider = "x"
 export type AiProvider = "chatgpt"
-export type Provider = SocialProvider | AiProvider
-
-export type Acquisition = "bookmark_snapshot" | "explicit_capture" | "import"
-
-export interface SocialPost {
-  readonly author: string
-  readonly documentId?: string
-  readonly folderId?: string
-  readonly id: string
-  readonly provider: SocialProvider
-  readonly provenance: Acquisition
-  readonly text: string
-}
-
-export interface SocialFolder {
-  readonly id: string
-  readonly label: string
-  readonly provider: SocialProvider
-}
 
 export interface ArchiveMessage {
   readonly contentParts: readonly ArchiveContentPart[]
@@ -60,8 +40,6 @@ export interface ArchiveProject {
 
 export interface SocialAiArchiveSnapshot {
   readonly integration: "fixture"
-  readonly posts: readonly SocialPost[]
-  readonly folders: readonly SocialFolder[]
   readonly imports: readonly ArchiveImport[]
   readonly conversations: readonly ArchiveConversation[]
   readonly projects: readonly ArchiveProject[]
@@ -73,25 +51,6 @@ export interface SocialAiArchiveSource {
 
 export const fixtureSocialAiArchiveSnapshot: SocialAiArchiveSnapshot = {
   integration: "fixture",
-  folders: [{ id: "x-reading", label: "Reading", provider: "x" }],
-  posts: [
-    {
-      id: "x-bookmark",
-      provider: "x",
-      author: "archive-reader",
-      text: "A saved post with an extracted article.",
-      provenance: "bookmark_snapshot",
-      folderId: "x-reading",
-      documentId: "document-contracts",
-    },
-    {
-      id: "x-import",
-      provider: "x",
-      author: "export-owner",
-      text: "A post not in a folder.",
-      provenance: "import",
-    },
-  ],
   imports: [
     {
       id: "chatgpt-export-1",

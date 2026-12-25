@@ -53,7 +53,7 @@ export function Shell({ entries = NAV_ENTRIES }: ShellProps) {
               <Link
                 key={entry.id}
                 to={entry.path}
-                className="inline-flex min-h-7 items-center text-body text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                className="inline-flex min-h-7 min-w-7 items-center text-body text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               >
                 {entry.label}
               </Link>
@@ -68,7 +68,7 @@ export function Shell({ entries = NAV_ENTRIES }: ShellProps) {
                   <Link
                     key={entry.id}
                     to={entry.path}
-                    className="inline-flex min-h-7 items-center text-body text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    className="inline-flex min-h-7 min-w-7 items-center text-body text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                   >
                     {entry.label}
                   </Link>

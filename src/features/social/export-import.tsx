@@ -7,7 +7,7 @@ import { UploadProgress } from "@/components/upload-progress"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { WHAT_TO_EXPORT, type ExportProblem } from "./export-words"
-import type { Provider } from "./social-source"
+import type { ExportProvider } from "./social-source"
 import { importPath, useExportUpload } from "./use-export-upload"
 
 type Upload = ReturnType<typeof useExportUpload>
@@ -18,7 +18,7 @@ function Failure({
   onAgain,
 }: {
   readonly problem: ExportProblem
-  readonly provider: Provider
+  readonly provider: ExportProvider
   readonly onAgain: () => void
 }) {
   return (
@@ -74,7 +74,7 @@ function Buttons({
   )
 }
 
-function ExportForm({ provider }: { readonly provider: Provider }) {
+function ExportForm({ provider }: { readonly provider: ExportProvider }) {
   const upload = useExportUpload(provider)
   const { size, problem, sent, stopped, choose, submit, submitAnew } = upload
   const outcome = useRef<HTMLParagraphElement>(null)
@@ -141,7 +141,11 @@ function ExportForm({ provider }: { readonly provider: Provider }) {
 }
 
 /** The import of a data export, where the deployment takes one. */
-export function ExportImport({ provider }: { readonly provider: Provider }) {
+export function ExportImport({
+  provider,
+}: {
+  readonly provider: ExportProvider
+}) {
   const gate = evaluateGate(
     { requires: `social_exports.${provider.id}` },
     useCapabilities()

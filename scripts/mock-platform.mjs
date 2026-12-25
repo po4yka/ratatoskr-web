@@ -792,7 +792,7 @@ async function route(request, response) {
       api_version: "1",
       minimum_client_versions: { web: "0.0.1", mobile: "0.0.1" },
       services: isOwner(request)
-        ? ["claude", "github", "instagram", "threads", "vault"].map(
+        ? ["claude", "github", "instagram", "threads", "vault", "x"].map(
             (service) => ({
               service,
               document: null,
@@ -847,7 +847,7 @@ async function route(request, response) {
       return found(response, repositoryAction(await readJson(request)))
   }
   if (
-    /^\/v1\/(claude|gh|instagram|threads|vault)\//.test(url.pathname) &&
+    /^\/v1\/(claude|gh|instagram|threads|vault|x)\//.test(url.pathname) &&
     isOwner(request)
   )
     return found(response, sourceAnswer(url))

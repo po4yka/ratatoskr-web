@@ -4,17 +4,25 @@ import type { CursorPage } from "@/lib/cursor-page"
 
 type Schemas = components["schemas"]
 export type ListedPost =
-  Schemas["ThreadsListedPost"] | Schemas["InstagramListedPost"]
-export type Post = Schemas["ThreadsPost"] | Schemas["InstagramPost"]
+  | Schemas["ThreadsListedPost"]
+  | Schemas["InstagramListedPost"]
+  | Schemas["XListedPost"]
+export type Post =
+  Schemas["ThreadsPost"] | Schemas["InstagramPost"] | Schemas["XPost"]
+export type Bookmark = NonNullable<Schemas["XPost"]["bookmark"]>
 export type DataExport =
   Schemas["ThreadsDataExport"] | Schemas["InstagramDataExport"]
 
-/** The two services have the same routes. Only some fields differ. */
-export interface Provider {
+/** A provider whose service also takes and shows data exports. */
+export interface ExportProvider {
   /** The name of the service in its routes and in the capability document. */
   readonly id: "threads" | "instagram"
   readonly name: string
 }
+
+/** The services have the same routes for posts. Only some fields differ. */
+export type Provider =
+  ExportProvider | { readonly id: "x"; readonly name: string }
 
 /** The reads of one social archive, all through the one gateway. */
 export function socialSource(gateway: Gateway, { id }: Provider) {

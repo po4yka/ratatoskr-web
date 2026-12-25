@@ -27,8 +27,8 @@
 10. ~~Add social and AI-archive browsing with truthful provenance.~~ The Claude archive reads the
     `/v1/claude` routes: conversations with their branches, projects, Artifacts with their versions,
     and imports with their completeness. The posts and the data exports of Threads and Instagram
-    read `/v1/threads` and `/v1/instagram`, and an export goes in chunks to `/v1/social-exports`. The X and ChatGPT readers are a fixture-backed first
-    slice, because the Edge contract has no route for them yet. Connections show
+    read `/v1/threads` and `/v1/instagram`, and an export goes in chunks to `/v1/social-exports`. The posts of X read `/v1/x`.
+    The ChatGPT reader is a fixture-backed first slice, because the Edge contract has no route for it yet. Connections show
     the GitHub account, the only one with a route.
 11. Add settings: sessions, devices, provider accounts, and revocation. Started: `/sessions` lists the
     sessions and ends the `site_owner` ones, `/devices` pairs, lists and revokes devices, and
