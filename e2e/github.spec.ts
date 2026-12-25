@@ -61,9 +61,7 @@ test("a service that is down leaves the rest of the client", async ({
   ).toBeVisible()
 })
 
-test("a repository is tracked by the keyboard after a question", async ({
-  page,
-}) => {
+test("a repository is tracked and let go by the keyboard", async ({ page }) => {
   await page.goto("/github/018f0000-0000-7000-8000-000000000002")
   await page.getByRole("button", { name: "Track…" }).press("Enter")
   const question = page.getByRole("alertdialog", { name: "Track acme/unread?" })
@@ -84,4 +82,18 @@ test("a repository is tracked by the keyboard after a question", async ({
   const outcome = page.getByRole("status").filter({ hasText: "It is done." })
   await expect(outcome).toBeFocused()
   await expect(outcome).toContainText("A backup is asked for.")
+
+  await page.getByRole("button", { name: "Stop tracking…" }).press("Enter")
+  const undo = page.getByRole("alertdialog", {
+    name: "Stop tracking acme/unread?",
+  })
+  await expect(undo).toContainText("Your star stays")
+  await expect(
+    undo.getByRole("button", { name: "Keep tracking it" })
+  ).toBeFocused()
+  await undo
+    .getByRole("button", { name: "Stop tracking it", exact: true })
+    .press("Enter")
+  await expect(outcome).toContainText("You do not track it any more.")
+  await expect(page.getByRole("button", { name: "Track…" })).toBeVisible()
 })

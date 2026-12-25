@@ -2,25 +2,44 @@ import type { HttpApiError } from "@/api/gateway/errors"
 import { describeWriteFailure, isNotFound } from "@/lib/request-failure"
 import { spaced } from "@/lib/words"
 import { describeGithubFailure } from "./github-failure"
-import type { RepositoryActionResult } from "./github-source"
+import type { GithubRepository, RepositoryActionResult } from "./github-source"
 
-export type ActionMode = "star" | "track"
+export type ActionMode = "star" | "track" | "untrack"
 
 interface Words {
   /** The button that asks. The dots say that a question follows. */
   readonly ask: string
   readonly title: (name: string) => string
-  readonly consequence: string
+  readonly consequence: (repository: GithubRepository) => string
   readonly confirm: string
   readonly keep: string
-  readonly notOffered: string
+  /** For an action that the preview has to offer. */
+  readonly notOffered?: string
+  /** Takes something away. */
+  readonly isUndo?: true
+}
+
+/** What keeps the repository in the backup after the end of tracking. */
+function whatStays({ starred, lists }: GithubRepository): string {
+  const names = lists.map(({ name }) => name).join(", ")
+  const ties = [
+    ...(starred ? ["your star"] : []),
+    ...(lists.length === 0
+      ? []
+      : [`your star ${lists.length === 1 ? "list" : "lists"} ${names}`]),
+  ]
+  if (ties.length === 0)
+    return "Ratatoskr no longer asks Vault to back it up for you."
+  const isOne = ties.length === 1 && lists.length < 2
+  const text = ties.join(" and ")
+  return `${text[0].toUpperCase()}${text.slice(1)} ${isOne ? "stays" : "stay"}, so Vault is still asked to back it up.`
 }
 
 export const ACTIONS: Readonly<Record<ActionMode, Words>> = {
   star: {
     ask: "Star at GitHub…",
     title: (name) => `Star ${name} at GitHub?`,
-    consequence:
+    consequence: () =>
       "Your connected account stars the repository, and others can see that at GitHub. Vault is asked to back it up.",
     confirm: "Set the star",
     keep: "Set no star",
@@ -30,11 +49,20 @@ export const ACTIONS: Readonly<Record<ActionMode, Words>> = {
   track: {
     ask: "Track…",
     title: (name) => `Track ${name}?`,
-    consequence:
+    consequence: () =>
       "Ratatoskr watches the repository for you, and Vault is asked to back it up. Nothing changes at GitHub.",
     confirm: "Track it",
     keep: "Do not track it",
     notOffered: "The server does not offer to track this repository.",
+  },
+  untrack: {
+    ask: "Stop tracking…",
+    title: (name) => `Stop tracking ${name}?`,
+    consequence: (repository) =>
+      `Ratatoskr no longer watches the repository for you, and nothing changes at GitHub. ${whatStays(repository)} Vault deletes nothing that it has.`,
+    confirm: "Stop tracking it",
+    keep: "Keep tracking it",
+    isUndo: true,
   },
 }
 
@@ -80,12 +108,28 @@ const REASONS = new Map([
   ["catalog_persistence_failed", "the catalog could not save it"],
   ["policy_publication_failed", "Vault could not be asked"],
   [
+    "still_held",
+    "Vault is still asked to back it up, because you star it, track it or have it in a star list",
+  ],
+  [
     "prerequisite_failed",
     "not tried, because a step before it did not succeed",
   ],
 ])
 
+/** The words that an undo has in place of those below. */
+const UNDONE_BACKUP = {
+  done: "Vault is no longer asked to back it up for you. What it has stays.",
+  before: "Vault was not asked to back it up for you.",
+}
+
 const STEPS = [
+  {
+    step: "watch",
+    name: "Tracking",
+    done: "You do not track it any more.",
+    before: "You did not track it any more.",
+  },
   {
     step: "metadata",
     name: "Facts about the repository",
@@ -107,9 +151,11 @@ const STEPS = [
 ] as const
 
 function stepText(
-  words: (typeof STEPS)[number],
+  words: { name: string; done: string; before: string },
   outcome: RepositoryActionResult[(typeof STEPS)[number]["step"]]
 ): string | null {
+  // Only the end of tracking has an outcome for the watch.
+  if (outcome == null) return null
   if (outcome.status === "already_applied") return words.before
   if (!("reason" in outcome)) return words.done
   const { reason } = outcome
@@ -119,7 +165,15 @@ function stepText(
 }
 
 /** What became of each step that belongs to the action. */
-export const stepsOf = (result: RepositoryActionResult): string[] =>
-  STEPS.map((words) => stepText(words, result[words.step])).filter(
-    (text) => text !== null
-  )
+export const stepsOf = (
+  mode: ActionMode,
+  result: RepositoryActionResult
+): string[] =>
+  STEPS.map((words) =>
+    stepText(
+      words.step === "desired_backup" && ACTIONS[mode].isUndo
+        ? { ...words, ...UNDONE_BACKUP }
+        : words,
+      result[words.step]
+    )
+  ).filter((text) => text !== null)

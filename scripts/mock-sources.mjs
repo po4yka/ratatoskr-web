@@ -157,5 +157,10 @@ export function repositoryAction({ mode, target }) {
   if (repository === undefined) return null
   if (mode === "star") repository.starred = true
   if (mode === "track") repository.tracked = true
+  if (mode === "untrack") {
+    repository.tracked = false
+    // Both repositories have a star, which keeps them in the backup.
+    return example("github/repository-actions/untrack-still-held-answer")
+  }
   return example(`github/repository-actions/${mode}-answer`)
 }

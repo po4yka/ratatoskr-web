@@ -23,7 +23,7 @@
 9. ~~Add the GitHub catalog and Git Vault views, including restore verification evidence.~~ The
    GitHub account, catalog and detail views read the `/v1/gh` routes. The Git Vault views
    read `/v1/vault`: the overview, the mirrors with their snapshots, and the restore drills.
-   The controls for a star and for tracking exist, and not yet the way back.
+   The controls for a star and for tracking exist, except the one that takes a star back.
 10. ~~Add social and AI-archive browsing with truthful provenance.~~ The Claude archive reads the
     `/v1/claude` routes: conversations with their branches, projects, Artifacts with their versions,
     and imports with their completeness. The posts and the data exports of Threads and Instagram

@@ -31,11 +31,12 @@ The pages `/github`, `/github/{id}` and `/connections`: the GitHub account, the 
 
 ## Star and track
 
-- The page of a repository offers "Star at GitHub" when the user has not starred it, and "Track" when the user does not track it. A repository without a name offers neither, because GitHub is asked by the name. There is no control yet that takes a star or a track back, because the contract does not describe it.
-- A press first sends `POST /v1/gh/repositories/preview`. The page asks nothing and sends no action when `available_actions` does not have the action, when the number of the repository is another one, or when the preview fails. It says why.
+- The page of a repository offers "Star at GitHub" when the user has not starred it, and "Track" or "Stop tracking", whichever applies. A repository without a name offers none of them, because each request names it. There is no control yet that takes a star back, because the account answer of the contract does not name the account that the request needs.
+- A press on "Star at GitHub" or "Track" first sends `POST /v1/gh/repositories/preview`. The page asks nothing and sends no action when `available_actions` does not have the action, when the number of the repository is another one, or when the preview fails. It says why.
 - Then a question names the repository and the consequence. The button that does it never has the first focus.
 - The confirmation sends `POST /v1/gh/repositories/actions` with the target of the preview. `idempotency_key` is a member of the body, and `confirmation_evidence_ref` is `web-confirmation:<uuid>`. Only `star` sends `account_ref`.
 - The answer `200` alone is no success. `aggregate` says whether all, a part or nothing was done, and each step that belongs to the action has its own sentence. An accepted backup is named as asked for, not as done.
+- "Stop tracking" sends no preview, so it also works for a repository that GitHub does not have any more. Its question says which ties of the user stay (the star and the star lists), whether Vault is therefore still asked for a backup, and that Vault deletes nothing. The request `untrack` has no account and no confirmation. An API answer never speaks of other users, so the page does not either.
 - After `github.action.in_progress`, a `5xx` or a lost answer, the question stays open and "Try again" sends the same request with the same key. After any `200`, or when the question was closed, a new attempt has a new key and a new confirmation.
 - After an answer the page reads the repository again.
 
@@ -44,4 +45,4 @@ The pages `/github`, `/github/{id}` and `/connections`: the GitHub account, the 
 - `/connections` shows the GitHub account as above. It offers no way to connect or disconnect, because no route does.
 - It says that no route tells the state of X, Instagram and Threads yet.
 
-Tests: `src/features/github/account-section.test.tsx`, `src/features/github/github-page.test.tsx`, `src/features/github/repository-page.test.tsx`, `src/features/github/repository-actions.test.tsx`, `src/features/connections/connections-page.test.tsx`, `src/app/github-route.test.tsx`, `e2e/github.spec.ts`.
+Tests: `src/features/github/account-section.test.tsx`, `src/features/github/github-page.test.tsx`, `src/features/github/repository-page.test.tsx`, `src/features/github/repository-actions.test.tsx`, `src/features/github/repository-untrack.test.tsx`, `src/features/connections/connections-page.test.tsx`, `src/app/github-route.test.tsx`, `e2e/github.spec.ts`.

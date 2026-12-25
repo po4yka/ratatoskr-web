@@ -34,7 +34,7 @@ describe("one repository", () => {
     expect(
       await screen.findByRole("link", { name: "Open the analysis" })
     ).toHaveAttribute("href", `/documents/${ANALYSIS}`)
-    expect(screen.queryByRole("button", { name: /star|track/i })).toBeNull()
+    expect(screen.queryByRole("button", { name: /^(star|track)/i })).toBeNull()
   })
 
   it("asks for the analysis with the identity of the source", async () => {

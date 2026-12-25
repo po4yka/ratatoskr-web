@@ -3,7 +3,7 @@ import { Card } from "@/components/card"
 import { RemovalDialog } from "@/components/removal-dialog"
 import { Button } from "@/components/ui/button"
 import { ACTIONS, leadOf, stepsOf, type ActionMode } from "./action-words"
-import type { GithubRepository, RepositoryActionResult } from "./github-source"
+import type { GithubRepository } from "./github-source"
 import { useRepositoryAction } from "./use-repository-action"
 
 function modesFor(repository: GithubRepository): ActionMode[] {
@@ -12,16 +12,20 @@ function modesFor(repository: GithubRepository): ActionMode[] {
   if (full_name === null) return []
   const modes: ActionMode[] = []
   if (!starred) modes.push("star")
-  if (!tracked) modes.push("track")
+  modes.push(tracked ? "untrack" : "track")
   return modes
 }
 
-function Result({ result }: { readonly result: RepositoryActionResult }) {
+function Result({
+  result: { mode, answer },
+}: {
+  readonly result: NonNullable<Action["result"]>
+}) {
   return (
     <>
-      <p className="text-body">{leadOf(result)}</p>
+      <p className="text-body">{leadOf(answer)}</p>
       <ul className="flex flex-col gap-1 text-body">
-        {stepsOf(result).map((step) => (
+        {stepsOf(mode, answer).map((step) => (
           <li key={step}>{step}</li>
         ))}
       </ul>
@@ -85,8 +89,10 @@ function Outcome({
 
 function Question({
   action: { question },
+  repository,
   outcomeRef,
 }: {
+  readonly repository: GithubRepository
   readonly action: Action
   readonly outcomeRef: RefObject<HTMLDivElement | null>
 }) {
@@ -102,9 +108,9 @@ function Question({
       outcomeRef={outcomeRef}
       removal={question}
       title={words.title(name)}
-      variant="default"
+      variant={words.isUndo ? "destructive" : "default"}
     >
-      {words.consequence}
+      {words.consequence(repository)}
     </RemovalDialog>
   )
 }
@@ -125,7 +131,7 @@ export function RepositoryActions({
     <Card title="Star and track">
       <Buttons action={action} modes={modes} />
       <Outcome action={action} outcomeRef={outcome} />
-      <Question action={action} outcomeRef={outcome} />
+      <Question action={action} outcomeRef={outcome} repository={repository} />
     </Card>
   )
 }

@@ -1,10 +1,6 @@
 {
   "account_ref": "github-account:018f0000-0000-7000-8000-000000000a03",
-  "available_actions": [
-    "metadata",
-    "track",
-    "star"
-  ],
+  "available_actions": ["metadata", "track", "star"],
   "description": "A tracked repository.",
   "primary_language": "Rust",
   "stargazer_count": 123,
