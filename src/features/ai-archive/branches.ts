@@ -57,3 +57,22 @@ export function pathOf(
     parent = message.message_id
   }
 }
+
+/** The choices that lead from the start to one message, as far as it is loaded. */
+export function wayTo(
+  messages: readonly ArchiveMessage[],
+  last: string | null
+): ReadonlyMap<string, string> {
+  const loaded = new Map(messages.map((item) => [item.message_id, item]))
+  const way = new Map<string, string>()
+  let message = loaded.get(last ?? START)
+  while (message !== undefined) {
+    const next = loaded.get(message.parent_message_id ?? START)
+    const parent = next?.message_id ?? START
+    // Messages that name each other as parents have no start.
+    if (way.has(parent)) break
+    way.set(parent, message.message_id)
+    message = next
+  }
+  return way
+}

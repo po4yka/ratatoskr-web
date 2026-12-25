@@ -2,9 +2,10 @@ import { useCallback, useMemo, useState } from "react"
 import { CursorFoot } from "@/components/cursor-list"
 import { Button } from "@/components/ui/button"
 import { useCursorList } from "@/lib/use-cursor-list"
-import { pathOf, type Step } from "./branches"
+import { pathOf, wayTo, type Step } from "./branches"
 import { describeArchive, type Archive } from "./archive-words"
 import { MessageItem } from "./message-item"
+import { ShownBranch } from "./shown-branch"
 
 /** Where the reader stands at a fork, and the way to the other messages. */
 function Alternatives({
@@ -49,10 +50,13 @@ function hiddenText(count: number): string {
 export function Messages({
   archive,
   source,
+  shown,
 }: {
   readonly archive: Archive
   /** The conversation. */
   readonly source: string
+  /** The last message of the branch that the provider showed, if it says so. */
+  readonly shown: string | null
 }) {
   const { reads, words } = archive
   const list = useCursorList(
@@ -64,7 +68,10 @@ export function Messages({
   )
   const { items, isLoaded, hasMore, more } = list
   const [choices, setChoices] = useState<ReadonlyMap<string, string>>(new Map())
-  const path = useMemo(() => pathOf(items, choices), [items, choices])
+  const path = useMemo(
+    () => pathOf(items, new Map([...wayTo(items, shown), ...choices])),
+    [items, shown, choices]
+  )
   const hidden = items.length - path.length
 
   function loadMore() {
@@ -87,6 +94,15 @@ export function Messages({
       ) : null}
       {hidden === 0 ? null : (
         <p className="text-body text-muted-foreground">{hiddenText(hidden)}</p>
+      )}
+      {hidden === 0 || shown === null ? null : (
+        <ShownBranch
+          hasMore={hasMore}
+          isLoaded={items.some(({ message_id }) => message_id === shown)}
+          isOpen={path.some(({ message }) => message.message_id === shown)}
+          name={words.name}
+          onOpen={() => setChoices(new Map())}
+        />
       )}
       {path.length === 0 ? null : (
         <ol aria-label="Messages" className="flex flex-col gap-3">

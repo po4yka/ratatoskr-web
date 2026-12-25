@@ -9,7 +9,7 @@ The `/devices`, `/passkeys`, `/`, `/documents/<id>`, `/tags`, `/collections` and
 ## Route matrix
 
 The automated matrix covers each route in light and dark themes at 320 by 720 and 1280 by 800 CSS
-pixels. All 128 combinations passed after the fixes below.
+pixels. All 144 combinations passed after the fixes below.
 
 | Surface               | State exercised                         | Result     |
 | --------------------- | --------------------------------------- | ---------- |
@@ -38,6 +38,10 @@ pixels. All 128 combinations passed after the fixes below.
 | `…/projects/<id>`     | project with its instructions           | 4/4 passed |
 | `…/artifacts/<id>`    | two versions, the newest as text        | 4/4 passed |
 | `…/imports`           | partial import with its report          | 4/4 passed |
+| `/archives/chatgpt`   | three conversations and the choice      | 4/4 passed |
+| `…/conversations/<id>` | the branch that ChatGPT showed         | 4/4 passed |
+| `…/projects/<id>`     | project with its instructions           | 4/4 passed |
+| `…/imports`           | two partial imports with their reports  | 4/4 passed |
 | `/social/threads`     | two posts, one export, the import form  | 4/4 passed |
 | `/social/threads/<id>` | one post with its text and analysis    | 4/4 passed |
 | `/social/instagram/<id>` | one post with its text               | 4/4 passed |

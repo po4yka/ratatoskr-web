@@ -17,7 +17,6 @@ function documentOf(capabilities: string[]): CapabilityDocument {
  */
 export const fullDeployment = documentOf([
   "content.submit",
-  "ai.archive.chatgpt",
   "notes.vaults",
   "sites.manage",
   "telegram.mini_app",

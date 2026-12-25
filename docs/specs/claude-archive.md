@@ -12,7 +12,7 @@ The pages under `/archives/claude`: conversations, projects, Artifacts and impor
 ## Lists
 
 - `/archives/claude` lists the conversations, `/projects`, `/artifacts` and `/imports` below it the others. "Load more" follows the cursor. A page that fails leaves the ones before it.
-- `?project=` narrows the conversations, and `?conversation=` the Artifacts. A value that is not an id is left out. The choice of a project holds the first 100.
+- `?project=` narrows the conversations, and `?conversation=` the Artifacts. A value that is not an id is left out. The choice of a project holds the first 100, and it is there only when there is a project, its read failed, or the address names one.
 - A record that is not in the latest export says so. A record without a title has a stand-in that says that it is untitled.
 
 ## One conversation
@@ -42,4 +42,4 @@ The pages under `/archives/claude`: conversations, projects, Artifacts and impor
 
 - A conversation and a project look up their analysis in the library by `source_id`, with the families `ai_archive_conversation` and `ai_archive_project`, and link to the [reader](archive-search-reader.md). The rules are those of a [repository](github-catalog.md#one-repository).
 
-Tests: `src/features/claude/branches.test.ts`, `src/features/claude/conversations-page.test.tsx`, `src/features/claude/conversation-page.test.tsx`, `src/features/claude/records.test.tsx`, `e2e/claude.spec.ts`.
+Tests: `src/features/ai-archive/branches.test.ts`, `src/features/claude/conversations-page.test.tsx`, `src/features/claude/conversation-page.test.tsx`, `src/features/claude/records.test.tsx`, `e2e/claude.spec.ts`.

@@ -18,6 +18,8 @@ interface Extras<Types extends ArchiveTypes> {
   /** More facts and more ways, which only this archive has. */
   readonly facts?: (conversation: Types["conversationDetail"]) => ReactNode
   readonly ways?: (conversation: Types["conversationDetail"]) => ReactNode
+  /** The last message of the branch that the provider showed. */
+  readonly shown?: (conversation: Types["conversationDetail"]) => string | null
 }
 
 function Content<Types extends ArchiveTypes>({
@@ -25,6 +27,7 @@ function Content<Types extends ArchiveTypes>({
   conversation,
   facts,
   ways,
+  shown,
 }: Extras<Types> & {
   readonly archive: Archive<Types>
   readonly conversation: Types["conversationDetail"]
@@ -60,7 +63,11 @@ function Content<Types extends ArchiveTypes>({
         <SourceAnalysis family="ai_archive_conversation" sourceId={source_id} />
       </Card>
       <h2 className="text-heading-sm font-semibold">Messages</h2>
-      <Messages archive={archive} source={source_id} />
+      <Messages
+        archive={archive}
+        shown={shown?.(conversation) ?? null}
+        source={source_id}
+      />
     </>
   )
 }

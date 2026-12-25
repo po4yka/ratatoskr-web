@@ -27,6 +27,11 @@ export function ConversationsPage<Types extends ArchiveTypes>({
   const navigate = useNavigate()
   const project = uuidOf(useSearchParams()[0].get("project"))
   const projects = useList(reads.projectChoices)
+  // Without any project there is nothing to choose.
+  const hasChoice =
+    project !== null ||
+    projects.hasFailed ||
+    (projects.value?.items.length ?? 0) > 0
   const list = useCursorList(
     useCallback(
       (cursor: string | null, signal: AbortSignal) =>
@@ -36,20 +41,22 @@ export function ConversationsPage<Types extends ArchiveTypes>({
   )
   return (
     <ArchiveView view="Conversations" words={words}>
-      <div className="flex flex-wrap items-end gap-3">
-        <LoadedSelect
-          any="In any project or in none"
-          label="Project"
-          list={projects}
-          noun="project"
-          onChange={(next) =>
-            void navigate(
-              next === null ? address : `${address}?project=${next}`
-            )
-          }
-          value={project}
-        />
-      </div>
+      {hasChoice ? (
+        <div className="flex flex-wrap items-end gap-3">
+          <LoadedSelect
+            any="In any project or in none"
+            label="Project"
+            list={projects}
+            noun="project"
+            onChange={(next) =>
+              void navigate(
+                next === null ? address : `${address}?project=${next}`
+              )
+            }
+            value={project}
+          />
+        </div>
+      ) : null}
       <CursorList
         describe={(failure) =>
           describeArchive(words)(failure, "The conversations could not load.")

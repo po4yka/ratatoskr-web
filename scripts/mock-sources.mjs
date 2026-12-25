@@ -81,6 +81,28 @@ const x = [
   ]),
 ]
 
+const gptConversation = example("chatgpt/conversation")
+const gptProject = example("chatgpt/project")
+const gptMessages = example("chatgpt/messages")
+const chatgpt = [
+  ["/v1/chatgpt/conversations", example("chatgpt/conversations")],
+  [
+    `/v1/chatgpt/conversations/${gptConversation.source_id}`,
+    // The older alternative, so that it differs from the newest one.
+    {
+      ...gptConversation,
+      current_message_id: gptMessages.items.at(-2).message_id,
+    },
+  ],
+  [
+    `/v1/chatgpt/conversations/${gptConversation.source_id}/messages`,
+    gptMessages,
+  ],
+  ["/v1/chatgpt/projects", example("chatgpt/projects")],
+  [`/v1/chatgpt/projects/${gptProject.source_id}`, gptProject],
+  ["/v1/chatgpt/imports", example("chatgpt/imports")],
+]
+
 const mirrors = example("vault/mirrors")
 const vault = [
   ["/v1/vault/overview", example("vault/overview")],
@@ -101,6 +123,7 @@ const records = new Map([
   ...social,
   ...vault,
   ...x,
+  ...chatgpt,
   ["/v1/gh/account", account],
   ["/v1/gh/lists", lists],
   ...[analyzed, unread].map((item) => [`/v1/gh/repositories/${item.id}`, item]),
@@ -141,6 +164,10 @@ const analyses = new Map([
   [
     `ai_archive_conversation/${claude.conversation.source_id}`,
     "2026-10-03T08:00:00Z",
+  ],
+  [
+    `ai_archive_conversation/${gptConversation.source_id}`,
+    "2026-11-03T08:00:00Z",
   ],
   [`social/${example("threads/post").source_id}`, "2026-08-18T05:30:00Z"],
   [`social/${xPost.source_id}`, "2026-08-18T07:00:00Z"],

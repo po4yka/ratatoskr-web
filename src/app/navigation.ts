@@ -83,7 +83,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     id: "chatgpt-archive",
     label: "ChatGPT Archive",
     path: "/archives/chatgpt",
-    requires: "ai.archive.chatgpt",
+    service: "chatgpt",
   },
   {
     id: "claude-archive",
