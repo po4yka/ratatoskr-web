@@ -5,8 +5,14 @@ import { useCursorList } from "@/lib/use-cursor-list"
 import { uuidOf } from "@/lib/uuid"
 import { Entry } from "@/components/entry"
 import { PlainLink } from "@/components/plain-link"
-import { ArchiveView, UpstreamNote } from "./archive-view"
-import { ARCHIVE, artifactTitle, describeClaudeFailure } from "./claude-words"
+import { ArchiveView } from "@/features/ai-archive/archive-view"
+import { UpstreamNote } from "./upstream-note"
+import {
+  ARCHIVE,
+  artifactTitle,
+  CLAUDE_WORDS,
+  describeClaudeFailure,
+} from "./claude-words"
 import { useClaudeSource } from "./use-claude-source"
 
 const describe = (failure: unknown) =>
@@ -23,7 +29,7 @@ export function ArtifactsPage() {
     )
   )
   return (
-    <ArchiveView view="Artifacts">
+    <ArchiveView view="Artifacts" words={CLAUDE_WORDS}>
       {conversation === null ? null : (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-body">Only those of one conversation.</p>

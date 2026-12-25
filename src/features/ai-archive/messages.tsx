@@ -3,9 +3,8 @@ import { CursorFoot } from "@/components/cursor-list"
 import { Button } from "@/components/ui/button"
 import { useCursorList } from "@/lib/use-cursor-list"
 import { pathOf, type Step } from "./branches"
-import { describeClaudeFailure } from "./claude-words"
+import { describeArchive, type Archive } from "./archive-words"
 import { MessageItem } from "./message-item"
-import { useClaudeSource } from "./use-claude-source"
 
 /** Where the reader stands at a fork, and the way to the other messages. */
 function Alternatives({
@@ -40,9 +39,6 @@ function Alternatives({
   )
 }
 
-const describe = (failure: unknown) =>
-  describeClaudeFailure(failure, "The messages could not load.")
-
 function hiddenText(count: number): string {
   return count === 1
     ? "1 loaded message is in another branch."
@@ -50,13 +46,20 @@ function hiddenText(count: number): string {
 }
 
 /** The messages of a conversation, one branch at a time. */
-export function Messages({ source }: { readonly source: string }) {
-  const archive = useClaudeSource()
+export function Messages({
+  archive,
+  source,
+}: {
+  readonly archive: Archive
+  /** The conversation. */
+  readonly source: string
+}) {
+  const { reads, words } = archive
   const list = useCursorList(
     useCallback(
       (cursor: string | null, signal: AbortSignal) =>
-        archive.messages(source, { cursor, signal }),
-      [archive, source]
+        reads.messages(source, { cursor, signal }),
+      [reads, source]
     )
   )
   const { items, isLoaded, hasMore, more } = list
@@ -102,6 +105,7 @@ export function Messages({ source }: { readonly source: string }) {
                 />
               )}
               <MessageItem
+                archive={archive}
                 key={step.message.message_id}
                 message={step.message}
                 source={source}
@@ -111,7 +115,9 @@ export function Messages({ source }: { readonly source: string }) {
         </ol>
       )}
       <CursorFoot
-        describe={describe}
+        describe={(failure) =>
+          describeArchive(words)(failure, "The messages could not load.")
+        }
         label="Messages"
         list={list}
         onMore={loadMore}

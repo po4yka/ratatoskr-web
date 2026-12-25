@@ -1,7 +1,7 @@
-import type { ClaudeMessage } from "./claude-source"
+import type { ArchiveMessage } from "./archive-source"
 
 export interface Step {
-  readonly message: ClaudeMessage
+  readonly message: ArchiveMessage
   /** What the choice between the alternatives belongs to. */
   readonly parent: string
   /** The ids of the messages with the same parent, this one included. */
@@ -11,9 +11,9 @@ export interface Step {
 /** The parent of a message without one, or with one that is not loaded. */
 const START = ""
 
-function byParent(messages: readonly ClaudeMessage[]) {
+function byParent(messages: readonly ArchiveMessage[]) {
   const loaded = new Set(messages.map(({ message_id }) => message_id))
-  const children = new Map<string, ClaudeMessage[]>()
+  const children = new Map<string, ArchiveMessage[]>()
   for (const message of messages) {
     const parent = message.parent_message_id ?? START
     const key = loaded.has(parent) ? parent : START
@@ -27,7 +27,7 @@ function byParent(messages: readonly ClaudeMessage[]) {
  * fork it takes the choice of the reader, and without one the newest message.
  */
 export function pathOf(
-  messages: readonly ClaudeMessage[],
+  messages: readonly ArchiveMessage[],
   choices: ReadonlyMap<string, string>
 ): readonly Step[] {
   // An old export names no parent at all, and its messages are one line.

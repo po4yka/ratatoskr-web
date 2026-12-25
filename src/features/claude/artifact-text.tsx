@@ -4,7 +4,7 @@ import { isNotFound } from "@/lib/request-failure"
 import { useList } from "@/lib/use-list"
 import type { ClaudeArtifactText } from "./claude-source"
 import { describeClaudeFailure } from "./claude-words"
-import { LongText } from "./long-text"
+import { LongText } from "@/features/ai-archive/long-text"
 import { useClaudeSource } from "./use-claude-source"
 
 const noText = ({ size_bytes }: ClaudeArtifactText) =>
@@ -46,6 +46,7 @@ export function ArtifactText({
         <p className="text-body">{noText(value)}</p>
       ) : (
         <LongText
+          describe={describeClaudeFailure}
           first={value}
           isCode
           load={(cursor, signal) =>
