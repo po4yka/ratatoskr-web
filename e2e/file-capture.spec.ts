@@ -27,23 +27,32 @@ test("a PDF arrives in chunks and opens its operation", async ({ page }) => {
 test("a lost chunk is sent again, and a stop leaves no capture", async ({
   page,
 }) => {
-  await page.route("**/chunks/1", (route) => route.abort())
+  // One route for the whole test. Without any route, Playwright ends the
+  // interception, and the browser then sends a request that was held.
+  let network: "lost" | "silent" | "works" = "lost"
+  let hold = () => {}
+  const held = new Promise<void>((resolve) => (hold = resolve))
+  await page.route("**/chunks/1", async (route) => {
+    if (network === "lost") await route.abort()
+    else if (network === "silent") hold()
+    else await route.continue()
+  })
   await page.getByLabel("PDF file", { exact: true }).setInputFiles(pdf(9 * MIB))
   const send = page.getByRole("button", { name: "Capture file" })
   await send.press("Enter")
   await expect(page.getByRole("alert")).toContainText("offline")
 
   // The next chunk gets no answer, so there is time to stop.
-  await page.unroute("**/chunks/1")
-  await page.route("**/chunks/1", () => {})
+  network = "silent"
   await send.press("Enter")
+  await held
   await expect(page.getByText("4.0 of 9.0 MiB sent")).toBeVisible()
   await page.getByRole("button", { name: "Stop sending" }).press("Enter")
   await expect(
     page.getByText("You stopped it. Nothing is captured.")
   ).toBeFocused()
 
-  await page.unroute("**/chunks/1")
+  network = "works"
   const again: string[] = []
   page.on("request", (request) => {
     if (request.method() === "PUT") again.push(request.url().slice(-1))
