@@ -213,7 +213,7 @@ completes invalidates the searches and collections it touched.
 ```text
 /                         search
 /documents/:id            reader
-/capture                  capture by URL and recent captures
+/capture                  capture by URL or PDF file, and recent captures
 /collections[/:id]        curation
 /tags                     tag curation
 /github[/:id]             catalog, tracked repositories, desired backup state

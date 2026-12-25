@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto"
 import { createServer } from "node:http"
+import { fileCapture, resetFiles } from "./mock-files.mjs"
 import { sourceAnalysis, sourceAnswer } from "./mock-sources.mjs"
 
 const host = "127.0.0.1"
@@ -729,6 +730,7 @@ async function control(request, response, pathname) {
     favorite = false
     resetLibrary()
     captureStatus = "running"
+    resetFiles()
     webSignIn = true
     return send(response, 200, { scenario })
   }
@@ -792,6 +794,8 @@ async function route(request, response) {
             "platform.audit.inspect",
             "platform.operations.inspect",
             "platform.schedules.inspect",
+            "content.submit",
+            "content.submit_file",
             "library.read_state",
             "library.search",
             "sessions.passkeys",
@@ -809,6 +813,13 @@ async function route(request, response) {
     )
   }
   if (url.pathname === "/v1/sessions") return send(response, 200, sessionList)
+  if (url.pathname.startsWith("/v1/captures/files") && isOwner(request))
+    return fileCapture(request, response, {
+      path: url.pathname,
+      operation_id: ids.capture,
+    })
+  if (url.pathname === "/v1/operations" && isOwner(request))
+    return send(response, 200, { operations: [], next_cursor: null })
   if (url.pathname.startsWith("/v1/operations/") && isOwner(request))
     return captureRoutes(request, response, url)
   if (url.pathname.startsWith("/v1/library/sources/") && isOwner(request))

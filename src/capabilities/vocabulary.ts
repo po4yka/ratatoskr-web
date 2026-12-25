@@ -35,6 +35,7 @@
  */
 export const KNOWN_CAPABILITIES = [
   "content.submit",
+  "content.submit_file",
   "platform.operations.inspect",
   "platform.schedules.inspect",
   "platform.audit.inspect",

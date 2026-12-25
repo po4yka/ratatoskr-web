@@ -1,12 +1,24 @@
 # Capture and operation tracking
 
-How a user submits a URL on `/capture` and follows the result on `/operations/{id}`.
+How a user submits a URL or a PDF file on `/capture` and follows the result on `/operations/{id}`.
 
 ## Submitting
 
 - The form shows only when the deployment has `content.submit`.
 - The value must be an HTTP or HTTPS URL with a host. Anything else gives an error in the form and sends no request.
 - The request is `POST /v1/captures` with an `Idempotency-Key`. When the submission of a URL fails, the next try with the same URL sends the same key, so the server makes one operation.
+
+## Submitting a PDF file
+
+- The form shows only when the deployment has `content.submit_file`. The page itself needs `content.submit`.
+- The field is required, so the browser asks for a file when none is chosen. The file must have 1 to 52428800 bytes and `%PDF-` in its first 1024 bytes. Otherwise the form says why, and no request is sent. The server checks this again and decides.
+- `POST /v1/captures/files` opens a session with the size and the SHA-256 of the file and an `Idempotency-Key`. Then `GET .../status` tells which chunks the server has, `PUT .../chunks/{index}` sends the missing ones in pieces of 4 MiB, and `POST .../finalize` starts the capture. The page of the operation opens.
+- The form shows how much is sent. After the last chunk it says that the server checks the file.
+- A try that failed keeps its key, so the next one sends only the chunks that are missing and makes no second capture. Another file, a digest that does not match, a `409` or a `415` starts with a new key.
+- Without a clear answer to `finalize`, the form says that it is not known whether the capture started.
+- `platform.capture.storage_full` says that the server has no room now, and another `503` that the deployment takes no files now.
+- "Stop sending" is there until the last chunk is sent. It sends no `finalize`, so there is no operation and no capture. Leaving the page does the same. The server removes the chunks when the session ends.
+- The name of the file is never sent. After a reload the form does not know the file, so the user chooses it again and it is sent as a new one.
 
 ## Progress
 
@@ -38,4 +50,4 @@ How a user submits a URL on `/capture` and follows the result on `/operations/{i
 - If there are none, the page says so.
 - An operation is not an analysis, so the list has no read state. The search and the reader have it.
 
-Tests: `src/features/capture/capture-page.test.tsx`, `src/features/capture/capture-library.test.tsx`, `src/features/capture/capture-state.test.ts`, `src/features/capture/capture-intent.test.ts`, `src/features/operations/operation-page.test.tsx`, `src/features/operations/operation-stop.test.tsx`, `src/features/operations/operation-wait.test.tsx`, `e2e/capture.spec.ts`, `src/features/operations/operation-state.test.ts`, `src/features/operations/operation-stream.test.ts`.
+Tests: `src/features/capture/capture-page.test.tsx`, `src/features/capture/capture-library.test.tsx`, `src/features/capture/capture-state.test.ts`, `src/features/capture/capture-intent.test.ts`, `src/features/capture/file-capture.test.tsx`, `src/features/capture/file-resume.test.tsx`, `e2e/file-capture.spec.ts`, `src/features/operations/operation-page.test.tsx`, `src/features/operations/operation-stop.test.tsx`, `src/features/operations/operation-wait.test.tsx`, `e2e/capture.spec.ts`, `src/features/operations/operation-state.test.ts`, `src/features/operations/operation-stream.test.ts`.

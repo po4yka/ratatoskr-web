@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { CaptureSubmission, validateCaptureUrl } from "./capture-state"
 import { rememberCapture } from "./capture-intent"
+import { FileCapture } from "./file-capture"
 
 type CaptureAccepted = components["schemas"]["CaptureAccepted"]
 type OperationList = components["schemas"]["OperationList"]
@@ -140,6 +141,9 @@ export default function CapturePage() {
           </Button>
         ) : null}
       </form>
+      {document.capabilities.includes("content.submit_file") ? (
+        <FileCapture />
+      ) : null}
       <section
         aria-live="polite"
         className="rounded-xl border border-border bg-card p-5 shadow-subtle"
