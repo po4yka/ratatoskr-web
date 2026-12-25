@@ -15,6 +15,8 @@ export function useExportUpload(provider: ExportProvider) {
   const navigate = useNavigate()
   const [file, setFile] = useState<File | null>(null)
   const [problem, setProblem] = useState<ExportProblem | null>(null)
+  /** The bytes read for the digest, or null when it is not being made. */
+  const [read, setRead] = useState<number | null>(null)
   /** The bytes that arrived, or null when nothing is sent. */
   const [sent, setSent] = useState<number | null>(null)
   const [stopped, setStopped] = useState(false)
@@ -25,6 +27,11 @@ export function useExportUpload(provider: ExportProvider) {
 
   // A page that goes away sends no end, so it starts no import.
   useEffect(() => () => running.current?.abort(), [])
+
+  function clear() {
+    setRead(null)
+    setSent(null)
+  }
 
   function choose(chosen: File | null) {
     attempt.current = 1
@@ -40,7 +47,9 @@ export function useExportUpload(provider: ExportProvider) {
         file: chosen,
         attempt: attempt.current,
         signal,
+        onRead: setRead,
         onSent(bytes) {
+          setRead(null)
           isEnding.current = bytes === chosen.size
           setSent(bytes)
         },
@@ -62,26 +71,28 @@ export function useExportUpload(provider: ExportProvider) {
     if (wrong !== null)
       setProblem({ text: PROBLEMS[wrong], operation: null, hasEnded: false })
     else if (!controller.signal.aborted) {
+      setRead(0)
       setSent(0)
       await send(file, controller)
     }
     // A stop has already made room for the next try.
     if (running.current !== controller) return
     running.current = null
-    setSent(null)
+    clear()
   }
 
   function stop() {
     if (isEnding.current) return
     running.current?.abort()
     running.current = null
-    setSent(null)
+    clear()
     setStopped(true)
   }
 
   return {
     size: file?.size ?? 0,
     problem,
+    read,
     sent,
     stopped,
     choose,

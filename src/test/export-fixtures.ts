@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react"
 import type { GatewayRequest } from "@/api/gateway/client"
 import { sha256Hex } from "@/lib/digest"
+import { stubWorker } from "./digest-worker"
 import { capabilitiesWith } from "./github-fixtures"
 import type { Answers } from "./library-fixtures"
 import { renderSocial, type Provider } from "./social-fixtures"
@@ -35,6 +36,7 @@ export const deployment = (provider: Provider, names: string[]) => ({
 
 /** The page of Instagram, at a server that keeps the chunks of one upload. */
 export function renderUpload(answers: Answers = {}) {
+  stubWorker()
   const stored = new Set<number>()
   const chunks = Object.fromEntries(
     [0, 1, 2].map((index) => [
