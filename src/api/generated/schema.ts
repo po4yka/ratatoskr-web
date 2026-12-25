@@ -155,7 +155,7 @@ export interface paths {
         put?: never;
         /**
          * Finalize an AI archive transfer
-         * @description Verifies ordered staged bytes and delivers them only to the operation-bound provider receipt.
+         * @description Verifies ordered staged bytes and delivers them only to the operation-bound provider receipt. The delivery does not end with the request: a repeat joins it or returns its result.
          */
         post: operations["finalizeAiArchiveTransfer"];
         delete?: never;
@@ -222,6 +222,8 @@ export interface paths {
          * @description Accepts the address durably and returns the operation that tracks it. It does NOT return a result: the work happens elsewhere, and `GET /v1/operations/{operation_id}` is where its outcome appears.
          *
          *     `Idempotency-Key` is required, not optional. A capture is a replayable mutation, and a retry without a key is a second operation that looks like the first. Retrying with the same key and the same body returns the ORIGINAL operation; the same key with a different body is refused, because honouring it would silently replace the meaning of a request already sent.
+         *
+         *     A link to a post of X, Instagram or Threads can go to the service of that provider. Then the operation has a result of the kind `social.post` in place of `content.document`. A client sends only the link; `social` is for the browser extension.
          *
          *     The address is checked only for a usable scheme and host. Fetching it, following its redirects and bounding what it returns belong to the service that opens the connection, not to this one.
          */
@@ -356,6 +358,246 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/claude/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the archived Artifacts
+         * @description The Artifacts of the user, the newest in the archive first.
+         */
+        get: operations["listClaudeArtifacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/claude/artifacts/{artifact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one Artifact
+         * @description One Artifact, without its versions.
+         */
+        get: operations["readClaudeArtifact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/claude/artifacts/{artifact_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the versions of an Artifact
+         * @description The versions, newest first, without their text.
+         */
+        get: operations["listClaudeArtifactVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/claude/artifacts/{artifact_id}/versions/{version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one version of an Artifact
+         * @description One version with its text in pages.
+         */
+        get: operations["readClaudeArtifactVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/claude/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the archived conversations
+         * @description The conversations of the user, newest first.
+         */
+        get: operations["listClaudeConversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/claude/conversations/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one conversation
+         * @description One conversation, without its messages.
+         */
+        get: operations["readClaudeConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/claude/conversations/{source_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the messages of a conversation
+         * @description The messages in the order of the export, all branches together. A page ends early when it is full, so only a `next_cursor` of `null` is the end. Each part brings the start of its text.
+         */
+        get: operations["listClaudeMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/claude/conversations/{source_id}/messages/{message_id}/parts/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one part of a message
+         * @description One part with its text in pages. A cursor of a text that changed since is `400`; read from the start then.
+         */
+        get: operations["readClaudeMessagePart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/claude/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the imports of archives
+         * @description The imports of the user, the archive that arrived last first.
+         */
+        get: operations["listClaudeImports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/claude/imports/{import_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one import
+         * @description One import and what it found.
+         */
+        get: operations["readClaudeImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/claude/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the archived projects
+         * @description The projects of the user, the newest in the archive first.
+         */
+        get: operations["listClaudeProjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/claude/projects/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one project
+         * @description One project with its instructions in pages.
+         */
+        get: operations["readClaudeProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/devices": {
         parameters: {
             query?: never;
@@ -435,6 +677,86 @@ export interface paths {
          * @description Revokes the device and every session opened by it, together and immediately: its root secret stops working and none of its sessions authenticate afterwards. Another user's device and a nonexistent one are the same answer.
          */
         delete: operations["deleteDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gh/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the GitHub account
+         * @description The connected account, the permissions that its token lacks, and how its last synchronizations ended.
+         */
+        get: operations["readGithubAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gh/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the user's star lists
+         * @description The star lists at GitHub, the one that the catalog saw last first. A list without repositories at the synchronization is not known.
+         */
+        get: operations["listGithubLists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gh/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the user's repositories
+         * @description The repositories that the user stars, tracks or has in a star list, the newest in the catalog first. Both filters hold when both are given.
+         */
+        get: operations["listGithubRepositories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gh/repositories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one repository
+         * @description One repository of the user, with its state at GitHub and the state of its analysis.
+         */
+        get: operations["readGithubRepository"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -656,6 +978,26 @@ export interface paths {
          * @description Returns a bounded page owned by the authenticated principal. Tenant identity is derived by Edge and cannot be supplied by the caller.
          */
         get: operations["searchLibrary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/library/sources/{family}/{source_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find the analysis of a source
+         * @description Leads from a record of a source service, for example a repository or a saved post, to the analysis that the library shows for it now. While a newer version of the source is analysed, this is still the older analysis.
+         */
+        get: operations["findLibrarySourceAnalysis"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1570,7 +1912,7 @@ export interface components {
          *     unrecognized method under a default is how provenance rots. Adding a variant is an additive
          *     wire change that consumers adopt by upgrading.
          */
-        AcquisitionMethod: "official_api" | "share_extension" | "browser_extension" | "public_resolution" | "data_export" | "legacy_import";
+        AcquisitionMethod: "official_api" | "share_extension" | "browser_extension" | "sent_link" | "public_resolution" | "data_export" | "legacy_import";
         /** @description The answer of `GET /v1/sites/{site}/manifest`: the active manifest of the site. */
         ActiveSiteManifest: {
             /** @description The capabilities that the manifest requests. */
@@ -1948,6 +2290,325 @@ export interface components {
          * @example example_channel
          */
         ChannelUsername: string;
+        /** @description One Artifact. */
+        ClaudeArtifact: {
+            /**
+             * Format: uuid
+             * @description The identity of the Artifact.
+             */
+            artifact_id: string;
+            /**
+             * Format: uuid
+             * @description The conversation that made it.
+             */
+            conversation_id: string | null;
+            /** @description When the archive first saw it. The listing follows this time. */
+            first_seen_at: components["schemas"]["WireTimestamp"] | null;
+            /** @description The programming language. */
+            language: string | null;
+            /**
+             * Format: uuid
+             * @description The newest version.
+             */
+            latest_version_id: string | null;
+            /**
+             * Format: uuid
+             * @description The project that it belongs to when no conversation made it.
+             */
+            project_id: string | null;
+            /** @description The title at Claude, as plain text. */
+            title: string | null;
+            /** @description The type at Claude, for example a media type. */
+            type: string | null;
+            /** @description `present`, `missing_from_latest_snapshot`, `explicitly_deleted`, `access_lost` or `unknown`. */
+            upstream_state: string;
+            /**
+             * Format: int64
+             * @description How many versions the archive holds.
+             */
+            version_count: number;
+        };
+        /** @description One page of a listing, the first entry first. */
+        ClaudeArtifactPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["ClaudeArtifact"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description One version of an Artifact in the listing. */
+        ClaudeArtifactVersion: {
+            /** @description When the archive first saw it. */
+            first_seen_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: int64
+             * @description The place of the version, from zero for the oldest.
+             */
+            index: number;
+            /** @description The media type of the text. */
+            media_type: string | null;
+            /**
+             * Format: int64
+             * @description The size of the text, or `null` when the archive has none.
+             */
+            size_bytes: number | null;
+            /**
+             * Format: uuid
+             * @description The identity of the version.
+             */
+            version_id: string;
+        };
+        /** @description One version of an Artifact. */
+        ClaudeArtifactVersionDetail: {
+            /** @description When the archive first saw it. */
+            first_seen_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: int64
+             * @description The place of the version, from zero for the oldest.
+             */
+            index: number;
+            /** @description The media type of the text. */
+            media_type: string | null;
+            /** @description The `cursor` of the next page of the text, or `null` at its end. */
+            next_cursor: string | null;
+            /**
+             * Format: int64
+             * @description The size of the text, or `null` when the archive has none.
+             */
+            size_bytes: number | null;
+            /** @description The text or a page of it. `null` when the archive has none, or bytes that are no text. */
+            text: string | null;
+            /**
+             * Format: uuid
+             * @description The identity of the version.
+             */
+            version_id: string;
+        };
+        /** @description One page of a listing, the first entry first. */
+        ClaudeArtifactVersionPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["ClaudeArtifactVersion"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description One conversation in the listing. */
+        ClaudeConversation: {
+            /** @description When the conversation began, as the export says. */
+            created_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: uuid
+             * @description The `source_id` of the project, or `null` while the project is not imported.
+             */
+            project_id: string | null;
+            /**
+             * Format: uuid
+             * @description The identity of the conversation, also for the way to its analysis.
+             */
+            source_id: string;
+            /** @description The title at Claude, as plain text. */
+            title: string | null;
+            /** @description When it last changed, as the export says. */
+            updated_at: components["schemas"]["WireTimestamp"] | null;
+            /** @description `present`, `missing_from_latest_snapshot`, `explicitly_deleted`, `access_lost` or `unknown`. */
+            upstream_state: string;
+        };
+        /** @description One conversation. */
+        ClaudeConversationDetail: {
+            /** @description When the conversation began, as the export says. */
+            created_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: int64
+             * @description How many messages the archive holds, all branches together.
+             */
+            message_count: number;
+            /**
+             * Format: uuid
+             * @description The `source_id` of the project, or `null` while the project is not imported.
+             */
+            project_id: string | null;
+            /**
+             * Format: uuid
+             * @description The identity of the conversation, also for the way to its analysis.
+             */
+            source_id: string;
+            /** @description The title at Claude, as plain text. */
+            title: string | null;
+            /** @description When it last changed, as the export says. */
+            updated_at: components["schemas"]["WireTimestamp"] | null;
+            /** @description `present`, `missing_from_latest_snapshot`, `explicitly_deleted`, `access_lost` or `unknown`. */
+            upstream_state: string;
+        };
+        /** @description One page of a listing, the first entry first. */
+        ClaudeConversationPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["ClaudeConversation"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description One import of an archive. */
+        ClaudeImport: {
+            /** @description How the archive was obtained, for example `consumer_export`. */
+            acquisition: string;
+            /**
+             * Format: uuid
+             * @description The identity of the archive.
+             */
+            archive_id: string;
+            /** @description What the import found, or `null` until there is a report. */
+            completeness: components["schemas"]["ClaudeImportCompleteness"] | null;
+            /** @description When the import ended. */
+            finished_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: uuid
+             * @description The identity of the import.
+             */
+            import_id: string;
+            /** @description When the archive arrived. The listing follows this time. */
+            received_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: int64
+             * @description The size of the archive.
+             */
+            size_bytes: number;
+            /**
+             * @description `pending` until the import ended, then `completed`, `partial`, `failed`, `quarantined` or
+             *     `cancelled`.
+             */
+            state: string;
+        };
+        /** @description What an import found. */
+        ClaudeImportCompleteness: {
+            /**
+             * @description The counts of the report by name, for example `conversations`, `messages` or `missing_uploads`.
+             *     A later release of the service can add a name.
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /** @description How much of the archive was read, for example `structurally_partial`. */
+            status: string;
+            /** @description The first 20 names of files of the same export that are not proven to have arrived. */
+            unconfirmed_part_names: string[];
+            /** @description Codes of what is missing or was not understood. */
+            warnings: string[];
+        };
+        /** @description One page of a listing, the first entry first. */
+        ClaudeImportPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["ClaudeImport"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description One message. */
+        ClaudeMessage: {
+            /** @description When it was written, as the export says. */
+            created_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: uuid
+             * @description The identity of the message.
+             */
+            message_id: string;
+            /**
+             * Format: uuid
+             * @description The message that this one follows. Messages with the same parent are alternatives.
+             */
+            parent_message_id: string | null;
+            /**
+             * Format: int64
+             * @description How many parts the message has.
+             */
+            part_count: number;
+            /**
+             * @description The first parts: all of them, unless the message fills the page alone. The route of a part
+             *     gives the others by their `index`.
+             */
+            parts: components["schemas"]["ClaudeMessagePart"][];
+            /** @description `user`, `assistant`, `system`, `tool`, `internal` or `unknown`. */
+            role: string;
+        };
+        /** @description One page of a listing, the first entry first. */
+        ClaudeMessagePage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["ClaudeMessage"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description One part of a message. */
+        ClaudeMessagePart: {
+            /**
+             * @description `plain`, or `json` when `text` is the block as Claude wrote it. That parses only when it is
+             *     read to its end.
+             */
+            format: string;
+            /**
+             * Format: int32
+             * @description The place of the part in its message, from zero.
+             */
+            index: number;
+            /**
+             * @description `text`, `markdown`, `thinking`, `tool_call`, `tool_result`, `image`, `document`, `attachment`,
+             *     `file`, `citation`, `injected_prompt`, `code`, `artifact` or `unknown`.
+             */
+            kind: string;
+            /** @description The tool, the file or the title that the part names. */
+            name: string | null;
+            /** @description The `cursor` of the next page of the text at the route of this part, or `null` at its end. */
+            next_cursor: string | null;
+            /** @description The text or its first page, as plain text that can contain markup. */
+            text: string | null;
+        };
+        /** @description One project in the listing. */
+        ClaudeProject: {
+            /** @description The description, as plain text. */
+            description: string | null;
+            /** @description When the archive first saw it. The listing follows this time. */
+            first_seen_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: uuid
+             * @description The identity of the project, also for the way to its analysis.
+             */
+            source_id: string;
+            /** @description The name of the project, as plain text. */
+            title: string | null;
+            /** @description `present`, `missing_from_latest_snapshot`, `explicitly_deleted`, `access_lost` or `unknown`. */
+            upstream_state: string;
+        };
+        /** @description One project. */
+        ClaudeProjectDetail: {
+            /**
+             * Format: int64
+             * @description How many conversations the archive holds.
+             */
+            conversation_count: number;
+            /** @description The description, as plain text. */
+            description: string | null;
+            /**
+             * Format: int64
+             * @description How many knowledge documents the project has. No route reads their text.
+             */
+            document_count: number;
+            /** @description When the archive first saw it. */
+            first_seen_at: components["schemas"]["WireTimestamp"] | null;
+            /** @description The instructions or a page of them, or `null` when the project has none. */
+            instructions: string | null;
+            /** @description The `cursor` of the next page of the instructions, or `null` at their end. */
+            next_cursor: string | null;
+            /**
+             * Format: uuid
+             * @description The identity of the project, also for the way to its analysis.
+             */
+            source_id: string;
+            /** @description The name of the project, as plain text. */
+            title: string | null;
+            /** @description `present`, `missing_from_latest_snapshot`, `explicitly_deleted`, `access_lost` or `unknown`. */
+            upstream_state: string;
+        };
+        /** @description One page of a listing, the first entry first. */
+        ClaudeProjectPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["ClaudeProject"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
         /** @description A content digest with an explicit algorithm. */
         ContentDigest: {
             /** @description Hash algorithm used to produce `hex`. */
@@ -2148,6 +2809,148 @@ export interface components {
          * @example owner/docs-site
          */
         GitHubRepositoryName: string;
+        /** @description The GitHub account of the user and the state of its synchronization. */
+        GithubAccount: {
+            /** @description The login at GitHub. */
+            login: string | null;
+            /** @description The permissions that the token does not have. */
+            missing_permissions: string[];
+            /** @description `connected` or `reauthorization_required`. */
+            status: string;
+            /** @description The last run of each synchronization. */
+            syncs: components["schemas"]["GithubSyncs"];
+            /** @description The permissions that could not be checked. */
+            unverified_permissions: string[];
+        };
+        /** @description How far the analysis of a repository is. */
+        GithubAnalysisRequest: {
+            /** @description Why it failed. */
+            failure_code: string | null;
+            /** @description When it ended. */
+            finished_at: components["schemas"]["WireTimestamp"] | null;
+            /** @description When it was requested. */
+            requested_at: components["schemas"]["WireTimestamp"];
+            /** @description `queued`, `pending`, `completed` or `failed`. */
+            status: string;
+        };
+        /** @description One star list of the user. */
+        GithubList: {
+            /** @description When the catalog first saw it. The listing follows this time. */
+            first_observed_at: components["schemas"]["WireTimestamp"];
+            /**
+             * Format: uuid
+             * @description The identity of the list.
+             */
+            id: string;
+            /** @description Its name, as plain text. */
+            name: string;
+            /**
+             * Format: int64
+             * @description How many repositories it holds.
+             */
+            repository_count: number;
+        };
+        /** @description One page of a listing, the first entry first. */
+        GithubListPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["GithubList"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description A star list that holds a repository. */
+        GithubListReference: {
+            /**
+             * Format: uuid
+             * @description The identity of the list.
+             */
+            id: string;
+            /** @description Its name, as plain text. */
+            name: string;
+        };
+        /** @description One repository of the user. */
+        GithubRepository: {
+            /** @description When it entered the catalog of the user. The listing follows this time. */
+            added_at: components["schemas"]["WireTimestamp"];
+            /** @description The newest analysis request of the user, or `null` when there was none. */
+            analysis: components["schemas"]["GithubAnalysisRequest"] | null;
+            /** @description The description at GitHub, as plain text that can contain markup. */
+            description: string | null;
+            /** @description When GitHub gave these facts, or `null` while only a star list named the repository. */
+            fetched_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: int64
+             * @description Forks at `fetched_at`.
+             */
+            forks: number | null;
+            /** @description Owner and name, as plain text. The last known name while GitHub gives none. */
+            full_name: string | null;
+            /**
+             * Format: int64
+             * @description The number that GitHub gave.
+             */
+            github_repository_numeric_id: number;
+            /**
+             * Format: uuid
+             * @description The identity in the catalog.
+             */
+            id: string;
+            /** @description The main language. */
+            language: string | null;
+            /** @description The star lists of the user that hold it. */
+            lists: components["schemas"]["GithubListReference"][];
+            /** @description The last push. */
+            pushed_at: components["schemas"]["WireTimestamp"] | null;
+            /** @description The identity with which the library names the repository, for the way to its analysis. */
+            source_id: string;
+            /** @description Whether the user stars it now. */
+            starred: boolean;
+            /** @description When the user starred it. */
+            starred_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * Format: int64
+             * @description Stars at `fetched_at`.
+             */
+            stars: number | null;
+            /** @description Whether the user has a watch on it. */
+            tracked: boolean;
+        };
+        /** @description One page of a listing, the first entry first. */
+        GithubRepositoryPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["GithubRepository"][];
+            /** @description The `cursor` of the next page, or `null` on the last one. It has no meaning for a client. */
+            next_cursor: string | null;
+        };
+        /** @description One synchronization that ended. */
+        GithubSync: {
+            /** @description When it ended. */
+            ended_at: components["schemas"]["WireTimestamp"];
+            /** @description The star list that was too large. */
+            failed_list_name: string | null;
+            /**
+             * @description Why it failed: `token_refused`, `access_refused`, `provider_unavailable`, `ordering_gap` or
+             *     `list_too_large`.
+             */
+            failure_code: string | null;
+            /** @description The end of the last run that completed. */
+            last_completed_at: components["schemas"]["WireTimestamp"] | null;
+            /**
+             * @description What the run did not bring up to date: `stars`, `removed_stars`, `star_lists` or
+             *     `empty_star_lists`.
+             */
+            left_out: string[];
+            /** @description `completed`, `failed` or `cancelled`. */
+            status: string;
+        };
+        /** @description The last run of each synchronization. One is `null` until a run ended. */
+        GithubSyncs: {
+            /** @description All stars. */
+            full: components["schemas"]["GithubSync"] | null;
+            /** @description The new stars. */
+            incremental: components["schemas"]["GithubSync"] | null;
+            /** @description The star lists. */
+            star_lists: components["schemas"]["GithubSync"] | null;
+        };
         /**
          * InspectionCursor
          * @description Opaque service-generated pagination cursor.
@@ -2405,6 +3208,18 @@ export interface components {
              * @description Applied zero-based offset.
              */
             offset: number;
+        };
+        /** @description The analysis that the library shows for a source. */
+        LibrarySourceAnalysis: {
+            /**
+             * Format: uuid
+             * @description The identity to read the analysis with.
+             */
+            analysis_id: string;
+            /** @description When the analysis was accepted. */
+            analyzed_at: components["schemas"]["WireTimestamp"];
+            /** @description The title that search shows. */
+            title?: string | null;
         };
         /** @description One tag of an analysis, and the answer to a new tag. */
         LibraryTag: {
@@ -4104,6 +4919,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
+            /** @description The host has no room for this archive now, with the code `platform.ai_archive.storage_full`. Nothing was created, so the same request can succeed later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
         };
     };
     openAiArchiveTransfer: {
@@ -4153,6 +4977,15 @@ export interface operations {
             };
             /** @description The bound operation is unavailable to this device. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The host has no room for this archive now, with the code `platform.ai_archive.storage_full`. The operation stays, so the same request can succeed later. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4280,6 +5113,15 @@ export interface operations {
             };
             /** @description The receiver answered something Edge cannot relay, including an authentication challenge. Nothing has ended: finalize may be retried. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The delivery goes on after this request, with the code `platform.ai_archive.finalize_running`, or the receiver is not available. Finalize may be repeated. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4886,6 +5728,1099 @@ export interface operations {
             };
         };
     };
+    listClaudeArtifacts: {
+        parameters: {
+            query?: {
+                /** @description Only the Artifacts of the conversation with this `source_id`. */
+                conversation_id?: string;
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeArtifactPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such conversation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readClaudeArtifact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of an Artifact. */
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeArtifact"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such Artifact. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listClaudeArtifactVersions: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The identity of an Artifact. */
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeArtifactVersionPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such Artifact. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readClaudeArtifactVersion: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the answer before, for the next page of a long text. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The identity of an Artifact. */
+                artifact_id: string;
+                /** @description The identity of a version. */
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeArtifactVersionDetail"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such version of an Artifact. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listClaudeConversations: {
+        parameters: {
+            query?: {
+                /** @description Only the conversations of the project with this `source_id`. */
+                project_id?: string;
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeConversationPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readClaudeConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `source_id` of a conversation. */
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeConversationDetail"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such conversation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listClaudeMessages: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The `source_id` of a conversation. */
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeMessagePage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such conversation. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readClaudeMessagePart: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the answer before, for the next page of a long text. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The `source_id` of a conversation. */
+                source_id: string;
+                /** @description The identity of a message. */
+                message_id: string;
+                /** @description The place of the part. */
+                index: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeMessagePart"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such part of a message. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listClaudeImports: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeImportPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readClaudeImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of an import. */
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeImport"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such import. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listClaudeProjects: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeProjectPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readClaudeProject: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the answer before, for the next page of a long text. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The `source_id` of a project. */
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeProjectDetail"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     listDevices: {
         parameters: {
             query?: {
@@ -5080,6 +7015,363 @@ export interface operations {
                 };
             };
             /** @description A dependency did not answer in time. Nothing was changed. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readGithubAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GithubAccount"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has connected no GitHub account. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listGithubLists: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GithubListPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment does not serve the route. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listGithubRepositories: {
+        parameters: {
+            query?: {
+                /** @description `starred` or `tracked`: only the repositories with this relation. */
+                relation?: string;
+                /** @description Only the repositories of this star list. */
+                list_id?: string;
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GithubRepositoryPage"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no star list with this `list_id`. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readGithubRepository: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `id` of a repository of the listing. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer of the service. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GithubRepository"];
+                };
+            };
+            /** @description A parameter is unknown, is there twice or breaks its rule, or a cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No credential, or one that does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The user has no such repository. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service gave an answer that Edge cannot relay. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service is not there or cannot read its database now. Try again later. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The service did not answer in time. */
             504: {
                 headers: {
                     [name: string]: unknown;
@@ -6240,6 +8532,85 @@ export interface operations {
             };
             /** @description The session does not authenticate here. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    findLibrarySourceAnalysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description What `source_id` names: `repository` (`repository_id` of the Catalog), `social` (`social_source_id`), `ai_archive_conversation` (`ai_conversation_id`), `ai_archive_project` (`ai_project_id`) or `note` (`file_id`). An article has no such identity. */
+                family: string;
+                /** @description The identity of the source at its service. */
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The analysis of the source. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibrarySourceAnalysis"];
+                };
+            };
+            /** @description The family is unknown, the identifier is not a UUID, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The source has no analysis yet or never gets one, is absent, or belongs to another principal. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8835,7 +11206,10 @@ export interface operations {
                 offset?: string;
             };
             header?: never;
-            path?: never;
+            path: {
+                /** @description The site id: 3 to 40 lower-case letters, digits and `-`. */
+                site: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -8902,7 +11276,10 @@ export interface operations {
                 offset?: string;
             };
             header?: never;
-            path?: never;
+            path: {
+                /** @description The site id: 3 to 40 lower-case letters, digits and `-`. */
+                site: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
