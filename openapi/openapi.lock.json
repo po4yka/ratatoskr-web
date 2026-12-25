@@ -1,6 +1,6 @@
 {
-  "digest": "67eab97f08bd2e1d40a96aabc0702998d37afa5bf9229f6416a3f08c34a29d3b",
-  "platformCommit": "1679746eeaba1e7ee74e8975058702ca35885d98",
+  "digest": "48c4f0a3722344ebdb22c89e42d817436a5e312962d17a200aafe72966099953",
+  "platformCommit": "f7ecd266d03b82feee4e0a7299d9f09ab2f8d77d",
   "generator": {
     "name": "openapi-typescript",
     "version": "7.13.0"
