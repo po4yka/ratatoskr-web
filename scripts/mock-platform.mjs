@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto"
 import { createServer } from "node:http"
+import { exportRoutes, resetExports } from "./mock-exports.mjs"
 import { fileCapture, resetFiles } from "./mock-files.mjs"
 import { sourceAnalysis, sourceAnswer } from "./mock-sources.mjs"
 
@@ -731,6 +732,7 @@ async function control(request, response, pathname) {
     resetLibrary()
     captureStatus = "running"
     resetFiles()
+    resetExports()
     webSignIn = true
     return send(response, 200, { scenario })
   }
@@ -788,7 +790,7 @@ async function route(request, response) {
               service,
               document: null,
               // Vault has no capability document.
-            stale: service === "vault",
+              stale: service === "vault",
             })
           )
         : [],
@@ -803,6 +805,8 @@ async function route(request, response) {
             "library.search",
             "sessions.passkeys",
             "sites.manage",
+            "social_exports.instagram",
+            "social_exports.threads",
           ]
         : [],
     })
@@ -816,6 +820,8 @@ async function route(request, response) {
     )
   }
   if (url.pathname === "/v1/sessions") return send(response, 200, sessionList)
+  if (isOwner(request) && (await exportRoutes(request, response, url.pathname)))
+    return undefined
   if (url.pathname.startsWith("/v1/captures/files") && isOwner(request))
     return fileCapture(request, response, {
       path: url.pathname,

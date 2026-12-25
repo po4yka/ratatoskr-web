@@ -32,6 +32,9 @@
  *
  * `sessions.passkeys` gates the page that adds and removes passkeys. The
  * sign-in page cannot read it, because there is no session yet.
+ *
+ * `social_exports.instagram` and `social_exports.threads` gate the import of a
+ * data export on the page of that provider.
  */
 export const KNOWN_CAPABILITIES = [
   "content.submit",
@@ -46,6 +49,8 @@ export const KNOWN_CAPABILITIES = [
   "sessions.passkeys",
   "sites.manage",
   "social.x",
+  "social_exports.instagram",
+  "social_exports.threads",
   "telegram.mini_app",
 ] as const
 

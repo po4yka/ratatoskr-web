@@ -1,28 +1,9 @@
 import { useRef } from "react"
 import { flushSync } from "react-dom"
+import { UploadProgress } from "@/components/upload-progress"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useFileCapture } from "./use-file-capture"
-
-const inMib = (bytes: number) => (bytes / 1024 / 1024).toFixed(1)
-
-function Progress({ sent, size }: { sent: number; size: number }) {
-  return (
-    <div className="mt-4 flex flex-col gap-1">
-      <progress
-        aria-label="Part of the file that is sent"
-        className="h-2 w-full accent-primary"
-        max={size}
-        value={sent}
-      />
-      <p className="text-caption text-muted-foreground">
-        {sent < size
-          ? `${inMib(sent)} of ${inMib(size)} MiB sent`
-          : "The file is sent. The server checks it."}
-      </p>
-    </div>
-  )
-}
 
 function Failure({ children }: { readonly children: string | null }) {
   return children === null ? null : (
@@ -68,7 +49,7 @@ export function FileCapture() {
         One file of at most 50 MiB. Keep this page open while it is sent.
       </p>
       <Failure>{error}</Failure>
-      {pending ? <Progress sent={sent} size={size} /> : null}
+      {pending ? <UploadProgress sent={sent} size={size} /> : null}
       <p
         className="mt-2 text-body outline-none empty:hidden"
         ref={outcome}

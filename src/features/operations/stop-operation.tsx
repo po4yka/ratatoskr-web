@@ -5,18 +5,21 @@ import { RemovalDialog } from "@/components/removal-dialog"
 import { Button } from "@/components/ui/button"
 import { describeWriteFailure } from "@/lib/request-failure"
 import { useRemoval } from "@/lib/use-removal"
+import { workOf } from "./operation-work"
 import { hasAskedToStop, rememberStop } from "./stop-request"
 import { isTerminal, type OperationSnapshot } from "./operation-state"
 
-function describe(failure: unknown): string {
-  const { status } = (failure ?? {}) as Partial<HttpApiError>
-  return status === 409
-    ? "This capture can no longer be stopped. Its result appears on this page."
-    : describeWriteFailure(failure, {
-        refused: "The server did not take the request to stop.",
-        unknown: "the capture stops",
-      })
-}
+const describeFor =
+  ({ tooLate, unknown }: ReturnType<typeof workOf>) =>
+  (failure: unknown): string => {
+    const { status } = (failure ?? {}) as Partial<HttpApiError>
+    return status === 409
+      ? tooLate
+      : describeWriteFailure(failure, {
+          refused: "The server did not take the request to stop.",
+          unknown,
+        })
+  }
 
 /**
  * Asks the server to stop the work. The answer is the state of the operation,
@@ -31,6 +34,7 @@ export function StopOperation({
   readonly operation: OperationSnapshot
   readonly onAnswer: (operation: OperationSnapshot) => void
 }) {
+  const work = workOf(operation)
   const outcome = useRef<HTMLParagraphElement>(null)
   const [asked, setAsked] = useState(() =>
     hasAskedToStop(operation.operation_id)
@@ -48,7 +52,7 @@ export function StopOperation({
       rememberStop(id)
       setAsked(true)
     },
-    describe,
+    describe: describeFor(work),
   })
   const runs = !isTerminal(operation.status)
 
@@ -76,15 +80,14 @@ export function StopOperation({
       <RemovalDialog
         labels={{
           keep: "Let it run",
-          remove: "Stop the capture",
+          remove: work.confirm,
           pending: "Asking the server…",
         }}
         outcomeRef={outcome}
         removal={stop}
-        title="Stop this capture?"
+        title={work.question}
       >
-        The capture ends without the rest of its result. What is saved stays,
-        and you can capture the address again.
+        {work.consequence}
       </RemovalDialog>
     </>
   )
