@@ -8,8 +8,9 @@ Platform endpoint, connected provider account state, and the integrity of the sh
 ## Threats and controls
 
 - **Credential theft by script:** the credential is in an `HttpOnly` cookie (ADR-0013), so a script can
-  act as the user only while the page is open. One refresh path, strict CSP, no `eval`, no remote code,
-  and a revocation at the server.
+  act as the user only while the page is open. One refresh path, a
+  [strict CSP](specs/release-bundle.md#the-headers), no `eval`, no remote code, and a revocation at the
+  server.
 - **Forged request with the cookie:** `SameSite=Strict`, a request header that another origin cannot
   send, and the exact `Origin`, which Platform checks. The gateway sets the header on every unsafe
   request.

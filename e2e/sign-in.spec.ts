@@ -1,11 +1,7 @@
 import AxeBuilder from "@axe-core/playwright"
-import {
-  expect,
-  test,
-  type APIRequestContext,
-  type Page,
-} from "@playwright/test"
+import type { APIRequestContext, Page } from "@playwright/test"
 import { holdSession, mockUrl } from "./session"
+import { expect, test } from "./test"
 
 const refreshPath = "/v1/sessions/browser/refresh"
 

@@ -39,20 +39,23 @@ function getSystemTheme(): ResolvedTheme {
   return "light"
 }
 
+let pendingFrame = 0
+
+/**
+ * Sets the attribute that `index.css` stops transitions by. An own `<style>`
+ * element would break the Content Security Policy of a deployment.
+ */
 function disableTransitionsTemporarily() {
-  const style = document.createElement("style")
-  style.appendChild(
-    document.createTextNode(
-      "*,*::before,*::after{-webkit-transition:none!important;transition:none!important}"
-    )
-  )
-  document.head.appendChild(style)
+  const root = document.documentElement
+  // A change that is still under way must not end this one.
+  cancelAnimationFrame(pendingFrame)
+  root.toggleAttribute("data-theme-changes", true)
 
   return () => {
     window.getComputedStyle(document.body)
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        style.remove()
+    pendingFrame = requestAnimationFrame(() => {
+      pendingFrame = requestAnimationFrame(() => {
+        root.removeAttribute("data-theme-changes")
       })
     })
   }

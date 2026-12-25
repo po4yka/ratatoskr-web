@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test"
 import { holdSession, mockUrl } from "./session"
+import { expect, test } from "./test"
 
 const title = "Evidence at the boundary"
 const reader = "/documents/018f0000-0000-7000-8000-00000000f001"

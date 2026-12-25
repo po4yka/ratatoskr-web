@@ -19,7 +19,8 @@ Required tests:
 - End-to-end: sign in, search, read, curate, capture, watch an operation to completion, revoke a
   device.
 
-Component tests use local fixtures and mocks. Playwright runs the browser against the mock Platform;
+Component tests use local fixtures and mocks. Playwright runs the browser with the built bundle, the
+security headers of a deployment and the mock Platform. A page that breaks the policy fails its test;
 the workspace runs a separate smoke against its isolated Compose profile and compatible repository
 pins. Neither uses a live deployment, a real provider account, or a real user archive. The latest
 manual and automated accessibility matrix is committed in `docs/ACCESSIBILITY_CHECKLIST.md`.

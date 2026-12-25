@@ -211,6 +211,14 @@
   }
 }
 
+/* `ThemeProvider` sets this for two frames, so the page changes its theme at once. */
+:root[data-theme-changes],
+:root[data-theme-changes] *,
+:root[data-theme-changes] *::before,
+:root[data-theme-changes] *::after {
+  transition: none !important;
+}
+
 [data-animated-icon] > svg {
   /* The generated icons hard-code `cursor-pointer` on the svg. An icon is not a control, and the
      cursor belongs to whatever contains it. This cannot be fixed with a class: the icon appends

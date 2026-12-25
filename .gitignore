@@ -15,6 +15,7 @@ node_modules/
 # Build output
 dist/
 dist-ssr/
+release/
 
 # Vite and bundler caches
 .vite/

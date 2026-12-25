@@ -1,6 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright"
-import { expect, test, type Page } from "@playwright/test"
+import type { Page } from "@playwright/test"
 import { holdSession, mockUrl } from "./session"
+import { expect, test } from "./test"
 
 /** The contrast of the page as it is now, after its transitions. */
 async function expectContrast(page: Page) {

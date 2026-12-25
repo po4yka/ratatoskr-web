@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright"
-import { expect, test, type Page } from "@playwright/test"
+import type { Page } from "@playwright/test"
 import { holdSession, mockUrl } from "./session"
+import { expect, test } from "./test"
 
 test.beforeEach(async ({ request }) => {
   await request.post(`${mockUrl}/__mock/reset`)

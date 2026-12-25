@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test"
 import { holdSession, mockUrl } from "./session"
+import { expect, test } from "./test"
 
 test("a running analysis stops only when the server says so", async ({
   context,

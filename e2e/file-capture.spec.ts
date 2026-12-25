@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test"
 import { holdSession, mockUrl } from "./session"
+import { expect, test } from "./test"
 
 const MIB = 1024 * 1024
 
