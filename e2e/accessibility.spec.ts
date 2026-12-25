@@ -134,6 +134,18 @@ const routes = [
     credential: "owner-credential",
     content: "Saved without its text.",
   },
+  {
+    name: "Git Vault",
+    path: "/vault",
+    credential: "owner-credential",
+    content: "GitHub did not answer. Vault tries again.",
+  },
+  {
+    name: "one mirror",
+    path: "/vault/018f0000-0000-7000-8000-000000000101",
+    credential: "owner-credential",
+    content: "Not checked yet",
+  },
 ] as const
 
 const themes = ["light", "dark"] as const

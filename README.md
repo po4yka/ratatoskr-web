@@ -6,7 +6,7 @@ Threads sources, ChatGPT and Claude exports, Git Vault snapshots, and the operat
 them.
 
 > **Status:** active development. The typed Edge gateway, authenticated shell, capability gating,
-> search and the reader, collections and tags, the GitHub catalog, the Claude archive, fixture-backed views of the other archive data, capture with operation
+> search and the reader, collections and tags, the GitHub catalog, Git Vault, the Claude archive, fixture-backed views of the other archive data, capture with operation
 > tracking, notes and site administration views, owner-only operational inspectors, public status page, and Playwright accessibility suite
 > are in the tree. `docs/IMPLEMENTATION_PLAN.md` distinguishes live
 > API integrations from fixture-backed slices and unbuilt work.
@@ -202,8 +202,8 @@ density are requirements rather than polish:
 5. ~~Add collections and tags.~~ Done against the mock Platform.
 6. ~~Add operation tracking with streaming and a polling fallback.~~ Done, with capture by URL
    and of a PDF file.
-7. Add the GitHub catalog and Git Vault views, including restore verification evidence. The GitHub
-   catalog reads live routes. The Git Vault view exists and renders fixtures.
+7. ~~Add the GitHub catalog and Git Vault views, including restore verification evidence.~~ Done
+   against the mock Platform. The controls for a star and for tracking do not exist yet.
 8. Add social and AI-archive browsing with truthful provenance. The Claude archive, Threads
    and Instagram read live routes. The views of ChatGPT and X exist and render fixtures.
 9. Add settings: devices, sessions, provider accounts, and revocation. The session list is live and

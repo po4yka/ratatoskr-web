@@ -21,9 +21,9 @@
 8. ~~Add capture by URL and operation tracking with streaming and polling recovery.~~ Done against
    `/v1/captures` and `/v1/operations`. A PDF file goes in chunks to `/v1/captures/files`.
 9. ~~Add the GitHub catalog and Git Vault views, including restore verification evidence.~~ The
-   GitHub account, catalog and detail views read the `/v1/gh` routes. The Git Vault mirror, snapshot,
-   manifest-digest and restore-drill views are a fixture-backed first slice, because the Edge contract
-   has no route for them yet. The controls for a star and for tracking wait for their routes too.
+   GitHub account, catalog and detail views read the `/v1/gh` routes. The Git Vault views
+   read `/v1/vault`: the overview, the mirrors with their snapshots, and the restore drills.
+   The controls for a star and for tracking do not exist yet.
 10. ~~Add social and AI-archive browsing with truthful provenance.~~ The Claude archive reads the
     `/v1/claude` routes: conversations with their branches, projects, Artifacts with their versions,
     and imports with their completeness. The posts and the data exports of Threads and Instagram

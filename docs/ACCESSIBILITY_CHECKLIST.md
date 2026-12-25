@@ -9,7 +9,7 @@ The `/devices`, `/passkeys`, `/`, `/documents/<id>`, `/tags`, `/collections` and
 ## Route matrix
 
 The automated matrix covers each route in light and dark themes at 320 by 720 and 1280 by 800 CSS
-pixels. All 112 combinations passed after the fixes below.
+pixels. All 120 combinations passed after the fixes below.
 
 | Surface               | State exercised                         | Result     |
 | --------------------- | --------------------------------------- | ---------- |
@@ -41,6 +41,8 @@ pixels. All 112 combinations passed after the fixes below.
 | `/social/threads`     | two posts and one data export           | 4/4 passed |
 | `/social/threads/<id>` | one post with its text and analysis    | 4/4 passed |
 | `/social/instagram/<id>` | one post without its text            | 4/4 passed |
+| `/vault`              | overview, two mirrors and two drills    | 4/4 passed |
+| `/vault/<id>`         | one mirror with two snapshots           | 4/4 passed |
 
 Each combination asserts:
 

@@ -11,9 +11,9 @@ How the client learns what a deployment offers, and what it shows for a feature 
 ## The rule
 
 - Each feature declares at most one capability, from the closed list in `src/capabilities/vocabulary.ts`. A name outside that list is a compile error.
-- A feature whose routes belong to one service behind Platform declares that service instead. It is there when `services` of the document has a section with its name. Platform sends a section for each service that the deployment routes. The names are a closed table in Platform; the client uses `claude`, `github`, `instagram` and `threads`.
+- A feature whose routes belong to one service behind Platform declares that service instead. It is there when `services` of the document has a section with its name. Platform sends a section for each service that the deployment routes. The names are a closed table in Platform; the client uses `claude`, `github`, `instagram`, `threads` and `vault`.
 - A stale section counts as there. The request itself tells whether the service answers now.
-- Git Vault, the posts of X and the ChatGPT archive still declare names that Platform never sends, because they show fixtures. No deployment shows them.
+- The posts of X and the ChatGPT archive still declare names that Platform never sends, because they show fixtures. No deployment shows them.
 - One function gives one verdict for each feature:
 
 | Verdict | When |

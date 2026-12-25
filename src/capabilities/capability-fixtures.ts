@@ -22,7 +22,6 @@ export const fullDeployment = documentOf([
   "sites.manage",
   "social.x",
   "telegram.mini_app",
-  "vault.git",
 ])
 
 /**
