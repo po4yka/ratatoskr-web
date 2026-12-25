@@ -146,6 +146,10 @@ describe("the use of a pairing code", () => {
 
     act(() => vi.advanceTimersByTime(10 * 60 * 1000))
 
-    expect(panel).toHaveTextContent(/this time has passed/i)
+    // The effect that sets the timer can run after the panel is there, even after
+    // the clock moved. The code is over in both cases, so the test waits for that.
+    expect(
+      await within(panel).findByText(/this time has passed/i)
+    ).toBeInTheDocument()
   })
 })
