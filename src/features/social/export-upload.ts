@@ -1,7 +1,7 @@
 import type { Gateway, GatewayRequest } from "@/api/gateway/client"
 import type { HttpApiError } from "@/api/gateway/errors"
 import type { components } from "@/api/generated/schema"
-import { sha256Hex } from "@/lib/digest"
+import { digestFile, UnreadableFile } from "@/lib/file-digest"
 import { isUnclear } from "@/lib/request-failure"
 import type { ExportProvider } from "./social-source"
 
@@ -32,7 +32,7 @@ export async function problemOf(file: File): Promise<FileProblem | null> {
 }
 
 /** The part of the upload that failed: each reads the same status differently. */
-type Stage = "read" | "open" | "send" | "finalize" | "digest"
+type Stage = "read" | "hash" | "open" | "send" | "finalize" | "digest"
 
 export class ExportFailure extends Error {
   readonly stage: Stage
@@ -57,6 +57,8 @@ export interface ExportUpload {
   /** 1, and one more each time the import of the same file is started anew. */
   readonly attempt: number
   readonly signal: AbortSignal
+  /** The bytes read for the digest. Nothing is sent before its end. */
+  readonly onRead: (bytes: number) => void
   /** With all bytes the last request follows, and nothing can be stopped. */
   readonly onSent: (bytes: number) => void
 }
@@ -68,11 +70,12 @@ export interface ExportUpload {
 const keyOf = ({ provider, attempt }: ExportUpload, sha256: string) =>
   `${provider.id}:${sha256}${attempt === 1 ? "" : `:${attempt}`}`
 
-async function digestOf(file: File): Promise<string> {
+async function digestOf(upload: ExportUpload): Promise<string> {
   try {
-    return await sha256Hex(new Uint8Array(await file.arrayBuffer()))
+    return await digestFile(upload.file, upload)
   } catch (failure) {
-    throw new ExportFailure("read", { failure, operation: null })
+    const stage = failure instanceof UnreadableFile ? "read" : "hash"
+    throw new ExportFailure(stage, { failure, operation: null })
   }
 }
 
@@ -138,7 +141,7 @@ export async function sendExport(
     }
   }
 
-  const sha256 = await digestOf(file)
+  const sha256 = await digestOf(upload)
   signal.throwIfAborted()
   const base = `/v1/social-exports/${provider.id}`
   const metadata: Schemas["PrepareArchive"] = { byte_size: file.size, sha256 }

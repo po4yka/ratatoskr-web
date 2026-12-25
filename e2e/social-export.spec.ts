@@ -1,3 +1,4 @@
+import { appendFile, writeFile } from "node:fs/promises"
 import AxeBuilder from "@axe-core/playwright"
 import { holdSession, mockUrl } from "./session"
 import { expect, test } from "./test"
@@ -43,6 +44,26 @@ test("an export goes on after the page was closed", async ({ page }) => {
 
   await page.getByRole("link", { name: "Data exports of Instagram" }).click()
   await expect(page).toHaveURL(/\/social\/instagram$/)
+})
+
+test("a file that changes on the device starts no import", async ({
+  page,
+}, testInfo) => {
+  const path = testInfo.outputPath("export.zip")
+  await writeFile(path, archive(9 * MIB).buffer)
+  const ends: string[] = []
+  page.on("request", (request) => {
+    if (request.url().endsWith("/finalize")) ends.push(request.url())
+  })
+  // The digest is ready and the first chunk arrives after the change.
+  await page.route("**/chunks/0", async (route) => {
+    await appendFile(path, "more")
+    await route.continue()
+  })
+  await page.getByLabel(LABEL).setInputFiles(path)
+  await page.getByRole("button", { name: "Import the export" }).press("Enter")
+  await expect(page.getByRole("alert")).toContainText("could not be read")
+  expect(ends).toEqual([])
 })
 
 test("a 502 in the middle does not lose the import", async ({ page }) => {

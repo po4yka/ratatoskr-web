@@ -40,7 +40,9 @@ Only Threads and Instagram have this section and the import. The page of X does 
 - The form shows only when the deployment has `social_exports.instagram` or `social_exports.threads`, the one of the page. It tells the user to export only the saved posts, in the format JSON.
 - The file must have 1 to 536870912 bytes and start with the mark of a ZIP file. Otherwise the form says why, and no request is sent. The server checks this again and decides. The name of the file is never sent.
 - The requests go to `/v1/social-exports/{provider}`: the preparation, the open, the status, the chunks of 8 MiB that are missing, and the end. The operation of the import opens then, also when the answer to the end is `platform.social_export.finalize_running`.
-- The browser reads the whole file into memory once, for its SHA-256. The chunks are read one by one.
+- First the browser reads the file for its SHA-256, and the form shows how much is read. A worker does this in pieces of 4 MiB, so the page stays usable and the file never is in memory as a whole. Nothing is sent before the digest is there. "Stop sending" ends the worker. The chunks are read one by one after it.
+- When the browser cannot read the file any more, during the digest or later, no import starts, and the form asks for the file again. A change that the browser does not notice gives another digest at the server, which refuses the file.
+- When the worker does not run, the form asks to load the page again. A page that was open during a deployment can miss its script.
 - The `Idempotency-Key` is `{provider}:{sha256}`. When the page was closed, the user chooses the same file again, and only the missing chunks are sent.
 - `platform.social_export.ended` and `platform.social_export.cancelled` are never repeated with the same key. The form links to the old import and offers "Import it again", which uses `{provider}:{sha256}:2`, then `:3`, and so on.
 - After a `5xx` or a lost answer to a chunk, the client reads the status, which also renews a session that has ended, and sends what is missing. After three failures without a new chunk between them it stops and says that what arrived stays.
@@ -48,4 +50,4 @@ Only Threads and Instagram have this section and the import. The page of X does 
 - Without a clear answer to the end, the form says that it is not known whether the import started. When the service refused the export, it says so and links to the operation.
 - "Stop sending" is there until the last chunk is sent. It sends no end, so no import starts. Leaving the page does the same.
 
-Tests: `src/features/social/social-page.test.tsx`, `src/features/social/x-posts.test.tsx`, `src/features/social/export-upload.test.tsx`, `src/features/social/export-resume.test.tsx`, `e2e/social.spec.ts`, `e2e/social-export.spec.ts`.
+Tests: `src/features/social/social-page.test.tsx`, `src/features/social/x-posts.test.tsx`, `src/features/social/export-upload.test.tsx`, `src/features/social/export-resume.test.tsx`, `src/features/social/export-digest.test.tsx`, `src/lib/file-digest.test.ts`, `e2e/social.spec.ts`, `e2e/social-export.spec.ts`.

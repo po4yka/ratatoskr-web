@@ -43,8 +43,10 @@ function Failure({
   )
 }
 
+const PENDING = { read: "Reading the file…", send: "Sending the file…" }
+
 function Buttons({
-  upload: { sent, size, stop },
+  upload: { read, sent, size, stop },
   onStopped,
 }: {
   readonly upload: Upload
@@ -54,7 +56,9 @@ function Buttons({
   return (
     <div className="mt-4 flex flex-wrap gap-2">
       <Button disabled={pending} type="submit">
-        {pending ? "Sending the file…" : "Import the export"}
+        {pending
+          ? PENDING[read === null ? "send" : "read"]
+          : "Import the export"}
       </Button>
       {/* After the last chunk the import can have started. */}
       {pending && sent < size ? (
@@ -76,7 +80,8 @@ function Buttons({
 
 function ExportForm({ provider }: { readonly provider: ExportProvider }) {
   const upload = useExportUpload(provider)
-  const { size, problem, sent, stopped, choose, submit, submitAnew } = upload
+  const { size, problem, read, sent, stopped, choose, submit, submitAnew } =
+    upload
   const outcome = useRef<HTMLParagraphElement>(null)
   const pending = sent !== null
 
@@ -124,7 +129,7 @@ function ExportForm({ provider }: { readonly provider: ExportProvider }) {
           provider={provider}
         />
       )}
-      {pending ? <UploadProgress sent={sent} size={size} /> : null}
+      {pending ? <UploadProgress read={read} sent={sent} size={size} /> : null}
       <p
         className="mt-2 text-body outline-none empty:hidden"
         ref={outcome}

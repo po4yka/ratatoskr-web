@@ -47,6 +47,9 @@ type Describe = (
 
 const STAGES: Readonly<Record<ExportFailure["stage"], Describe>> = {
   read: () => UNREADABLE,
+  // A page that was open during a deployment can miss the script for it.
+  hash: () =>
+    "This page could not prepare the file. Load the page again, then choose the file again.",
   digest: () =>
     "The file did not arrive as it is on your device. Send it again.",
   open({ status, code }, { name }) {
