@@ -834,8 +834,22 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Add, track or star a repository
-         * @description `metadata` brings the repository into the catalog. `track` also watches it for the user and asks for its backup. `star` stars it at GitHub with the account of the preview and asks for its backup. The service does not take `untrack` and `unstar` yet. `target` is the one of the preview. Send the request only after the user confirmed that repository: `confirmation_evidence_ref` names this confirmation, for example `web-confirmation:<uuid>`. The idempotency key is the member `idempotency_key` of the body, not a header: the same request with the same key gives the recorded result again, also a failed one, so a new attempt needs a new key. The answer tells what became of each step. A step has a `reason` only when its `status` is `refused`, `failed` or `skipped`. An `accepted` backup is a wish that was taken, not a backup that exists.
+         * Add, track or star a repository, or undo it
+         * @description Applies one `mode` to one repository:
+         *
+         *     - `metadata` brings it into the catalog.
+         *     - `track` also watches it for the user and asks for its backup.
+         *     - `star` stars it at GitHub and asks for its backup.
+         *     - `untrack` ends the watch of the user. The star at GitHub stays.
+         *     - `unstar` removes the star at GitHub. The watch stays.
+         *
+         *     Offer `untrack` and `unstar` from `tracked` and `starred` of the read routes, because neither the preview nor the capabilities name them. `target` is the one of the preview, or comes from `github_repository_numeric_id` and `full_name` of a read, with the URL `https://github.com/<full_name>`. `account_ref` comes from the preview or from `GET /v1/gh/account`, for `star` and `unstar` only.
+         *
+         *     Send every mode but `untrack` only after the user confirmed that repository: `confirmation_evidence_ref` names this confirmation, for example `web-confirmation:<uuid>`. `untrack` changes nothing outside Ratatoskr and refuses the member.
+         *
+         *     The idempotency key is the member `idempotency_key` of the body, not a header. The same request with the same key gives the recorded result again, also one whose steps failed, so a new attempt after such a result needs a new key. After a `503`, a `504` or a lost answer, repeat with the same key.
+         *
+         *     The answer tells what became of each step. A step has a `reason` only when its `status` is `refused`, `failed` or `skipped`. An `accepted` backup is a change of the wish that was taken: it never says that a backup exists or that one ended. After an undo, `desired_backup` is `skipped` with `still_held` when the user still keeps the repository in another way. `watch` is there only after `untrack`.
          */
         post: operations["actOnGithubRepository"];
         delete?: never;
@@ -3323,6 +3337,11 @@ export interface components {
         GitHubRepositoryUrl: string;
         /** @description The GitHub account of the user and the state of its synchronization. */
         GithubAccount: {
+            /**
+             * @description The value for `account_ref` of a `star` or an `unstar`. It is `null` unless `status` is
+             *     `connected`.
+             */
+            account_ref: components["schemas"]["GitHubAccountRef"] | null;
             /** @description The login at GitHub. */
             login: string | null;
             /** @description The permissions that the token does not have. */
@@ -3440,7 +3459,10 @@ export interface components {
         GithubRepositoryPreview: {
             /** @description The account that would give the star. It is there exactly when `available_actions` has `star`. */
             account_ref: components["schemas"]["GitHubAccountRef"] | null;
-            /** @description What the user can do with the repository. */
+            /**
+             * @description What the user can do with the repository now: `metadata`, `track` and `star`. It never names
+             *     `untrack` or `unstar`.
+             */
             available_actions: components["schemas"]["RepositoryActionCapability"][];
             /** @description The description at GitHub, as plain text that can contain markup. */
             description: components["schemas"]["RepositoryDescription"] | null;
@@ -8992,7 +9014,7 @@ export interface operations {
                     "application/json": components["schemas"]["RepositoryActionResult"];
                 };
             };
-            /** @description The body breaks its rules: `star` needs `account_ref`, and the other modes refuse it. */
+            /** @description The body breaks its rules. `star` and `unstar` need `account_ref`, and the other modes refuse it. Every mode needs `confirmation_evidence_ref` but `untrack`, which refuses it. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -9019,7 +9041,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description The `idempotency_key` belongs to another request, or to one that has no recorded result. */
+            /** @description The `idempotency_key` belongs to another request. A repeat does not help: a new request needs a new key. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9057,7 +9079,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description The service is not there or cannot use its database now. Try again later. */
+            /** @description The service is not there or cannot use its database now, or the same request still runs, with the code `github.action.in_progress`. Try again later with the same key. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -9066,7 +9088,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description The service did not answer in time. Steps can have been done all the same: a repeat with a new key stars and tracks nothing twice. */
+            /** @description The service did not answer in time. The action goes on all the same. Repeat the request with the same key: it gives the recorded result, or `503` while the action still runs. */
             504: {
                 headers: {
                     [name: string]: unknown;
