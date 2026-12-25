@@ -98,11 +98,18 @@ const records = new Map([
   ["/v1/claude/imports", claude.imports],
 ])
 
+/** Whether the user gave up every tie, which takes a repository away. */
+const isGivenUp = (pathname) =>
+  [analyzed, unread].some(
+    ({ id, starred, tracked, lists: { length } }) =>
+      pathname.endsWith(`/${id}`) && !starred && !tracked && length === 0
+  )
+
 /** The answer of a source route, or null for a `404`. */
-export const sourceAnswer = ({ pathname, searchParams }) =>
-  pathname === "/v1/gh/repositories"
-    ? repositories(searchParams)
-    : (records.get(pathname) ?? null)
+export function sourceAnswer({ pathname, searchParams }) {
+  if (pathname === "/v1/gh/repositories") return repositories(searchParams)
+  return isGivenUp(pathname) ? null : (records.get(pathname) ?? null)
+}
 
 const analyses = new Map([
   [`repository/${analyzed.source_id}`, analyzed.analysis.finished_at],
@@ -157,6 +164,7 @@ export function repositoryAction({ mode, target }) {
   if (repository === undefined) return null
   if (mode === "star") repository.starred = true
   if (mode === "track") repository.tracked = true
+  if (mode === "unstar") repository.starred = false
   if (mode === "untrack") {
     repository.tracked = false
     // Both repositories have a star, which keeps them in the backup.

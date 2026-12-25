@@ -2,18 +2,16 @@ import { useRef, type RefObject } from "react"
 import { Card } from "@/components/card"
 import { RemovalDialog } from "@/components/removal-dialog"
 import { Button } from "@/components/ui/button"
-import { ACTIONS, leadOf, stepsOf, type ActionMode } from "./action-words"
+import { leadOf, stepsOf } from "./action-result-words"
+import { ACTIONS, type ActionMode } from "./action-words"
 import type { GithubRepository } from "./github-source"
 import { useRepositoryAction } from "./use-repository-action"
 
 function modesFor(repository: GithubRepository): ActionMode[] {
   const { full_name, starred, tracked } = repository
-  // GitHub is asked by the name.
+  // Each request names the repository.
   if (full_name === null) return []
-  const modes: ActionMode[] = []
-  if (!starred) modes.push("star")
-  modes.push(tracked ? "untrack" : "track")
-  return modes
+  return [starred ? "unstar" : "star", tracked ? "untrack" : "track"]
 }
 
 function Result({
@@ -80,7 +78,7 @@ function Outcome({
         role="status"
         tabIndex={-1}
       >
-        {checking === null ? null : <p>Asking GitHub about the repository</p>}
+        {checking === null ? null : <p>Asking the server</p>}
         {result === null ? null : <Result result={result} />}
       </div>
     </>
@@ -118,14 +116,17 @@ function Question({
 /** What the user can do with one repository. Each action asks first. */
 export function RepositoryActions({
   repository,
+  isGone,
   onDone,
 }: {
   readonly repository: GithubRepository
+  /** It left the catalog, so only the outcome of the last action stays. */
+  readonly isGone: boolean
   readonly onDone: () => void
 }) {
   const outcome = useRef<HTMLDivElement>(null)
   const action = useRepositoryAction(repository, onDone)
-  const modes = modesFor(repository)
+  const modes = isGone ? [] : modesFor(repository)
   if (modes.length === 0 && action.result === null) return null
   return (
     <Card title="Star and track">

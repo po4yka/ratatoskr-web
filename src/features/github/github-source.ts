@@ -30,7 +30,7 @@ export function githubSource(gateway: Gateway) {
     present(await gateway.request<Answer>(request))
 
   return {
-    account: (signal: AbortSignal) =>
+    account: (signal?: AbortSignal) =>
       read<GithubAccount>({ path: "/v1/gh/account", signal }),
     /** As many star lists as one page can have, for the filter. */
     lists: (signal: AbortSignal) =>

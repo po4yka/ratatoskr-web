@@ -3,7 +3,8 @@ import { useRemoval } from "@/lib/use-removal"
 import {
   ACTIONS,
   describeActionFailure,
-  describePreviewFailure,
+  describePreparation,
+  NOT_CONNECTED,
   REPLACED,
   type ActionMode,
 } from "./action-words"
@@ -30,18 +31,31 @@ const newAttempt = (
   confirmation_evidence_ref: `web-confirmation:${crypto.randomUUID()}`,
 })
 
-/** The end of tracking works also when GitHub does not have the repository. */
-const endOfTracking = ({
-  full_name,
-  github_repository_numeric_id,
-}: GithubRepository): RepositoryAction => ({
-  mode: "untrack",
+/** The preview offers no undo, so the target comes from the catalog. */
+const undoAttempt = (
+  mode: "unstar" | "untrack",
+  {
+    repository: { full_name, github_repository_numeric_id },
+    account_ref,
+  }: {
+    readonly repository: GithubRepository
+    readonly account_ref: RepositoryAction["account_ref"]
+  }
+): RepositoryAction => ({
+  mode,
   target: {
     canonical_url: `https://github.com/${full_name}`,
     github_repository_numeric_id,
     repository_full_name: full_name ?? "",
   },
   idempotency_key: crypto.randomUUID(),
+  // The end of tracking changes nothing at GitHub and refuses both.
+  ...(mode === "unstar"
+    ? {
+        account_ref,
+        confirmation_evidence_ref: `web-confirmation:${crypto.randomUUID()}`,
+      }
+    : {}),
 })
 
 function refusalOf(
@@ -82,23 +96,33 @@ export function useRepositoryAction(
     describe: describeActionFailure,
   })
 
+  /** The request to confirm, or the sentence that says why there is none. */
+  async function prepare(mode: ActionMode): Promise<RepositoryAction | string> {
+    if (mode === "untrack")
+      return undoAttempt(mode, { repository, account_ref: null })
+    if (mode === "unstar") {
+      const { account_ref } = await source.account()
+      return account_ref === null
+        ? NOT_CONNECTED
+        : undoAttempt(mode, { repository, account_ref })
+    }
+    const preview = await source.preview({
+      repository_url: `https://github.com/${repository.full_name}`,
+    })
+    return refusalOf(mode, { preview, repository }) ?? newAttempt(mode, preview)
+  }
+
   async function ask(mode: ActionMode) {
     if (checking !== null) return
+    setChecking(mode)
     setProblem(null)
     setResult(null)
-    if (mode === "untrack")
-      return question.ask({ mode, body: endOfTracking(repository) })
-    setChecking(mode)
     try {
-      const preview = await source.preview({
-        repository_url: `https://github.com/${repository.full_name}`,
-      })
-      const refusal = refusalOf(mode, { preview, repository })
-      if (refusal === null)
-        question.ask({ mode, body: newAttempt(mode, preview) })
-      else setProblem(refusal)
+      const body = await prepare(mode)
+      if (typeof body === "string") setProblem(body)
+      else question.ask({ mode, body })
     } catch (failure) {
-      setProblem(describePreviewFailure(failure))
+      setProblem(describePreparation(mode, failure))
     } finally {
       setChecking(null)
     }

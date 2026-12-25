@@ -4,6 +4,7 @@ import { Fact, Facts } from "@/components/facts"
 import { RecordPage } from "@/components/record-page"
 import { When } from "@/features/sessions/site-session-group"
 import { SourceAnalysis } from "@/features/source-analysis/source-analysis"
+import { isNotFound } from "@/lib/request-failure"
 import { useList } from "@/lib/use-list"
 import { wordsFor } from "@/lib/words"
 import { describeGithubFailure } from "./github-failure"
@@ -33,6 +34,9 @@ function Details({ repository }: { readonly repository: GithubRepository }) {
   const { lists } = repository
   return (
     <>
+      {repository.description === null ? null : (
+        <p className="text-body break-words">{repository.description}</p>
+      )}
       <Card title="In your catalog">
         <Facts>
           <Fact name="Relation">{relationOf(repository)}</Fact>
@@ -65,6 +69,10 @@ function Details({ repository }: { readonly repository: GithubRepository }) {
           </Fact>
         </Facts>
       </Card>
+      <Card title="Analysis">
+        <p className="text-body break-words">{requestText(repository)}</p>
+        <SourceAnalysis family="repository" sourceId={repository.source_id} />
+      </Card>
     </>
   )
 }
@@ -82,29 +90,25 @@ export function RepositoryPage({
       [source, repositoryId]
     )
   )
+  // A user who gives up the last tie sees what is left: the outcome.
+  const isGone = isNotFound(record.failure)
   return (
     <RecordPage
       back={{ to: "/github", label: "All repositories" }}
       describe={describeGithubFailure}
-      missing="Your catalog has no repository at this address. You may have removed its star, or it belongs to another user."
+      missing="Your catalog has no repository at this address. You may have removed its star or stopped tracking it, or it belongs to another user."
       noun="repository"
       record={record}
       titleOf={nameOf}
     >
       {(repository) => (
         <>
-          {repository.description === null ? null : (
-            <p className="text-body break-words">{repository.description}</p>
-          )}
-          <RepositoryActions onDone={record.refresh} repository={repository} />
-          <Details repository={repository} />
-          <Card title="Analysis">
-            <p className="text-body break-words">{requestText(repository)}</p>
-            <SourceAnalysis
-              family="repository"
-              sourceId={repository.source_id}
-            />
-          </Card>
+          <RepositoryActions
+            isGone={isGone}
+            onDone={record.refresh}
+            repository={repository}
+          />
+          {isGone ? null : <Details repository={repository} />}
         </>
       )}
     </RecordPage>

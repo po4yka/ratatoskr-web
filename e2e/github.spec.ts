@@ -61,7 +61,9 @@ test("a service that is down leaves the rest of the client", async ({
   ).toBeVisible()
 })
 
-test("a repository is tracked and let go by the keyboard", async ({ page }) => {
+test("a repository is tracked and given up by the keyboard", async ({
+  page,
+}) => {
   await page.goto("/github/018f0000-0000-7000-8000-000000000002")
   await page.getByRole("button", { name: "Track…" }).press("Enter")
   const question = page.getByRole("alertdialog", { name: "Track acme/unread?" })
@@ -87,7 +89,7 @@ test("a repository is tracked and let go by the keyboard", async ({ page }) => {
   const undo = page.getByRole("alertdialog", {
     name: "Stop tracking acme/unread?",
   })
-  await expect(undo).toContainText("Your star stays")
+  await expect(undo).toContainText("You still star it")
   await expect(
     undo.getByRole("button", { name: "Keep tracking it" })
   ).toBeFocused()
@@ -96,4 +98,18 @@ test("a repository is tracked and let go by the keyboard", async ({ page }) => {
     .press("Enter")
   await expect(outcome).toContainText("You do not track it any more.")
   await expect(page.getByRole("button", { name: "Track…" })).toBeVisible()
+
+  // The star is the last tie, so the repository leaves the catalog.
+  await page.getByRole("button", { name: "Remove the star…" }).press("Enter")
+  const last = page.getByRole("alertdialog", {
+    name: "Remove your star from acme/unread at GitHub?",
+  })
+  await expect(last).toContainText("The repository leaves your catalog")
+  await last
+    .getByRole("button", { name: "Remove the star", exact: true })
+    .press("Enter")
+  await expect(outcome).toContainText("The star at GitHub is gone.")
+  await expect(outcome).toBeFocused()
+  await expect(page.getByText(/^Your catalog has no repository/)).toBeVisible()
+  await expect(page.getByRole("button", { name: /star|track/i })).toHaveCount(0)
 })

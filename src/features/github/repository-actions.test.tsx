@@ -45,7 +45,10 @@ describe("the actions on a repository", () => {
     expect(
       await screen.findByRole("button", { name: "Track…" })
     ).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /star/i })).toBeNull()
+    expect(
+      screen.getByRole("button", { name: "Remove the star…" })
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /^star/i })).toBeNull()
   })
 
   it("stars with the target and the account of the preview, after a question", async () => {
