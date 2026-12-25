@@ -48,47 +48,60 @@ export function CapabilitiesProvider({
   // re-trigger the effect. The reset lives here rather than in the effect so
   // the effect only ever settles an answer.
   const [attempt, setAttempt] = React.useState(0)
-  // The reconnect listener reads this outside React's flow; a ref keeps it
-  // current without re-binding the listener on every answer.
-  const statusRef = React.useRef<CapabilitiesStatus>("loading")
-
-  React.useEffect(() => {
-    statusRef.current = state.status
-  }, [state.status])
+  // Where the read stands, and whether the network came back since it began.
+  // The answer sets this itself: an effect would run after the render, and an
+  // `online` event in between would find the old value.
+  const read = React.useRef<{
+    status: CapabilitiesStatus
+    cameBack: boolean
+  }>({ status: "loading", cameBack: false })
 
   const restart = React.useCallback(() => {
+    read.current = { status: "loading", cameBack: false }
     setState({ status: "loading", document: null })
     setAttempt((current) => current + 1)
   }, [])
 
   React.useEffect(() => {
     let alive = true
+    read.current = { status: "loading", cameBack: false }
+    const fail = () => {
+      // The network came back while this read was being lost, so one more read
+      // is due. The next one starts without the mark, so this is no loop.
+      if (read.current.cameBack) return restart()
+      read.current.status = "failed"
+      setState({ status: "failed", document: null })
+    }
     gateway.request<CapabilityDocument>({ path: CAPABILITIES_PATH }).then(
       (document) => {
         if (alive && document !== undefined) {
+          read.current.status = "ready"
           setState({ status: "ready", document })
         } else if (alive) {
           // A 2xx with no body is not an empty deployment; it is an answer
           // this client cannot use, so it decides nothing.
-          setState({ status: "failed", document: null })
+          fail()
         }
       },
       () => {
-        if (alive) setState({ status: "failed", document: null })
+        if (alive) fail()
       }
     )
     return () => {
       alive = false
     }
-  }, [gateway, attempt])
+  }, [gateway, attempt, restart])
 
   React.useEffect(() => {
     // Connectivity returning after a lost answer chases that answer again.
+    // While a read runs, nobody knows yet whether its answer is lost, so the
+    // return is kept until the read ends.
     // A routine online event — wake-from-sleep, a network handoff — has
     // lost nothing: the held document stays authoritative instead of
     // flapping every gated surface through a pointless pending round.
     const refreshOnReconnect = () => {
-      if (statusRef.current === "failed") restart()
+      if (read.current.status === "failed") restart()
+      else read.current.cameBack = true
     }
     window.addEventListener("online", refreshOnReconnect)
     return () => window.removeEventListener("online", refreshOnReconnect)
