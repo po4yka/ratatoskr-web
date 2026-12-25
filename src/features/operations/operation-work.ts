@@ -1,5 +1,8 @@
 import type { OperationSnapshot } from "./operation-state"
 
+const DIGEST_KIND = "channel_digest.run"
+const CHANNEL_KIND = "channel_digest.subscription.set"
+
 const CAPTURE = {
   title: "Capture operation",
   tooLate:
@@ -22,12 +25,40 @@ const IMPORT: typeof CAPTURE = {
     "The import ends, and the server drops the file. You can send the same export again.",
 }
 
-const WORKS = new Map([
+const DIGEST: typeof CAPTURE = {
+  title: "Channel digest",
+  tooLate:
+    "This digest can no longer be stopped. Its result appears on this page.",
+  unknown: "the digest stops",
+  question: "Stop this digest?",
+  confirm: "Stop the digest",
+  consequence: "The digest ends without a result. You can ask for another one.",
+}
+
+const CHANNEL: typeof CAPTURE = {
+  title: "Change of a channel",
+  tooLate:
+    "This change can no longer be stopped. Its result appears on this page.",
+  unknown: "the change stops",
+  question: "Stop this change?",
+  confirm: "Stop the change",
+  consequence: "The channel stays as it is.",
+}
+
+const IMPORTS = new Map([
   ["social_export.import", IMPORT],
   ["ai_archive.import", { ...IMPORT, title: "Import of an AI archive" }],
 ])
+const WORKS = new Map([
+  ...IMPORTS,
+  [DIGEST_KIND, DIGEST],
+  [CHANNEL_KIND, CHANNEL],
+])
 
-export const isImport = ({ kind }: OperationSnapshot) => WORKS.has(kind ?? "")
+export const isImport = ({ kind }: OperationSnapshot) => IMPORTS.has(kind ?? "")
+
+export const isDigestWork = ({ kind }: OperationSnapshot) =>
+  kind === DIGEST_KIND || kind === CHANNEL_KIND
 
 /** The words for the kind of work that an operation does. */
 export const workOf = ({ kind }: OperationSnapshot) =>

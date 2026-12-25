@@ -33,6 +33,7 @@ export function RecordPage<Value>({
   record,
   noun,
   titleOf,
+  languageOf,
   back,
   missing,
   describe,
@@ -42,6 +43,8 @@ export function RecordPage<Value>({
   /** What the record is, in the singular. */
   readonly noun: string
   readonly titleOf: (value: Value) => string
+  /** The language of the title when it is not the one of the page. */
+  readonly languageOf?: (value: Value) => string | undefined
   readonly back: { readonly to: string; readonly label: string }
   /** Why there can be no such record. */
   readonly missing: string
@@ -61,7 +64,10 @@ export function RecordPage<Value>({
         {back.label}
       </Link>
       {/* The heading has the focus since the navigation, so it stays. */}
-      <h1 className="text-heading-sm font-semibold break-words">
+      <h1
+        className="text-heading-sm font-semibold break-words"
+        lang={value === null ? undefined : languageOf?.(value)}
+      >
         {value === null ? noTitle : titleOf(value)}
       </h1>
       <State

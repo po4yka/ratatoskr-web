@@ -33,8 +33,12 @@
  * data export on the page of that provider. `ai_archives.chatgpt` and
  * `ai_archives.claude` gate the upload of an export on the imports page of that
  * archive. Platform names them only for a session that may upload.
+ *
+ * `channel_digests.manage` gates the digests of Telegram channels. Platform
+ * names it while the digest service answers.
  */
 export const KNOWN_CAPABILITIES = [
+  "channel_digests.manage",
   "content.submit",
   "content.submit_file",
   "platform.operations.inspect",

@@ -78,10 +78,15 @@ export function CursorList<Item>({
   readonly describe: (failure: unknown) => string
   readonly children: (item: Item) => ReactNode
 }) {
-  const { items, isLoaded, hasMore } = list
+  const { items, isLoaded, hasMore, hasRestarted } = list
   const hasItems = items.length > 0
   return (
     <>
+      {hasRestarted ? (
+        <p className="text-caption text-muted-foreground" role="status">
+          The list changed, so it starts again.
+        </p>
+      ) : null}
       <Empty isShown={isLoaded && !hasItems && !hasMore}>{empty}</Empty>
       {hasItems ? (
         <ul aria-label={label} className="flex flex-col gap-3">

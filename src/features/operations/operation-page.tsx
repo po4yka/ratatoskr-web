@@ -1,103 +1,28 @@
-/* eslint-disable complexity, max-lines-per-function -- operation transport lifecycle stays one cancellable effect. */
-import { useEffect, useState } from "react"
+/* eslint-disable complexity -- one place for what an operation can show. */
+import { useEffect } from "react"
 import { useNavigate, useParams } from "react-router"
 import { useGateway } from "@/api/gateway/context"
-import type { HttpApiError } from "@/api/gateway/errors"
 import { Button } from "@/components/ui/button"
 import {
   captureUrlFor,
   rememberCapture,
 } from "@/features/capture/capture-intent"
 import { AnalysisNote } from "./analysis-note"
+import { DigestNote } from "./digest-note"
 import { ImportNote } from "./import-note"
-import {
-  applyProgress,
-  applySnapshot,
-  isTerminal,
-  type OperationSnapshot,
-  type TrackedOperation,
-} from "./operation-state"
-import { consumeProgress } from "./operation-stream"
+import { isTerminal } from "./operation-state"
 import { workOf } from "./operation-work"
 import { StopOperation } from "./stop-operation"
-
-const pollIntervalMs = 3000
-
-/** The wait that a refusal asks for, at least `shortest`. */
-function waitAfter(failure: unknown, shortest: number): number {
-  const { retryAfterSeconds = 0 } = (failure ?? {}) as Partial<HttpApiError>
-  return Math.max(shortest, retryAfterSeconds * 1000)
-}
+import { useOperation } from "./use-operation"
 
 export default function OperationPage() {
   const gateway = useGateway()
   const navigate = useNavigate()
   const { operationId } = useParams()
-  const [tracked, setTracked] = useState<TrackedOperation | null>(null)
-  const [mode, setMode] = useState<"stream" | "polling">("stream")
-  const [error, setError] = useState(false)
+  const { snapshot, isPolling, hasFailed, accept } = useOperation(
+    operationId ?? null
+  )
 
-  useEffect(() => {
-    if (!operationId) return undefined
-    let alive = true
-    let timer: number | undefined
-    const read = async (repeat: boolean): Promise<OperationSnapshot | null> => {
-      try {
-        const value = await gateway.request<OperationSnapshot>({
-          path: `/v1/operations/${operationId}`,
-        })
-        if (!alive || value === undefined) return null
-        setTracked((current) => applySnapshot(current, value))
-        if (repeat && !isTerminal(value.status))
-          timer = window.setTimeout(() => void read(true), pollIntervalMs)
-        return value
-      } catch (failure) {
-        if (alive) {
-          setError(true)
-          setMode("polling")
-          timer = window.setTimeout(
-            () => void read(true),
-            waitAfter(failure, pollIntervalMs)
-          )
-        }
-        return null
-      }
-    }
-    const stream = gateway.stream
-    void (async () => {
-      const initial = await read(false)
-      if (!alive || initial === null || isTerminal(initial.status)) return
-      if (stream === undefined) {
-        setMode("polling")
-        timer = window.setTimeout(() => void read(true), pollIntervalMs)
-        return
-      }
-      try {
-        const body = await stream({
-          path: `/v1/operations/${operationId}/events`,
-        })
-        await consumeProgress(body, (event) => {
-          if (alive)
-            setTracked((current) => applyProgress(current, event.snapshot))
-        })
-        if (alive) void read(true)
-      } catch (failure) {
-        if (alive) {
-          setMode("polling")
-          timer = window.setTimeout(
-            () => void read(true),
-            waitAfter(failure, 0)
-          )
-        }
-      }
-    })()
-    return () => {
-      alive = false
-      if (timer !== undefined) window.clearTimeout(timer)
-    }
-  }, [gateway, operationId])
-
-  const snapshot = tracked?.snapshot ?? null
   // The reader shows an analysis. The id of the document opens nothing.
   const analysis = snapshot?.results?.find(
     (result) => result.result_kind === "knowledge.analysis"
@@ -140,7 +65,7 @@ export default function OperationPage() {
             ? ""
             : ` · ${snapshot.progress_percent}%`}
         </p>
-        {mode === "polling" ? (
+        {isPolling ? (
           <p className="mt-2 text-caption text-muted-foreground" role="status">
             Live stream disconnected; recovering through polling.
           </p>
@@ -165,12 +90,11 @@ export default function OperationPage() {
       ))}
       <AnalysisNote operation={snapshot} />
       <ImportNote operation={snapshot} />
+      <DigestNote operation={snapshot} />
       <StopOperation
         key={snapshot.operation_id}
         gateway={gateway}
-        onAnswer={(answer) =>
-          setTracked((current) => applySnapshot(current, answer))
-        }
+        onAnswer={accept}
         operation={snapshot}
       />
       {snapshot.retryable &&
@@ -185,7 +109,7 @@ export default function OperationPage() {
           Open resulting analysis
         </Button>
       ) : null}
-      {error ? (
+      {hasFailed ? (
         <p className="text-caption text-muted-foreground">
           The latest answer will remain visible while recovery continues.
         </p>

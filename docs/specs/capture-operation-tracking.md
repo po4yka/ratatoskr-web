@@ -36,6 +36,10 @@ How a user submits a URL or a PDF file on `/capture` and follows the result on `
 - A `409` says that the capture can no longer be stopped. Without a clear answer, the page says that the outcome is not known. The question stays open in both cases.
 - The server does not say that a stop was asked for, so this browser tab remembers it and does not offer the stop twice. Another tab or browser offers it again, and a second request changes nothing.
 
+## The work of Channel Digests
+
+- An operation of the kind `channel_digest.run` or `channel_digest.subscription.set` has its own title and its own words for a stop, and a link to the channel digests. What else it shows is in [channel-digests.md](channel-digests.md#a-digest-now).
+
 ## An import of an export
 
 - An operation of the kind `social_export.import` or `ai_archive.import` has its own title and its own words for a stop. Its end leads to no reader.

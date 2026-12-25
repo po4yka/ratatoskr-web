@@ -28,7 +28,8 @@
     `/v1/claude` routes: conversations with their branches, projects, Artifacts with their versions,
     and imports with their completeness. The posts and the data exports of Threads and Instagram
     read `/v1/threads` and `/v1/instagram`, and an export goes in chunks to `/v1/social-exports`. The posts of X read `/v1/x`.
-    The ChatGPT archive reads `/v1/chatgpt`: conversations with their branches, projects and imports. Connections show
+    The ChatGPT archive reads `/v1/chatgpt`: conversations with their branches, projects and imports.
+    The channel digests read `/v1/channel-digests`: channels, a digest on demand, and the digests with their sources. Connections show
     the GitHub account, the only one with a route.
 11. Add settings: sessions, devices, provider accounts, and revocation. Started: `/sessions` lists the
     sessions and ends the `site_owner` ones, `/devices` pairs, lists and revokes devices, and
@@ -42,7 +43,7 @@
     workspace changeset owns the composed-profile smoke.
 
     Deferred fleet decisions: an LLM cost dashboard needs a Knowledge cost-ledger contract;
-    digest/RSS, signals, and chat-agent surfaces have no assigned subsystem; EN/RU needs a shared
+    RSS, signals, and chat-agent surfaces have no assigned subsystem; EN/RU needs a shared
     localization framework; the command palette and global agent dock remain unimplemented. These
     are not implied by the operational routes shipped here.
 
