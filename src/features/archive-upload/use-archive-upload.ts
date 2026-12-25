@@ -1,20 +1,16 @@
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
 import { useGateway } from "@/api/gateway/context"
-import { problemOf, sendExport } from "./export-upload"
-import { describeExport, PROBLEMS, type ExportProblem } from "./export-words"
-import type { ExportProvider } from "./social-source"
+import { problemOf, sendArchive } from "./send-archive"
+import { importPath, type UploadTarget } from "./upload-target"
+import { describeUpload, problemsOf, type UploadProblem } from "./upload-words"
 
-/** The page of an import, which leads back to its provider. */
-export const importPath = (operation: string, { id }: ExportProvider) =>
-  `/operations/${encodeURIComponent(operation)}?provider=${id}`
-
-/** The upload of one chosen export: its progress, its failure and its stop. */
-export function useExportUpload(provider: ExportProvider) {
+/** The upload of one chosen archive: its progress, its failure and its stop. */
+export function useArchiveUpload(target: UploadTarget) {
   const gateway = useGateway()
   const navigate = useNavigate()
   const [file, setFile] = useState<File | null>(null)
-  const [problem, setProblem] = useState<ExportProblem | null>(null)
+  const [problem, setProblem] = useState<UploadProblem | null>(null)
   /** The bytes read for the digest, or null when it is not being made. */
   const [read, setRead] = useState<number | null>(null)
   /** The bytes that arrived, or null when nothing is sent. */
@@ -42,8 +38,8 @@ export function useExportUpload(provider: ExportProvider) {
 
   async function send(chosen: File, { signal }: AbortController) {
     try {
-      const operation = await sendExport(gateway, {
-        provider,
+      const operation = await sendArchive(gateway, {
+        target,
         file: chosen,
         attempt: attempt.current,
         signal,
@@ -54,9 +50,9 @@ export function useExportUpload(provider: ExportProvider) {
           setSent(bytes)
         },
       })
-      if (!signal.aborted) navigate(importPath(operation, provider))
+      if (!signal.aborted) navigate(importPath(operation, target))
     } catch (failure) {
-      if (!signal.aborted) setProblem(describeExport(failure, provider))
+      if (!signal.aborted) setProblem(describeUpload(failure, target))
     }
   }
 
@@ -67,9 +63,13 @@ export function useExportUpload(provider: ExportProvider) {
     isEnding.current = false
     setProblem(null)
     setStopped(false)
-    const wrong = await problemOf(file)
+    const wrong = await problemOf(file, target)
     if (wrong !== null)
-      setProblem({ text: PROBLEMS[wrong], operation: null, hasEnded: false })
+      setProblem({
+        text: problemsOf(target)[wrong],
+        operation: null,
+        hasEnded: false,
+      })
     else if (!controller.signal.aborted) {
       setRead(0)
       setSent(0)
