@@ -49,6 +49,7 @@ response.
 
 - unified search across articles, repositories, social sources, and AI archives;
 - reader and detail views with provenance, warnings, and extraction quality visible;
+- questions to the own library, answered beside the passages that they cite;
 - collections, tags, and manual curation;
 - capture by URL or PDF file, and capture review for what the other clients queued;
 - GitHub catalog: tracked repositories, stars, lists, watches, and desired backup state;

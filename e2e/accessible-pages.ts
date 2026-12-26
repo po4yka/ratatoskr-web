@@ -195,6 +195,18 @@ export const routes = [
     content: "Глина дольше держит холод.",
   },
   {
+    name: "questions",
+    path: "/ask",
+    credential: "owner-credential",
+    content: "How does clay hold the cold?",
+  },
+  {
+    name: "one question",
+    path: "/ask/018f0000-0000-7000-8000-00000000a101",
+    credential: "owner-credential",
+    content: "A thick cover of leaves keeps the frost out.",
+  },
+  {
     name: "feeds",
     path: "/feeds",
     credential: "owner-credential",

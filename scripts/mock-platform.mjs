@@ -4,6 +4,7 @@ import { digestRoutes, digestSchedule, resetDigests } from "./mock-digests.mjs"
 import { exportRoutes, resetExports } from "./mock-exports.mjs"
 import { feedRoutes, resetFeeds } from "./mock-feeds.mjs"
 import { modelUsage } from "./mock-model-usage.mjs"
+import { questionRoutes, resetQuestions } from "./mock-questions.mjs"
 import { fileCapture, resetFiles } from "./mock-files.mjs"
 import {
   repositoryAction,
@@ -746,6 +747,7 @@ async function control(request, response, pathname) {
     resetExports()
     resetDigests()
     resetFeeds()
+    resetQuestions()
     webSignIn = true
     return send(response, 200, { scenario })
   }
@@ -821,6 +823,7 @@ async function route(request, response) {
             "platform.schedules.inspect",
             "content.submit",
             "content.submit_file",
+            "library.ask",
             "library.read_state",
             "library.search",
             "sessions.passkeys",
@@ -854,6 +857,11 @@ async function route(request, response) {
   if (
     isOwner(request) &&
     (await feedRoutes(request, response, { url, readJson }))
+  )
+    return undefined
+  if (
+    isOwner(request) &&
+    (await questionRoutes(request, response, { url, readJson }))
   )
     return undefined
   if (url.pathname.startsWith("/v1/captures/files") && isOwner(request))

@@ -211,6 +211,14 @@
   }
 }
 
+/* Native controls and scroll bars follow the theme, also when the system prefers the other one. */
+:root.light {
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+}
+
 /* `ThemeProvider` sets this for two frames, so the page changes its theme at once. */
 :root[data-theme-changes],
 :root[data-theme-changes] *,

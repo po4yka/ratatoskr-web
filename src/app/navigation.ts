@@ -28,6 +28,7 @@ export const PASSKEYS_ENTRY: NavEntry = {
  */
 export const NAV_ENTRIES: readonly NavEntry[] = [
   { id: "search", label: "Search", path: "/", requires: "library.search" },
+  { id: "ask", label: "Ask", path: "/ask", requires: "library.ask" },
   {
     id: "capture",
     label: "Capture",
