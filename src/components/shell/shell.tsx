@@ -1,8 +1,8 @@
-import { Outlet } from "react-router"
+import { Link, Outlet } from "react-router"
 import { evaluateGate } from "@/capabilities/gating"
 import { useCapabilities } from "@/capabilities/capabilities-context"
 import { NAV_ENTRIES, NAV_GROUPS, type NavEntry } from "@/app/navigation"
-import { NavLink, NavMenu } from "@/components/shell/nav-menu"
+import { NavMenu } from "@/components/shell/nav-menu"
 import { ThemeSwitcher } from "@/components/shell/theme-switcher"
 import { UserMenu } from "@/components/shell/user-menu"
 import { focusMainLandmark } from "@/app/focus-main"
@@ -29,7 +29,16 @@ export function Shell({ entries = NAV_ENTRIES }: ShellProps) {
   const available = entries.filter(
     (entry) => evaluateGate(entry, { status, document }).state === "available"
   )
-  const primary = available.filter((entry) => entry.group === undefined)
+  const groups = NAV_GROUPS.map(({ id, label }) => ({
+    label,
+    entries: available.filter(({ group }) => group === id),
+  }))
+  // A menu for one entry only costs a step, so that entry is a link too.
+  const links = [
+    ...available.filter(({ group }) => group === undefined),
+    ...groups.flatMap(({ entries: held }) => (held.length === 1 ? held : [])),
+  ]
+  const menus = groups.filter(({ entries: held }) => held.length > 1)
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -49,15 +58,17 @@ export function Shell({ entries = NAV_ENTRIES }: ShellProps) {
             className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2"
           >
             <span className="text-subheading font-semibold">Ratatoskr</span>
-            {primary.map((entry) => (
-              <NavLink entry={entry} key={entry.id} />
+            {links.map((entry) => (
+              <Link
+                key={entry.id}
+                to={entry.path}
+                className="inline-flex min-h-7 min-w-7 items-center text-body text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                {entry.label}
+              </Link>
             ))}
-            {NAV_GROUPS.map(({ id, label }) => (
-              <NavMenu
-                entries={available.filter(({ group }) => group === id)}
-                key={id}
-                label={label}
-              />
+            {menus.map((menu) => (
+              <NavMenu key={menu.label} {...menu} />
             ))}
           </nav>
           <div className="flex items-center justify-between gap-3 sm:justify-start">

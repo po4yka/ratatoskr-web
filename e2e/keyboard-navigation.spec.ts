@@ -42,7 +42,8 @@ test("route changes and disclosures keep visible logical focus", async ({
   const account = page.getByRole("button", { name: "Account" })
   await account.focus()
   await page.keyboard.press("Enter")
-  await expect(page.getByRole("menuitem", { name: /sign out/i })).toBeVisible()
+  // The next key counts only once the entry has the focus.
+  await expect(page.getByRole("menuitem", { name: /sign out/i })).toBeFocused()
   await page.keyboard.press("Enter")
   await expect(page.getByRole("alertdialog")).toBeVisible()
   await page.keyboard.press("Escape")
