@@ -81,6 +81,7 @@ ratatoskr-web/
 │   │   ├── social
 │   │   ├── channel-digests
 │   │   ├── feeds
+│   │   ├── questions
 │   │   ├── notes
 │   │   ├── sites
 │   │   ├── operations
@@ -227,6 +228,7 @@ completes invalidates the searches and collections it touched.
 /social/:provider[/:id]   Threads, Instagram and X posts
 /archives/:provider/...   ChatGPT and Claude archives
 /digests[/:id]            Telegram channels, their digests, and one digest
+/ask[/:id]                questions to the library, and the answer of one
 /feeds[/:id]              RSS and Atom feeds, and the entries of one
 /connections              provider accounts
 /operations/:id           user operation monitoring

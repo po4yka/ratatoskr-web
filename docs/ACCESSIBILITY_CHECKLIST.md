@@ -9,7 +9,7 @@ The `/devices`, `/passkeys`, `/`, `/documents/<id>`, `/tags`, `/collections` and
 ## Route matrix
 
 The automated matrix covers each route in light and dark themes at 320 by 720 and 1280 by 800 CSS
-pixels. All 156 combinations passed after the fixes below.
+pixels. All 164 combinations passed after the fixes below.
 
 | Surface               | State exercised                         | Result     |
 | --------------------- | --------------------------------------- | ---------- |
@@ -52,6 +52,8 @@ pixels. All 156 combinations passed after the fixes below.
 | `/vault/<id>`         | one mirror with two snapshots           | 4/4 passed |
 | `/digests`            | three channels, the schedule, digests   | 4/4 passed |
 | `/digests/<id>`       | a partial digest with its sources       | 4/4 passed |
+| `/ask`                | the form and three questions            | 4/4 passed |
+| `/ask/<id>`           | an answer with its passages             | 4/4 passed |
 | `/feeds`              | four feeds in four states, the form     | 4/4 passed |
 | `/feeds/<id>`         | three entries, settings, the end        | 4/4 passed |
 | `/feeds/<id>`         | the choice between two feeds            | 4/4 passed |

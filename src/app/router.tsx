@@ -28,6 +28,7 @@ export interface RouteModules {
   tags?: FeatureModuleLoader
   digests?: FeatureModuleLoader
   feeds?: FeatureModuleLoader
+  questions?: FeatureModuleLoader
   github?: FeatureModuleLoader
   vault?: FeatureModuleLoader
   notes?: FeatureModuleLoader
@@ -66,6 +67,7 @@ const defaultOperations = () => import("@/features/operations/operation-page")
 const defaultReader = () => import("@/features/reader/reader-page")
 const defaultDigests = () => import("@/features/channel-digests/digests-page")
 const defaultFeeds = () => import("@/features/feeds/feeds-page")
+const defaultQuestions = () => import("@/features/questions/ask-page")
 const defaultTags = () => import("@/features/tags/tags-page")
 const defaultGithub = () => import("@/features/github/github-page")
 const defaultVault = () => import("@/features/git-vault/vault-page")
@@ -102,6 +104,7 @@ function resolveRouteModules(seams: RouterSeams): Required<RouteModules> {
     tags: seams.routeModules?.tags ?? defaultTags,
     digests: seams.routeModules?.digests ?? defaultDigests,
     feeds: seams.routeModules?.feeds ?? defaultFeeds,
+    questions: seams.routeModules?.questions ?? defaultQuestions,
     github: seams.routeModules?.github ?? defaultGithub,
     vault: seams.routeModules?.vault ?? defaultVault,
     notes: seams.routeModules?.notes ?? defaultNotes,
@@ -150,6 +153,7 @@ export function createAppRouter(
   const TagsRoute = lazy(modules.tags)
   const DigestsRoute = lazy(modules.digests)
   const FeedsRoute = lazy(modules.feeds)
+  const QuestionsRoute = lazy(modules.questions)
   const GithubRoute = lazy(modules.github)
   const VaultRoute = lazy(modules.vault)
   const NotesRoute = lazy(modules.notes)
@@ -238,6 +242,11 @@ export function createAppRouter(
               view={DigestsRoute}
             />
           ),
+        },
+        {
+          // No gate: the questions of the user stay when no new one is taken.
+          path: "ask/:questionId?",
+          element: <FeatureRoute view={QuestionsRoute} />,
         },
         {
           path: "feeds/:feedId?",

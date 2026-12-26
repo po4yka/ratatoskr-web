@@ -1,16 +1,8 @@
 import type { ReactNode } from "react"
 import { When } from "@/features/sessions/site-session-group"
+import { familyWord } from "@/lib/families"
 import { webAddress } from "@/lib/web-address"
 import type { LibraryAnalysis } from "./reader-source"
-
-const FAMILIES: Readonly<Record<string, string>> = {
-  article: "Article",
-  repository: "Repository",
-  social: "Social post",
-  ai_archive_conversation: "Archived conversation",
-  ai_archive_project: "Archived project",
-  note: "Note",
-}
 
 function Fact({
   name,
@@ -58,9 +50,7 @@ export function ProvenanceSection({
             </a>
           )}
         </Fact>
-        <Fact name="Kind">
-          {Object.hasOwn(FAMILIES, family) ? FAMILIES[family] : family}
-        </Fact>
+        <Fact name="Kind">{familyWord(family)}</Fact>
         <Fact name="Analyzed">
           <When none="at an unknown time" value={analyzed_at} />
         </Fact>

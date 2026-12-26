@@ -39,6 +39,9 @@
  *
  * `feeds.manage` gates the feeds. Platform names it once it reads feeds, and
  * until then no deployment has the page.
+ *
+ * `library.ask` gates the form for a question to the library and the entry in
+ * the navigation. The questions that were asked stay without it.
  */
 export const KNOWN_CAPABILITIES = [
   "channel_digests.manage",
@@ -51,6 +54,7 @@ export const KNOWN_CAPABILITIES = [
   "platform.audit.inspect",
   "ai_archives.chatgpt",
   "ai_archives.claude",
+  "library.ask",
   "library.read_state",
   "library.search",
   "notes.vaults",
