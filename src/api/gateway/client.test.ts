@@ -72,6 +72,36 @@ describe("issuing requests against the configured Edge API", () => {
     ).toBe("1")
   })
 
+  it.each([200, 201])("tells the caller the status %d", async (status) => {
+    const script = scriptedFetch([() => jsonResponse(status, { id: 1 })])
+    const gateway = createGateway(baseDeps(script.fetchImpl))
+    const heard: number[] = []
+
+    await gateway.request({
+      path: "/v1/feeds",
+      method: "POST",
+      onStatus: (answered) => heard.push(answered),
+    })
+
+    expect(heard).toEqual([status])
+  })
+
+  it("tells no status of an answer that failed", async () => {
+    const script = scriptedFetch([() => jsonResponse(409, envelope())])
+    const gateway = createGateway(baseDeps(script.fetchImpl))
+    const heard: number[] = []
+
+    await settledRejection(
+      gateway.request({
+        path: "/v1/feeds",
+        method: "POST",
+        onStatus: (answered) => heard.push(answered),
+      })
+    )
+
+    expect(heard).toEqual([])
+  })
+
   it("does not mark a safe read", async () => {
     const script = scriptedFetch([() => jsonResponse(200)])
     const gateway = createGateway(baseDeps(script.fetchImpl))

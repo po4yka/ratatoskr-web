@@ -6,6 +6,7 @@ The one module between every view and the Platform Edge API. It sends the sessio
 
 - A request goes to its path at the origin of the page. A body is sent as JSON and an answer is parsed as JSON. Raw bytes, such as an upload chunk, go unchanged as `application/octet-stream`.
 - An empty success answer gives `undefined`, not a parse error. A success answer with a body that is not JSON is a `terminal` failure.
+- A caller can ask for the status of a success, for a route where a `200` and a `201` differ. It hears nothing when the request fails.
 - The browser adds the session cookie. The gateway sends no `Authorization` header. The gateway of `/status` belongs to no session and leaves the cookie out.
 - Every method except `GET`, `HEAD` and `OPTIONS` carries `X-Ratatoskr-Web-Request: 1`. Platform refuses a changing request with the cookie that does not have it.
 
