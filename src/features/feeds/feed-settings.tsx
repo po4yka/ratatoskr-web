@@ -41,6 +41,7 @@ export function FeedSettings({
   readonly onChanged: (feed: Feed) => void
 }) {
   const change = useChange(feed.feed_id, onChanged)
+  const { pending } = change
   // Null as long as the user typed nothing: then the feed itself counts.
   const [title, setTitle] = useState<string | null>(null)
   const [bound, setBound] = useState<string | null>(null)
@@ -87,8 +88,8 @@ export function FeedSettings({
           type="number"
           value={bound ?? feed.daily_captures}
         />
-        <Button disabled={change.pending} focusableWhenDisabled type="submit">
-          Save the settings
+        <Button disabled={pending} focusableWhenDisabled type="submit">
+          {pending ? "Saving the settings…" : "Save the settings"}
         </Button>
       </form>
       <ChangeState change={change} />

@@ -15,43 +15,26 @@ const FORMATS = new Map([
 
 type Candidate = Feed["candidates"][number]
 
-function Choice({
+/** The words of one choice. The address tells two without a title apart. */
+function CandidateText({
   candidate: { url, title, format },
-  name,
-  isChosen,
-  onChoose,
 }: {
   readonly candidate: Candidate
-  readonly name: string
-  readonly isChosen: boolean
-  readonly onChoose: () => void
 }) {
   return (
-    <label className="flex min-w-0 items-start gap-3 rounded-lg border border-border p-3">
-      <input
-        checked={isChosen}
-        className="size-6 shrink-0 accent-primary"
-        name={name}
-        onChange={onChoose}
-        required
-        type="radio"
-      />
-      <span className="flex min-w-0 flex-col gap-1">
-        <span className="text-body font-medium wrap-anywhere">
-          {title?.trim() || "Feed without a title"}
-        </span>{" "}
-        {format == null ? null : (
-          <>
-            <span className="text-caption">
-              {wordsFor(FORMATS, format)}
-            </span>{" "}
-          </>
-        )}
-        <span className="text-caption wrap-anywhere text-muted-foreground">
-          {url}
-        </span>
+    <span className="flex min-w-0 flex-col gap-1">
+      <span className="text-body font-medium wrap-anywhere">
+        {title?.trim() || "Feed without a title"}
+      </span>{" "}
+      {format == null ? null : (
+        <>
+          <span className="text-caption">{wordsFor(FORMATS, format)}</span>{" "}
+        </>
+      )}
+      <span className="text-caption wrap-anywhere text-muted-foreground">
+        {url}
       </span>
-    </label>
+    </span>
   )
 }
 
@@ -65,6 +48,7 @@ export function FeedChoice({
 }) {
   const name = useId()
   const change = useChange(feed_id, onChanged)
+  const { pending } = change
   const [chosen, setChosen] = useState<string | null>(null)
   return (
     <Card title="Choose a feed">
@@ -78,13 +62,21 @@ export function FeedChoice({
         <fieldset className="flex w-full min-w-0 flex-col gap-3">
           <legend className="mb-3 text-body">Which feed do you want?</legend>
           {candidates.map((candidate) => (
-            <Choice
-              candidate={candidate}
-              isChosen={chosen === candidate.url}
+            <label
+              className="flex min-w-0 items-start gap-3 rounded-lg border border-border p-3"
               key={candidate.url}
-              name={name}
-              onChoose={() => setChosen(candidate.url)}
-            />
+            >
+              <input
+                checked={chosen === candidate.url}
+                className="size-6 shrink-0 accent-primary"
+                name={name}
+                onChange={() => setChosen(candidate.url)}
+                // Shadscan sees the rule only with a value.
+                required={true}
+                type="radio"
+              />
+              <CandidateText candidate={candidate} />
+            </label>
           ))}
         </fieldset>
         <p className="text-caption text-muted-foreground">
@@ -92,11 +84,11 @@ export function FeedChoice({
           feeds.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button disabled={change.pending} focusableWhenDisabled type="submit">
-            Follow this feed
+          <Button disabled={pending} focusableWhenDisabled type="submit">
+            {pending ? "Sending the choice…" : "Follow this feed"}
           </Button>
           <Button
-            disabled={change.pending}
+            disabled={pending}
             focusableWhenDisabled
             onClick={() => void change.change({ paused: false })}
             type="button"
