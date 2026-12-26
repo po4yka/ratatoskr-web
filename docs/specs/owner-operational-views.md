@@ -36,7 +36,7 @@ Four read-only pages for the owner: operations (`/ops`), schedules (`/ops/schedu
 - Without a paid model there are no limits. The page says so and shows no zeros. Calls from an earlier time still show.
 - The table has one row for each day, purpose, provider and model, the newest day first, and a total. A day without a call has no row. The table scrolls by keyboard on a narrow screen. There is no chart, because `DESIGN.md` has no colours for one.
 - No call in the chosen days, and no call ever, are two different sentences.
-- A cost under $0.0001 that is not zero says so. A cost under one dollar has up to four decimals, others have two.
+- A cost under $0.0001 that is not zero says so. A cost under one dollar has up to four decimals, and always four in the table, so that the digits line up. Others have two.
 - A failure, also a 503, is a failure with a retry and never an empty report.
 
 Tests: `src/features/operations-admin/operations-page.test.tsx`, `src/features/operations-admin/schedules-page.test.tsx`, `src/features/operations-admin/audit-page.test.tsx`, `src/features/operations-admin/model-usage-page.test.tsx`, `src/features/operations-admin/model-usage-failures.test.tsx`, `src/app/ops-route.test.tsx`, `e2e/operational-views.spec.ts`.
