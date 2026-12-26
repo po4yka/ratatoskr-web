@@ -1458,6 +1458,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/library/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the questions to the library
+         * @description Returns the questions of the caller, the newest first. An entry has the statements of its answer without the passages. The list, the read and the deletion also work while no question is taken.
+         */
+        get: operations["listLibraryQuestions"];
+        put?: never;
+        /**
+         * Ask the library a question
+         * @description Takes a question in natural language about what the caller saved. The answer comes later: read the question every 2 seconds until it has `finished_at`, and after 2 minutes only when the user looks again. The same key with the same question is the same question, and the answer is its present state. Offered as the capability `library.ask`.
+         */
+        post: operations["askLibrary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/library/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a question to the library and its answer
+         * @description Returns one question of the caller with its state, and with the answer and the cited passages when it has one.
+         */
+        get: operations["readLibraryQuestion"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a question to the library
+         * @description Deletes a question of the caller with its answer. A question that is not there gets the same answer.
+         */
+        delete: operations["deleteLibraryQuestion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/library/search": {
         parameters: {
             query?: never;
@@ -2803,6 +2851,16 @@ export interface components {
              *     are then sent with `PUT` to the paths that session returns.
              */
             upload_path: string;
+        };
+        /** @description A question to the library. */
+        AskLibrary: {
+            /**
+             * @description Look only into these families. Absent or empty means all of them.
+             * @default []
+             */
+            families: components["schemas"]["QuestionFamily"][];
+            /** @description The question in any language, 1 to 1000 characters after its outer white space is cut. */
+            question: string;
         };
         /**
          * AuditAction
@@ -4537,6 +4595,13 @@ export interface components {
             /** @description The title of the document at the time of the analysis. */
             title?: string | null;
         };
+        /** @description An answer: statements, and the passages of the library that they cite. */
+        LibraryAnswer: {
+            /** @description Each cited passage once. The list of questions leaves them out. */
+            passages?: components["schemas"]["LibraryPassage"][] | null;
+            /** @description The statements, the most important first. */
+            statements: components["schemas"]["LibraryStatement"][];
+        };
         /**
          * @description One block, or one part of a block that is too long for one entry.
          *
@@ -4735,6 +4800,91 @@ export interface components {
              */
             offset: number;
         };
+        /** @description A piece of a source that the model read. */
+        LibraryPassage: {
+            /**
+             * @description The day in UTC when this text came into the library, `YYYY-MM-DD`. It is not the day when it was
+             *     written, and an imported archive has the day of its import.
+             */
+            added_on: string;
+            /**
+             * Format: uuid
+             * @description The analysis of the source. `GET /v1/library/items/{analysis_id}/document` has its whole text.
+             */
+            analysis_id: string;
+            /** @description The block of that document where the passage starts, absent when no block has the text. */
+            block_id?: string | null;
+            /**
+             * @description The family of the source: `article`, `repository`, `social`, `ai_archive_conversation`,
+             *     `ai_archive_project` or `note`. A later family can appear.
+             */
+            family: string;
+            /**
+             * Format: uint32
+             * @description The number that the statements use.
+             */
+            number: number;
+            /** @description The passage, untrusted plain text of the source. */
+            text: string;
+            /** @description The title of the source, untrusted plain text. */
+            title: string;
+        };
+        /**
+         * @description A question and what became of it.
+         *
+         *     Every text is untrusted plain text: the user, a model or a source wrote it. A client escapes it and
+         *     makes no link of any part of it, also not of the bare name of a site.
+         */
+        LibraryQuestion: {
+            /** @description The answer, only in the state `answered`. */
+            answer?: components["schemas"]["LibraryAnswer"] | null;
+            /** @description When it was asked. */
+            asked_at: components["schemas"]["WireTimestamp"];
+            /** @description Why there is no answer, only in the state `failed`. */
+            failure?: components["schemas"]["LibraryQuestionFailure"] | null;
+            /** @description The families that it was limited to, empty for all of them. */
+            families: string[];
+            /** @description When it got its final state, absent before. */
+            finished_at?: components["schemas"]["WireTimestamp"] | null;
+            /** @description The question. */
+            question: string;
+            /**
+             * Format: uuid
+             * @description The identity to read and delete it with.
+             */
+            question_id: string;
+            /**
+             * @description How the library was searched: `hybrid`, by words and by meaning, or `text`, by words alone.
+             *     By words, a question finds a source in another language only by the words that both have.
+             */
+            search?: string | null;
+            /**
+             * @description `queued` or `running`: no answer yet. `answered`: `answer` is there. `nothing_found`: the
+             *     library says nothing about it, which is no failure. `failed`: `failure` says why.
+             *     `withdrawn`: a source that the model got was deleted, and the answer with it. A later state can
+             *     appear, and `finished_at` tells whether a state is final.
+             */
+            state: string;
+        };
+        /** @description Why a question has no answer. */
+        LibraryQuestionFailure: {
+            /**
+             * @description `limit_reached`: the spend limit of the models is used up. `provider_unavailable`: the model
+             *     could not be asked. `invalid_answer`: no answer passed the checks. `search_timeout`: the search
+             *     took too long. `expired`: the question waited too long for its turn. Another one can appear: a
+             *     client shows it as a failure without a reason.
+             */
+            reason: string;
+            /** @description When a used up limit has room again. Absent with `limit_reached`, only a higher limit helps. */
+            retry_at?: components["schemas"]["WireTimestamp"] | null;
+        };
+        /** @description One page of the questions of the caller. */
+        LibraryQuestionPage: {
+            /** @description The questions, the newest first, without the passages of their answers. */
+            items: components["schemas"]["LibraryQuestion"][];
+            /** @description The `cursor` of the next page, absent on the last one. */
+            next_cursor?: string | null;
+        };
         /** @description The analysis that the library shows for a source. */
         LibrarySourceAnalysis: {
             /**
@@ -4746,6 +4896,13 @@ export interface components {
             analyzed_at: components["schemas"]["WireTimestamp"];
             /** @description The title that search shows. */
             title?: string | null;
+        };
+        /** @description One statement of a model. Nothing proves that its passages say it, so a client shows them with it. */
+        LibraryStatement: {
+            /** @description The `number` of each passage that it cites, at least one. */
+            passages: number[];
+            /** @description The statement, untrusted plain text. */
+            text: string;
         };
         /** @description One tag of an analysis, and the answer to a new tag. */
         LibraryTag: {
@@ -5453,6 +5610,8 @@ export interface components {
         };
         /** @description Overall public availability of Ratatoskr. */
         PublicStatusState: "operational" | "degraded" | "unavailable";
+        /** @description The families that a question can be limited to. */
+        QuestionFamily: "article" | "repository" | "social" | "ai_archive_conversation" | "ai_archive_project" | "note";
         /** @description The effective read state of an accepted analysis. */
         ReadState: "unread" | "read";
         /** @description Authoritative read state returned after replacement. */
@@ -13105,6 +13264,344 @@ export interface operations {
             /** @description The analysis does not have the tag, or one of them is absent or belongs to another principal. */
             404: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listLibraryQuestions: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 50; defaults to 20. */
+                limit?: string;
+                /** @description The `next_cursor` of the page before, unchanged. Absent for the first page. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of the questions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryQuestionPage"];
+                };
+            };
+            /** @description A parameter is wrong or unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many requests. `Retry-After` says when to come back. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    askLibrary: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A key that the client makes for each question, 1 to 255 characters. After the question was deleted, the same key asks anew. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskLibrary"];
+            };
+        };
+        responses: {
+            /** @description The question in its present state. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryQuestion"];
+                };
+            };
+            /** @description No `Idempotency-Key`, no question, more than 1000 characters, U+0000, or an unknown family or member. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.request.idempotency_conflict`: this key belongs to another question or other families. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.library.open_question_limit_reached`: 5 questions wait for an answer. `platform.limit.rate_exceeded`: more than 10 questions in a minute, or too many requests. Then `Retry-After` says when to come back. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable, or it takes no questions now. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readLibraryQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `question_id` of the question. */
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The question. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryQuestion"];
+                };
+            };
+            /** @description The identifier is not a UUID, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The question is absent or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many requests. `Retry-After` says when to come back. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    deleteLibraryQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `question_id` of the question. */
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The question is not there any more. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The identifier is not a UUID, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many requests. `Retry-After` says when to come back. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
