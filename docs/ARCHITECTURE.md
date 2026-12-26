@@ -237,6 +237,7 @@ completes invalidates the searches and collections it touched.
 /ops/operations/:id       owner operation detail
 /ops/schedules            owner schedule visibility
 /ops/audit                owner audit trail
+/ops/model-usage          what the models cost, for the owner
 /status                   public, unauthenticated
 /login                    unauthenticated
 ```

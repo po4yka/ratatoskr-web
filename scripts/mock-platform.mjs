@@ -3,6 +3,7 @@ import { createServer } from "node:http"
 import { digestRoutes, digestSchedule, resetDigests } from "./mock-digests.mjs"
 import { exportRoutes, resetExports } from "./mock-exports.mjs"
 import { feedRoutes, resetFeeds } from "./mock-feeds.mjs"
+import { modelUsage } from "./mock-model-usage.mjs"
 import { fileCapture, resetFiles } from "./mock-files.mjs"
 import {
   repositoryAction,
@@ -815,6 +816,7 @@ async function route(request, response) {
       capabilities: isOwner(request)
         ? [
             "platform.audit.inspect",
+            "platform.model_usage.inspect",
             "platform.operations.inspect",
             "platform.schedules.inspect",
             "content.submit",
@@ -901,6 +903,12 @@ async function route(request, response) {
     return send(response, 200, schedulePage)
   if (url.pathname === "/v1/admin/audit-events")
     return send(response, 200, auditPage)
+  if (url.pathname === "/v1/admin/model-usage")
+    return send(
+      response,
+      200,
+      modelUsage(Number(url.searchParams.get("days") ?? 31))
+    )
   return error(
     response,
     404,
