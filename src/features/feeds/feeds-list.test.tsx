@@ -18,7 +18,7 @@ const SECRET = /not-for-a-page/
 afterEach(() => vi.useRealTimers())
 
 describe("the feeds of the user", () => {
-  it("leads to each feed, with its next read and its bound", async () => {
+  it("leads to each feed, with its next read and the use of its bound", async () => {
     renderFeeds()
     const row = await rowOf("Garden notes")
     expect(row.getByRole("link")).toHaveAttribute(
@@ -31,7 +31,7 @@ describe("the feeds of the user", () => {
       active.next_read_at
     )
     expect(row.getByText(/2 entries wait/)).toBeVisible()
-    expect(row.getByText(/at most 10 a day/)).toBeVisible()
+    expect(row.getByText(/4 of 10 saved today without a click/)).toBeVisible()
   })
 
   it("names a feed without a title by its host, and shows no address", async () => {

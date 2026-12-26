@@ -16,6 +16,7 @@ const feed = (tail, rest) => ({
   site_url: null,
   title: null,
   candidates: [],
+  captures_today: 0,
   daily_captures: 10,
   state: "active",
   paused_reason: null,
@@ -43,6 +44,7 @@ export function resetFeeds() {
     feed("e001", {
       title: "Garden notes",
       site_url: "https://example.org/",
+      captures_today: 3,
       waiting_entries: 1,
     }),
     feed("e002", {

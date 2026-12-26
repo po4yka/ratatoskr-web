@@ -5,6 +5,7 @@ The pages under `/feeds`: the RSS and Atom feeds that a user follows, and the en
 ## Availability
 
 - The pages and their entry in the navigation need the capability `feeds.manage`. Platform does not publish it as long as it reads no feeds, so until then `/feeds` explains that the deployment does not have the page.
+- Platform sends messages with a link to `/feeds`, so the path is fixed. A direct open without a session leads back to it after the sign-in.
 - With the capability, a `503` for a new feed means that nothing reads feeds in this installation, and the form says so.
 
 ## Addresses
@@ -15,7 +16,7 @@ The pages under `/feeds`: the RSS and Atom feeds that a user follows, and the en
 
 ## The list
 
-- `/feeds` shows 25 feeds at a time, the newest first, with `page` in the address. Each has its state, the next read or the next try, the number of entries that wait, and its bound of a day. The contract does not say how much of the bound of one feed is used.
+- `/feeds` shows 25 feeds at a time, the newest first, with `page` in the address. Each has its state, the next read or the next try, the number of entries that wait, and how much of its own bound of a day is used. A save by a click does not count. The page of a feed shows the same.
 - "Today" shows how many entries all feeds together saved without a click on this day in UTC, and the bound. With a bound of 0 the page says that nothing is saved without a click, and the form offers no entries to save.
 - The page says before a feed is added that every new entry is saved without a further step and that each can cost an analysis.
 

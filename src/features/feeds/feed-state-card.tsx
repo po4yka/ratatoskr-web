@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { When } from "@/features/sessions/site-session-group"
 import { ChangeState } from "./change-state"
 import { FeedStatus } from "./feed-status"
+import { dayUse } from "./feed-words"
 import type { Feed } from "./feeds-source"
 import { useChange } from "./use-change"
 import { WebLink } from "./web-link"
@@ -54,6 +55,7 @@ export function FeedStateCard({
         tabIndex={-1}
       >
         <FeedStatus feed={feed} />
+        <p className="text-caption text-muted-foreground">{dayUse(feed)}</p>
       </div>
       {feed.state === "choosing" ? null : (
         <div className="flex flex-col items-start gap-2">

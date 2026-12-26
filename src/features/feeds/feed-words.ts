@@ -22,6 +22,10 @@ export function feedName({ title, address }: Feed): string {
   )
 }
 
+/** How much of its own bound a feed used today. A save by a click does not count. */
+export const dayUse = ({ captures_today: used, daily_captures: bound }: Feed) =>
+  `${used} of ${bound} saved today without a click.`
+
 const ERRORS = new Map<string, string>([
   ["unreachable", "the site did not answer"],
   ["refused", "the site refused the read"],

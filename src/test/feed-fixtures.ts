@@ -16,6 +16,7 @@ export const active: Feed = {
   site_url: "https://example.org/",
   title: "Garden notes",
   candidates: [],
+  captures_today: 4,
   daily_captures: 10,
   state: "active",
   paused_reason: null,
