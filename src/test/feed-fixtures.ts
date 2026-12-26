@@ -97,6 +97,7 @@ const ONE = `${API}/${active.feed_id}`
 export const feeds = {
   list: `GET ${API}`,
   add: `POST ${API}`,
+  import: `POST ${API}/import`,
   one: (feed: Feed) => `GET ${API}/${feed.feed_id}`,
   change: (feed: Feed) => `PATCH ${API}/${feed.feed_id}`,
   end: `DELETE ${ONE}`,

@@ -16,6 +16,7 @@ import {
   feedName,
 } from "./feed-words"
 import type { Feed } from "./feeds-source"
+import { ImportFeeds } from "./import-feeds"
 import { useAgain } from "./use-again"
 import { useFeedsSource } from "./use-feeds-source"
 
@@ -52,6 +53,7 @@ function Overview() {
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6">
       <h1 className="text-heading-sm font-semibold">Feeds</h1>
       <AddFeed isSaving={isSaving} onAdded={refresh} source={source} />
+      <ImportFeeds isSaving={isSaving} onImported={refresh} source={source} />
       {value === null ? null : (
         <Card title="Today">
           <DayBound page={value} />
