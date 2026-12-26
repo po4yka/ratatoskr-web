@@ -12,8 +12,8 @@
  * client gains a gated feature, its capability joins this one union.
  *
  * `notes.vaults` gates the Obsidian vault routes of workspace spec
- * notes-vault-connections. The pinned contract does not list it yet, and
- * Platform must publish it before the notes route is available.
+ * notes-vault-connections. Platform names it where Edge routes the notes
+ * service. The name says nothing about whether that service answers now.
  *
  * `sites.manage` gates the site registry, the manifest approval, the
  * publication editor, the release history and the consent page of a site
@@ -36,11 +36,15 @@
  *
  * `channel_digests.manage` gates the digests of Telegram channels. Platform
  * names it while the digest service answers.
+ *
+ * `feeds.manage` gates the feeds. Platform names it once it reads feeds, and
+ * until then no deployment has the page.
  */
 export const KNOWN_CAPABILITIES = [
   "channel_digests.manage",
   "content.submit",
   "content.submit_file",
+  "feeds.manage",
   "platform.operations.inspect",
   "platform.schedules.inspect",
   "platform.audit.inspect",

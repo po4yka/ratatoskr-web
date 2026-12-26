@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- one flat table, with a row for each page. */
 /** The pages that the accessibility checks open, with a text that shows their data. */
 export const routes = [
   { name: "status", path: "/status", credential: null },
@@ -186,5 +187,23 @@ export const routes = [
     path: "/digests/018f0000-0000-7000-8000-00000000d101",
     credential: "owner-credential",
     content: "Глина дольше держит холод.",
+  },
+  {
+    name: "feeds",
+    path: "/feeds",
+    credential: "owner-credential",
+    content: "The last read failed: the site did not answer.",
+  },
+  {
+    name: "one feed",
+    path: "/feeds/018f0000-0000-7000-8000-00000000e001",
+    credential: "owner-credential",
+    content: "Not saved: the try failed",
+  },
+  {
+    name: "the choice of a feed",
+    path: "/feeds/018f0000-0000-7000-8000-00000000e002",
+    credential: "owner-credential",
+    content: "Which feed do you want?",
   },
 ] as const

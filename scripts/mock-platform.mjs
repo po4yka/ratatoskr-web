@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto"
 import { createServer } from "node:http"
 import { digestRoutes, digestSchedule, resetDigests } from "./mock-digests.mjs"
 import { exportRoutes, resetExports } from "./mock-exports.mjs"
+import { feedRoutes, resetFeeds } from "./mock-feeds.mjs"
 import { fileCapture, resetFiles } from "./mock-files.mjs"
 import {
   repositoryAction,
@@ -743,6 +744,7 @@ async function control(request, response, pathname) {
     resetFiles()
     resetExports()
     resetDigests()
+    resetFeeds()
     webSignIn = true
     return send(response, 200, { scenario })
   }
@@ -822,6 +824,7 @@ async function route(request, response) {
             "sessions.passkeys",
             "sites.manage",
             "channel_digests.manage",
+            "feeds.manage",
             "ai_archives.chatgpt",
             "ai_archives.claude",
             "social_exports.instagram",
@@ -844,6 +847,11 @@ async function route(request, response) {
   if (
     isOwner(request) &&
     (await digestRoutes(request, response, { url, readJson }))
+  )
+    return undefined
+  if (
+    isOwner(request) &&
+    (await feedRoutes(request, response, { url, readJson }))
   )
     return undefined
   if (url.pathname.startsWith("/v1/captures/files") && isOwner(request))

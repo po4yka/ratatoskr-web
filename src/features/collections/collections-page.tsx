@@ -12,6 +12,7 @@ import { useList } from "@/lib/use-list"
 import { useOrganizeSource } from "@/features/organize/use-organize-source"
 import { describeOrganizeFailure } from "@/features/organize/write-failure"
 import { documentCount } from "@/lib/document-count"
+import { describeLibraryFailure } from "@/lib/library-failure"
 import { usePageNumber } from "@/lib/use-page-number"
 import { CollectionPage } from "./collection-page"
 import { NAME_LIMIT } from "./name-limit"
@@ -95,6 +96,7 @@ function Collections() {
         )}
       </ChangeOutcome>
       <ListSection
+        describe={describeLibraryFailure}
         empty="You have no collection."
         label="Collections"
         list={list}
