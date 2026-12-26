@@ -3951,6 +3951,11 @@ export interface components {
             /** @description The 2 to 10 feeds to choose from in the state `choosing`, and otherwise empty. */
             candidates: components["schemas"]["FeedCandidate"][];
             /**
+             * Format: int32
+             * @description The automatic captures of this feed on the current day in UTC. A capture by a click does not count.
+             */
+            captures_today: number;
+            /**
              * Format: int16
              * @description The most automatic captures of this feed on a day in UTC.
              */
