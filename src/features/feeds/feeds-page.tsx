@@ -9,13 +9,18 @@ import { AddFeed } from "./add-feed"
 import { DayBound } from "./day-bound"
 import { FeedPage } from "./feed-page"
 import { FeedStatus } from "./feed-status"
-import { describeFeedsFailure, entryCount, feedName } from "./feed-words"
+import {
+  dayUse,
+  describeFeedsFailure,
+  entryCount,
+  feedName,
+} from "./feed-words"
 import type { Feed } from "./feeds-source"
 import { useAgain } from "./use-again"
 import { useFeedsSource } from "./use-feeds-source"
 
 function FeedRow({ feed }: { readonly feed: Feed }) {
-  const { waiting_entries: waiting, daily_captures: bound } = feed
+  const { waiting_entries: waiting } = feed
   return (
     <Entry title={feedName(feed)} to={`/feeds/${feed.feed_id}`}>
       <FeedStatus feed={feed} />
@@ -23,7 +28,7 @@ function FeedRow({ feed }: { readonly feed: Feed }) {
         {waiting === 0
           ? null
           : `${entryCount(waiting)} ${waiting === 1 ? "waits" : "wait"}. `}
-        {`Saves at most ${bound} a day.`}
+        {dayUse(feed)}
       </p>
     </Entry>
   )

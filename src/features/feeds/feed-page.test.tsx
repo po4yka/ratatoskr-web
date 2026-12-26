@@ -24,6 +24,9 @@ describe("one feed", () => {
       await screen.findByRole("heading", { level: 1, name: "Garden notes" })
     ).toBeVisible()
     expect(screen.getByText("The last read ended well.")).toBeVisible()
+    expect(
+      screen.getByText("4 of 10 saved today without a click.")
+    ).toBeVisible()
     expect(screen.getByText(active.address)).toBeVisible()
     expect(
       screen.getByRole("link", { name: "https://example.org/" })
