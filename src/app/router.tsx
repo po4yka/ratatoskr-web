@@ -27,6 +27,7 @@ export interface RouteModules {
   reader?: FeatureModuleLoader
   tags?: FeatureModuleLoader
   digests?: FeatureModuleLoader
+  feeds?: FeatureModuleLoader
   github?: FeatureModuleLoader
   vault?: FeatureModuleLoader
   notes?: FeatureModuleLoader
@@ -63,6 +64,7 @@ const defaultCapture = () => import("@/features/capture/capture-page")
 const defaultOperations = () => import("@/features/operations/operation-page")
 const defaultReader = () => import("@/features/reader/reader-page")
 const defaultDigests = () => import("@/features/channel-digests/digests-page")
+const defaultFeeds = () => import("@/features/feeds/feeds-page")
 const defaultTags = () => import("@/features/tags/tags-page")
 const defaultGithub = () => import("@/features/github/github-page")
 const defaultVault = () => import("@/features/git-vault/vault-page")
@@ -96,6 +98,7 @@ function resolveRouteModules(seams: RouterSeams): Required<RouteModules> {
     reader: seams.routeModules?.reader ?? defaultReader,
     tags: seams.routeModules?.tags ?? defaultTags,
     digests: seams.routeModules?.digests ?? defaultDigests,
+    feeds: seams.routeModules?.feeds ?? defaultFeeds,
     github: seams.routeModules?.github ?? defaultGithub,
     vault: seams.routeModules?.vault ?? defaultVault,
     notes: seams.routeModules?.notes ?? defaultNotes,
@@ -141,6 +144,7 @@ export function createAppRouter(
   const ReaderRoute = lazy(modules.reader)
   const TagsRoute = lazy(modules.tags)
   const DigestsRoute = lazy(modules.digests)
+  const FeedsRoute = lazy(modules.feeds)
   const GithubRoute = lazy(modules.github)
   const VaultRoute = lazy(modules.vault)
   const NotesRoute = lazy(modules.notes)
@@ -226,6 +230,15 @@ export function createAppRouter(
             <FeatureRoute
               entry={navEntries.find((entry) => entry.id === "digests")}
               view={DigestsRoute}
+            />
+          ),
+        },
+        {
+          path: "feeds/:feedId?",
+          element: (
+            <FeatureRoute
+              entry={navEntries.find((entry) => entry.id === "feeds")}
+              view={FeedsRoute}
             />
           ),
         },

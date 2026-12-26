@@ -15,6 +15,7 @@ import {
   untilGone,
 } from "@/features/organize/write-failure"
 import { documentCount } from "@/lib/document-count"
+import { describeLibraryFailure } from "@/lib/library-failure"
 import { usePageNumber } from "@/lib/use-page-number"
 import { useRemoval } from "@/lib/use-removal"
 
@@ -119,6 +120,7 @@ export default function TagsPage() {
       />
       <ChangeOutcome change={change} focusRef={outcome} />
       <ListSection
+        describe={describeLibraryFailure}
         empty="You have no tag."
         label="Tags"
         list={list}

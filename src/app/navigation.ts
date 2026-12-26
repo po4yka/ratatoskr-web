@@ -85,6 +85,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     path: "/digests",
     requires: "channel_digests.manage",
   },
+  { id: "feeds", label: "Feeds", path: "/feeds", requires: "feeds.manage" },
   {
     id: "chatgpt-archive",
     label: "ChatGPT Archive",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 interface Answer<Value> {
   readonly value: Value | null
@@ -36,12 +36,13 @@ export function useList<Value>(load: (signal: AbortSignal) => Promise<Value>) {
     return () => request.abort()
   }, [load, turn])
 
+  const refresh = useCallback(() => setTurn((current) => current + 1), [])
   const isCurrent = answer.load === load
   return {
     value: isCurrent ? answer.value : null,
     failure: isCurrent && answer.turn === turn ? answer.failure : null,
     hasFailed: isCurrent && answer.turn === turn && answer.failure !== null,
     pending: !(isCurrent && answer.isDone && answer.turn === turn),
-    refresh: () => setTurn((current) => current + 1),
+    refresh,
   }
 }

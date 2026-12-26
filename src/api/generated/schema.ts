@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/model-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inspect the cost of the models
+         * @description Returns what the paid models of the whole installation cost, how much of each limit is used in the current day and month in UTC, and how much work waits. Every cost is an estimate from the configured prices, not the bill of the provider. The live owner grant is checked on every request.
+         */
+        get: operations["inspectModelUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/operations": {
         parameters: {
             query?: never;
@@ -923,6 +943,98 @@ export interface paths {
          * @description Revokes the device and every session opened by it, together and immediately: its root secret stops working and none of its sessions authenticate afterwards. Another user's device and a nonexistent one are the same answer.
          */
         delete: operations["deleteDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/feeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the feed subscriptions
+         * @description Returns a bounded page of the caller's subscriptions, the newest first, with the automatic captures of the current day in UTC.
+         */
+        get: operations["listFeeds"];
+        put?: never;
+        /**
+         * Subscribe to a feed
+         * @description Subscribes the caller to a feed, or to the feed that a site names. The answer does not wait for the first read: the subscription is `pending` until that ends. It is `choosing` when the address names several feeds, and `paused` with the reason `no_feed` when it leads to none. Platform captures new entries without a further step, within the bounds of the day. The entries that are there already become `known` and are not captured, except the newest few that the request asks for. The same address again changes nothing and returns the subscription that exists, so the request can be repeated.
+         */
+        post: operations["addFeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/feeds/{feed_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a feed subscription
+         * @description Returns one subscription of the caller.
+         */
+        get: operations["readFeed"];
+        put?: never;
+        post?: never;
+        /**
+         * End a feed subscription
+         * @description Ends the subscription and forgets its entries. What was captured from them stays in the library, and captures that run go on.
+         */
+        delete: operations["removeFeed"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a feed subscription
+         * @description Changes the title, the bound of the day or the pause, or chooses one of the `candidates` of the feed. A choice that the caller has as another subscription pauses this one with the reason `duplicate`. The end of a pause that Platform set reads the feed at once and forgets its failures.
+         */
+        patch: operations["changeFeed"];
+        trace?: never;
+    };
+    "/v1/feeds/{feed_id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the entries of a feed
+         * @description Returns a bounded page of what Platform saw in the feed, the newest first, with the state of each entry.
+         */
+        get: operations["listFeedEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/feeds/{feed_id}/entries/{entry_id}/capture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Capture an entry of a feed
+         * @description Captures the page of the entry like a sent link, whatever the state of the entry is. It does not count for the bounds of the day. A repeat returns the same operation, unless that one failed or was cancelled. A failure raises no notification: the entry shows it.
+         */
+        post: operations["captureFeedEntry"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2588,6 +2700,20 @@ export interface components {
             /** @description The site id. */
             site_id: string;
         };
+        /** @description A new subscription. */
+        AddFeed: {
+            /**
+             * @description The web address of a feed, or of a site that names its feed. Without a scheme it is `https`. At
+             *     most 2048 characters, and no user name or password. A port
+             *     other than 80 and 443 is refused.
+             */
+            address: string;
+            /**
+             * Format: int16
+             * @description How many of the newest entries that are there already are captured too: 0 to 5, 0 by default.
+             */
+            capture_newest?: number | null;
+        };
         /** @description What the web client sends to `POST /v1/passkeys`. */
         AddPasskey: {
             /** @description The result of `navigator.credentials.create()`, as its `toJSON()` gives it. */
@@ -2811,6 +2937,26 @@ export interface components {
             operation_id: string;
             /** @description Always `accepted` here. Present so a client never has to infer it from the status code. */
             status: string;
+        };
+        /** @description A change of a subscription. An absent member stays as it is. */
+        ChangeFeed: {
+            /**
+             * Format: int16
+             * @description The most automatic captures of this feed on a day in UTC: 1 to 50.
+             */
+            daily_captures?: number | null;
+            /**
+             * @description The choice in the state `choosing`: the `url` of one of the `candidates`. Platform reads it at
+             *     once.
+             */
+            feed_url?: string | null;
+            /** @description Pause the feed, or read it again. In the state `choosing`, `false` looks at the address again. */
+            paused?: boolean | null;
+            /**
+             * @description A title of at most 300 characters without a control character. It is trimmed, and an empty one
+             *     brings the title of the feed back.
+             */
+            title?: string | null;
         };
         /** @description What a client gets back from either command route: an operation to poll, never a result. */
         ChannelDigestAccepted: {
@@ -3796,6 +3942,142 @@ export interface components {
             /** @description The compact assertion issued by `ratatoskr-telegram`: `base64url(payload).base64url(signature)`. */
             assertion: string;
         };
+        /** @description One subscription. */
+        Feed: {
+            /** @description When the user added the subscription. */
+            added_at: components["schemas"]["WireTimestamp"];
+            /** @description The address that the user added. */
+            address: string;
+            /** @description The 2 to 10 feeds to choose from in the state `choosing`, and otherwise empty. */
+            candidates: components["schemas"]["FeedCandidate"][];
+            /**
+             * Format: int32
+             * @description The automatic captures of this feed on the current day in UTC. A capture by a click does not count.
+             */
+            captures_today: number;
+            /**
+             * Format: int16
+             * @description The most automatic captures of this feed on a day in UTC.
+             */
+            daily_captures: number;
+            /**
+             * Format: uuid
+             * @description The identity of the subscription.
+             */
+            feed_id: string;
+            /** @description The feed that Platform found there or that the user chose, null as long as there is none. */
+            feed_url?: string | null;
+            /** @description Why the last read failed, null after a read that ended well. */
+            last_error?: components["schemas"]["FeedReadError"] | null;
+            /** @description The last read that ended well, also when the feed had nothing new. */
+            last_read_at?: components["schemas"]["WireTimestamp"] | null;
+            /** @description The next read, null in the states `paused` and `choosing`. */
+            next_read_at?: components["schemas"]["WireTimestamp"] | null;
+            /** @description Why the feed is paused, null in every other state. */
+            paused_reason?: components["schemas"]["FeedPausedReason"] | null;
+            /** @description The site of the feed, when the feed names it. */
+            site_url?: string | null;
+            /** @description How the subscription is doing. */
+            state: components["schemas"]["FeedState"];
+            /** @description The title that the user chose, or else the one of the feed. */
+            title?: string | null;
+            /**
+             * Format: int64
+             * @description The number of entries in the state `waiting`.
+             */
+            waiting_entries: number;
+        };
+        /** @description One of the feeds that a site names. */
+        FeedCandidate: {
+            /** @description The format that the site names: `rss`, `atom`, `rdf` or `json`. */
+            format?: string | null;
+            /** @description The title that the site gives it, plain text that a client escapes. */
+            title?: string | null;
+            /** @description The address of the feed. */
+            url: string;
+        };
+        /** @description One entry of a feed. */
+        FeedEntry: {
+            /**
+             * Format: uuid
+             * @description The item of the library that the capture led to.
+             */
+            analysis_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The identity of the entry.
+             */
+            entry_id: string;
+            /** @description When Platform saw it first. */
+            first_seen_at: components["schemas"]["WireTimestamp"];
+            /**
+             * Format: uuid
+             * @description The operation of its capture, for `GET /v1/operations/{operation_id}`.
+             */
+            operation_id?: string | null;
+            /** @description The status of that operation. A failed or cancelled capture can be requested again. */
+            operation_status?: components["schemas"]["OperationStatus"] | null;
+            /** @description When the site published it, by its own words. */
+            published_at?: components["schemas"]["WireTimestamp"] | null;
+            /** @description What happened to it. */
+            state: components["schemas"]["FeedEntryState"];
+            /** @description Its title in the feed. */
+            title?: string | null;
+            /** @description Its page, an `http` or `https` address. */
+            url: string;
+        };
+        /** @description The capture of an entry. */
+        FeedEntryCapture: {
+            /**
+             * Format: uuid
+             * @description The operation, for `GET /v1/operations/{operation_id}`.
+             */
+            operation_id: string;
+            /** @description Its status now: `accepted` for a new one. */
+            status: components["schemas"]["OperationStatus"];
+        };
+        /** @description A bounded page of entries, the newest first. */
+        FeedEntryPage: {
+            /** @description The entries of this page. */
+            items: components["schemas"]["FeedEntry"][];
+            /** @description The cursor of the next page, or null at the end. */
+            next_cursor?: string | null;
+        };
+        /** @description What happened to an entry. */
+        FeedEntryState: "known" | "waiting" | "skipped" | "captured";
+        /** @description A bounded page of subscriptions, the newest first. */
+        FeedPage: {
+            /**
+             * Format: int32
+             * @description The automatic captures of all feeds of the user on the current day in UTC.
+             */
+            captures_today: number;
+            /**
+             * Format: int32
+             * @description The most automatic captures of all feeds of the user on a day in UTC.
+             */
+            daily_captures: number;
+            /** @description Whether at least one later subscription exists. */
+            has_more: boolean;
+            /** @description The subscriptions of this page. */
+            items: components["schemas"]["Feed"][];
+            /**
+             * Format: uint32
+             * @description Applied page size.
+             */
+            limit: number;
+            /**
+             * Format: uint64
+             * @description Applied zero-based offset.
+             */
+            offset: number;
+        };
+        /** @description Why a feed is paused. */
+        FeedPausedReason: "user" | "no_feed" | "gone" | "failing" | "duplicate";
+        /** @description Why the last read failed. */
+        FeedReadError: "unreachable" | "refused" | "not_found" | "gone" | "rate_limited" | "no_feed" | "unreadable" | "too_large" | "address_denied";
+        /** @description How a subscription is doing. */
+        FeedState: "pending" | "choosing" | "active" | "failing" | "paused";
         /**
          * FieldPath
          * @description RFC 6901 JSON Pointer to the offending member of the rejected payload, restricted to
@@ -4526,6 +4808,104 @@ export interface components {
             /** @description `ratatoskr-web`. */
             web: string;
         };
+        /** @description The calls of one day to one model for one purpose. */
+        ModelDay: {
+            /**
+             * Format: uint64
+             * @description The number of calls.
+             */
+            calls: number;
+            /**
+             * Format: uint64
+             * @description The estimated cost in micro US dollars.
+             */
+            cost_micro_usd: number;
+            /** @description The day in UTC, as `YYYY-MM-DD`. */
+            date: string;
+            /**
+             * Format: uint64
+             * @description The tokens that went in.
+             */
+            input_tokens: number;
+            /** @description The model. */
+            model: string;
+            /**
+             * Format: uint64
+             * @description The tokens that came out. Work with vectors has none.
+             */
+            output_tokens: number;
+            /** @description The provider of the model. */
+            provider: string;
+            /**
+             * @description What the calls were for, for example `inference`, `archive` or `embeddings`. A later release can
+             *     add one.
+             */
+            purpose: string;
+        };
+        /** @description One limit, and how much of it is used. */
+        ModelLimit: {
+            /** @description The current day in UTC. */
+            day: components["schemas"]["ModelLimitWindow"];
+            /** @description Its name, for example `new_work`, `archive_work` or `embeddings`. A later release can add one. */
+            limit: string;
+            /** @description The model. */
+            model: string;
+            /** @description The current month in UTC. */
+            month: components["schemas"]["ModelLimitWindow"];
+            /** @description The provider of the model. */
+            provider: string;
+            /** @description The purposes in `days` that it counts. */
+            purposes: string[];
+            /**
+             * Format: uint64
+             * @description The work that waits. For `embeddings` it is the number of analyses without vectors, whatever the
+             *     reason, and for the others the number of pieces of work that wait for a limit.
+             */
+            waiting: number;
+        };
+        /** @description The use of a limit in one window. The first bound that is reached refuses the next call. */
+        ModelLimitWindow: {
+            /**
+             * Format: uint64
+             * @description The allowed cost in micro US dollars.
+             */
+            allowed_cost_micro_usd: number;
+            /**
+             * Format: uint64
+             * @description The allowed tokens.
+             */
+            allowed_tokens: number;
+            /** @description When the next window begins. */
+            ends_at: components["schemas"]["WireTimestamp"];
+            /**
+             * Format: uint64
+             * @description The estimated cost in micro US dollars: 1000000 is one dollar.
+             */
+            used_cost_micro_usd: number;
+            /**
+             * Format: uint64
+             * @description The used tokens.
+             */
+            used_tokens: number;
+        };
+        /** @description What the models of the installation cost, how much of each limit is used, and what waits. */
+        ModelUsage: {
+            /** @description The calls by day, purpose, provider and model. A day without a call has no entry. */
+            days: components["schemas"]["ModelDay"][];
+            /** @description The first day of `days`, in UTC as `YYYY-MM-DD`. */
+            from: string;
+            /**
+             * @description The limits that a paid model can use now. Empty when no paid model is configured: a client says
+             *     that then, and does not show zeros.
+             */
+            limits: components["schemas"]["ModelLimit"][];
+            /** @description The instant of all these numbers. */
+            read_at: components["schemas"]["WireTimestamp"];
+            /** @description The day of the oldest recorded call, null when no call was ever recorded. */
+            recorded_since?: string | null;
+            /** @description The last day of `days`, which is the current one. */
+            to: string;
+        };
         /**
          * NotesConflictId
          * Format: uuid
@@ -4678,6 +5058,8 @@ export interface components {
             /** @description The rows of this page. */
             operations: components["schemas"]["OperationSummary"][];
         };
+        /** @description Where an operation came from. */
+        OperationOrigin: "feed";
         /**
          * OperationResultKind
          * @description What an [`OperationResultRef`](crate::OperationResultRef) points at, e.g.
@@ -4837,6 +5219,8 @@ export interface components {
              * @description The operation's identity.
              */
             operation_id: string;
+            /** @description Where the operation came from, null for every origin that has no word here. */
+            origin?: components["schemas"]["OperationOrigin"] | null;
             /**
              * Format: int16
              * @description Bounded progress, when one was reported.
@@ -4853,7 +5237,7 @@ export interface components {
             /** @description When it finished, if it has. */
             terminated_at?: components["schemas"]["WireTimestamp"] | null;
         };
-        /** @description One operation: the contract snapshot, and whether its owner can stop it. */
+        /** @description One operation: the contract snapshot, whether its owner can stop it, and where it came from. */
         OperationView: {
             /**
              * @description Instant the accepting component durably recorded the request. Platform-observed, not
@@ -4882,6 +5266,8 @@ export interface components {
              *     `UUIDv7` when newly minted. Bare UUID on the wire.
              */
             operation_id: components["schemas"]["OperationId"];
+            /** @description Where the operation came from, null for every origin that has no word here. */
+            origin?: components["schemas"]["OperationOrigin"] | null;
             /** @description Whole-percent completion estimate. Absent means unknown, never zero. */
             progress_percent?: components["schemas"]["ProgressPercent"] | null;
             /**
@@ -6563,6 +6949,94 @@ export interface operations {
                 };
             };
             /** @description Authorization or audit storage could not answer. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    inspectModelUsage: {
+        parameters: {
+            query?: {
+                /** @description The number of days in UTC in `days`, the current one included: 1 through 92; defaults to 31. */
+                days?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelUsage"];
+                };
+            };
+            /** @description The number of days is out of range, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description No valid session credential. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The authenticated user does not hold the live owner grant. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its request allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable or could not read its ledger. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The owner grant could not be read, or Knowledge exceeded its response budget. */
             504: {
                 headers: {
                     [name: string]: unknown;
@@ -10115,6 +10589,519 @@ export interface operations {
                 };
             };
             /** @description A dependency did not answer in time. Nothing was changed. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listFeeds: {
+        parameters: {
+            query?: {
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description Non-negative zero-based page offset; defaults to 0. */
+                offset?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A bounded page of subscriptions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPage"];
+                };
+            };
+            /** @description The page bounds are not valid, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its request allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The database did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    addFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddFeed"];
+            };
+        };
+        responses: {
+            /** @description The caller has this address already. Nothing changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            /** @description The new subscription. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            /** @description The address is no web address, or has a user name, a password or a port other than 80 and 443, a member is out of its bounds, or a member is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.feed.limit_reached`: the caller has 200 subscriptions. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its request allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment reads no feeds. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The database did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of a subscription of the caller. */
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The subscription. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            /** @description The identity is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has no such feed. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its request allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The database did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    removeFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of a subscription of the caller. */
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The subscription has ended. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The identity is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has no such feed. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its request allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The database did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    changeFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of a subscription of the caller. */
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeFeed"];
+            };
+        };
+        responses: {
+            /** @description The subscription after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            /** @description A member is out of its bounds or unknown, or `feed_url` is not one of the `candidates`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has no such feed. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its request allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The database did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    listFeedEntries: {
+        parameters: {
+            query?: {
+                /** @description Only entries in this state: `known`, `waiting`, `skipped` or `captured`. */
+                state?: string;
+                /** @description Page size from 1 through 100; defaults to 25. */
+                limit?: string;
+                /** @description Opaque continuation cursor from the previous page. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The identity of a subscription of the caller. */
+                feed_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A bounded page of entries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedEntryPage"];
+                };
+            };
+            /** @description The state, the page size or the cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has no such feed. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its request allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The database did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    captureFeedEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identity of a subscription of the caller. */
+                feed_id: string;
+                /** @description The identity of an entry of that feed. */
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The operation of the capture. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedEntryCapture"];
+                };
+            };
+            /** @description An identity is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has no such feed, or the feed has no such entry. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its request allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The database did not answer in time. */
             504: {
                 headers: {
                     [name: string]: unknown;

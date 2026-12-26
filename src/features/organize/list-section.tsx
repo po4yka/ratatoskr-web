@@ -1,7 +1,6 @@
 import type { ReactNode } from "react"
 import { Pager } from "@/components/pager"
 import { Button } from "@/components/ui/button"
-import { describeLibraryFailure } from "@/lib/library-failure"
 import type { ItemPage } from "./organize-source"
 import type { useList } from "@/lib/use-list"
 
@@ -12,6 +11,7 @@ export function ListSection<Item>({
   empty,
   page,
   onPage,
+  describe,
   children,
 }: {
   readonly list: ReturnType<typeof useList<ItemPage<Item>>>
@@ -20,6 +20,7 @@ export function ListSection<Item>({
   readonly empty: string
   readonly page: number
   readonly onPage: (page: number) => void
+  readonly describe: (failure: unknown, fallback: string) => string
   readonly children: (item: Item) => ReactNode
 }) {
   const things = label.toLowerCase()
@@ -34,7 +35,7 @@ export function ListSection<Item>({
           role="alert"
         >
           <p className="text-body text-destructive">
-            {describeLibraryFailure(failure, `The ${things} could not load.`)}
+            {describe(failure, `The ${things} could not load.`)}
             {value === null ? null : " This list can be out of date."}
           </p>
           <Button onClick={refresh} variant="outline">

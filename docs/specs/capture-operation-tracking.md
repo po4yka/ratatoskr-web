@@ -26,6 +26,7 @@ How a user submits a URL or a PDF file on `/capture` and follows the result on `
 - The page shows the status, the stage, the percentage, the warnings and the errors of the operation as the server sends them. Stage names are not mapped to local phases. The stage `analysis` alone has a sentence: the document is saved and its analysis still runs.
 - It reads the operation and then follows its event stream. When the stream ends, fails or cannot open, the page reads the operation every 3 seconds until the operation ends. It says that it uses polling after a failure, but not when the stream closes normally.
 - When a refusal has `Retry-After`, the next read waits at least that long.
+- An operation with the origin `feed` says that it came from an entry of a feed, here and in the recent captures.
 - A warning shows the sentence of the server and not its code, so a code that the client does not know stays readable.
 - An older event never replaces a newer state, and an ended operation never runs again.
 

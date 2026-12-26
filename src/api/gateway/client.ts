@@ -57,6 +57,8 @@ export interface GatewayRequest {
    * new cookie while the server has already replaced the old one.
    */
   keepalive?: boolean
+  /** Hears the status of a success, for a route where two of them differ. */
+  onStatus?: (status: number) => void
 }
 
 export interface Gateway {
@@ -261,6 +263,7 @@ export function createGateway(deps: GatewayDeps): Gateway {
     if (!response.ok) return failureOutcome(response, attempt)
 
     attempt.payload = await parseSuccessBody<T>(response.status, response)
+    attempt.request.onStatus?.(response.status)
     return { settled: true, method: attempt.method }
   }
 

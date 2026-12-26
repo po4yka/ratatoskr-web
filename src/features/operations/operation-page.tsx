@@ -65,6 +65,9 @@ export default function OperationPage() {
             ? ""
             : ` · ${snapshot.progress_percent}%`}
         </p>
+        {snapshot.origin === "feed" ? (
+          <p className="mt-2 text-body">From an entry of a feed.</p>
+        ) : null}
         {isPolling ? (
           <p className="mt-2 text-caption text-muted-foreground" role="status">
             Live stream disconnected; recovering through polling.

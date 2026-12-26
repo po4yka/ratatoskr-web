@@ -216,3 +216,14 @@ test("a session that the server ended opens the sign-in and returns to the page"
     page.getByRole("heading", { name: /schedule status/i })
   ).toBeVisible()
 })
+
+// Platform sends this address in a message, so it is opened directly.
+test("a link to the feeds opens them after the sign-in", async ({ page }) => {
+  await page.goto("/feeds")
+  await expect(heading(page)).toBeVisible()
+  await signIn(page, "0WNE-R000-0001")
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Feeds" })
+  ).toBeVisible()
+  await expect(page).toHaveURL(/\/feeds$/)
+})

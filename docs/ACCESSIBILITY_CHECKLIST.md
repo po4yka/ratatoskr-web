@@ -51,6 +51,9 @@ pixels. All 152 combinations passed after the fixes below.
 | `/vault/<id>`         | one mirror with two snapshots           | 4/4 passed |
 | `/digests`            | three channels, the schedule, digests   | 4/4 passed |
 | `/digests/<id>`       | a partial digest with its sources       | 4/4 passed |
+| `/feeds`              | four feeds in four states, the form     | 4/4 passed |
+| `/feeds/<id>`         | three entries, settings, the end        | 4/4 passed |
+| `/feeds/<id>`         | the choice between two feeds            | 4/4 passed |
 
 Each combination asserts:
 

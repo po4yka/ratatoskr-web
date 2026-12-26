@@ -29,7 +29,8 @@
     and imports with their completeness. The posts and the data exports of Threads and Instagram
     read `/v1/threads` and `/v1/instagram`, and an export goes in chunks to `/v1/social-exports`. The posts of X read `/v1/x`.
     The ChatGPT archive reads `/v1/chatgpt`: conversations with their branches, projects and imports.
-    The channel digests read `/v1/channel-digests`: channels, a digest on demand, and the digests with their sources. Connections show
+    The channel digests read `/v1/channel-digests`: channels, a digest on demand, and the digests with their sources.
+    The feeds read `/v1/feeds`. No deployment has their page before Platform publishes `feeds.manage`. Connections show
     the GitHub account, the only one with a route.
 11. Add settings: sessions, devices, provider accounts, and revocation. Started: `/sessions` lists the
     sessions and ends the `site_owner` ones, `/devices` pairs, lists and revokes devices, and

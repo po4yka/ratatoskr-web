@@ -13,6 +13,7 @@ import {
   untilGone,
 } from "@/features/organize/write-failure"
 import { documentCount } from "@/lib/document-count"
+import { describeLibraryFailure } from "@/lib/library-failure"
 import { usePageNumber } from "@/lib/use-page-number"
 import { useRemoval } from "@/lib/use-removal"
 import { CollectionRow } from "./collection-row"
@@ -143,6 +144,7 @@ export function CollectionPage({
           )}
           <ChangeOutcome change={change} focusRef={outcome} />
           <ListSection
+            describe={describeLibraryFailure}
             empty="This collection has no document. Open a document to put it in here."
             label="Documents"
             list={list}
