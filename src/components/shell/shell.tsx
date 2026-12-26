@@ -1,7 +1,8 @@
-import { Link, Outlet } from "react-router"
+import { Outlet } from "react-router"
 import { evaluateGate } from "@/capabilities/gating"
 import { useCapabilities } from "@/capabilities/capabilities-context"
-import { NAV_ENTRIES, type NavEntry } from "@/app/navigation"
+import { NAV_ENTRIES, NAV_GROUPS, type NavEntry } from "@/app/navigation"
+import { NavLink, NavMenu } from "@/components/shell/nav-menu"
 import { ThemeSwitcher } from "@/components/shell/theme-switcher"
 import { UserMenu } from "@/components/shell/user-menu"
 import { focusMainLandmark } from "@/app/focus-main"
@@ -29,7 +30,6 @@ export function Shell({ entries = NAV_ENTRIES }: ShellProps) {
     (entry) => evaluateGate(entry, { status, document }).state === "available"
   )
   const primary = available.filter((entry) => entry.group === undefined)
-  const operational = available.filter((entry) => entry.group === "operations")
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -50,31 +50,15 @@ export function Shell({ entries = NAV_ENTRIES }: ShellProps) {
           >
             <span className="text-subheading font-semibold">Ratatoskr</span>
             {primary.map((entry) => (
-              <Link
-                key={entry.id}
-                to={entry.path}
-                className="inline-flex min-h-7 min-w-7 items-center text-body text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                {entry.label}
-              </Link>
+              <NavLink entry={entry} key={entry.id} />
             ))}
-            {operational.length > 0 ? (
-              <span
-                aria-label="Operations"
-                className="flex flex-wrap items-center gap-3 border-l border-border pl-4"
-                role="group"
-              >
-                {operational.map((entry) => (
-                  <Link
-                    key={entry.id}
-                    to={entry.path}
-                    className="inline-flex min-h-7 min-w-7 items-center text-body text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                  >
-                    {entry.label}
-                  </Link>
-                ))}
-              </span>
-            ) : null}
+            {NAV_GROUPS.map(({ id, label }) => (
+              <NavMenu
+                entries={available.filter(({ group }) => group === id)}
+                key={id}
+                label={label}
+              />
+            ))}
           </nav>
           <div className="flex items-center justify-between gap-3 sm:justify-start">
             <ThemeSwitcher />

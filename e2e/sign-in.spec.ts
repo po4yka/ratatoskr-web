@@ -188,7 +188,8 @@ test("two open tabs replace a day-old cookie once and both stay signed in", asyn
   await expect
     .poll(async () => (await requestsTo(request, refreshPath)).length)
     .toBe(1)
-  await page.getByRole("link", { name: "Schedules" }).click()
+  await page.getByRole("button", { name: "Operations" }).click()
+  await page.getByRole("menuitem", { name: "Schedules" }).click()
   await expect(
     page.getByRole("heading", { name: /schedule status/i })
   ).toBeVisible()
@@ -207,7 +208,8 @@ test("a session that the server ended opens the sign-in and returns to the page"
   ).toBeVisible()
 
   await context.clearCookies()
-  await page.getByRole("link", { name: "Schedules" }).click()
+  await page.getByRole("button", { name: "Operations" }).click()
+  await page.getByRole("menuitem", { name: "Schedules" }).click()
 
   await expect(heading(page)).toBeVisible()
   await expect(page.getByText(/your session ended/i)).toBeVisible()
