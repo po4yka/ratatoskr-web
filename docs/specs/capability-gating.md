@@ -29,7 +29,7 @@ How the client learns what a deployment offers, and what it shows for a feature 
 
 - The navigation shows an entry only when its verdict is available. No disabled control takes the place of a missing entry.
 - Entries without a requirement show in every state.
-- Operations, schedules and audit each have their own capability: `platform.operations.inspect`, `platform.schedules.inspect` and `platform.audit.inspect`. There is no shared owner flag.
+- Operations, schedules, audit and model costs each have their own capability: `platform.operations.inspect`, `platform.schedules.inspect`, `platform.audit.inspect` and `platform.model_usage.inspect`. There is no shared owner flag.
 
 ## Direct links
 

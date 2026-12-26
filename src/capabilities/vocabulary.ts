@@ -45,6 +45,7 @@ export const KNOWN_CAPABILITIES = [
   "content.submit",
   "content.submit_file",
   "feeds.manage",
+  "platform.model_usage.inspect",
   "platform.operations.inspect",
   "platform.schedules.inspect",
   "platform.audit.inspect",

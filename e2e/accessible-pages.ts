@@ -11,6 +11,12 @@ export const routes = [
   },
   { name: "owner audit", path: "/ops/audit", credential: "owner-credential" },
   {
+    name: "owner model costs",
+    path: "/ops/model-usage",
+    credential: "owner-credential",
+    content: "The limit is reached.",
+  },
+  {
     name: "site sign-in",
     path: "/sites/blog/sign-in?challenge=iMnq5o6zALKXGivsnlom_0F5_WYda32GHkxlV7mq7hQ&return=%2F",
     credential: "owner-credential",

@@ -43,8 +43,9 @@
     serious/critical axe findings, target size, overflow, themes, and narrow viewports. The sibling
     workspace changeset owns the composed-profile smoke.
 
-    Deferred fleet decisions: an LLM cost dashboard needs a Knowledge cost-ledger contract;
-    RSS, signals, and chat-agent surfaces have no assigned subsystem; EN/RU needs a shared
+    `/ops/model-usage` shows the owner the limits and the estimated cost of the paid models.
+
+    Deferred fleet decisions: signals and chat-agent surfaces have no assigned subsystem; EN/RU needs a shared
     localization framework; the command palette and global agent dock remain unimplemented. These
     are not implied by the operational routes shipped here.
 

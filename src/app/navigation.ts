@@ -125,4 +125,11 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     group: "operations",
     requires: "platform.audit.inspect",
   },
+  {
+    id: "ops-model-usage",
+    label: "Model costs",
+    path: "/ops/model-usage",
+    group: "operations",
+    requires: "platform.model_usage.inspect",
+  },
 ]

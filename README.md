@@ -56,7 +56,7 @@ response.
 - operation monitoring — accepted, running, completed with warnings, failed;
 - account, session, and paired-device management;
 - connected provider accounts, their scopes, and their revocation;
-- operational views for one self-hosted deployment: schedules, queues, storage, and service health.
+- operational views for one self-hosted deployment: schedules, queues, storage, service health, and what the models cost.
 
 ## Non-goals
 

@@ -9,7 +9,7 @@ The `/devices`, `/passkeys`, `/`, `/documents/<id>`, `/tags`, `/collections` and
 ## Route matrix
 
 The automated matrix covers each route in light and dark themes at 320 by 720 and 1280 by 800 CSS
-pixels. All 152 combinations passed after the fixes below.
+pixels. All 156 combinations passed after the fixes below.
 
 | Surface               | State exercised                         | Result     |
 | --------------------- | --------------------------------------- | ---------- |
@@ -18,6 +18,7 @@ pixels. All 152 combinations passed after the fixes below.
 | `/ops`                | owner operation list                    | 4/4 passed |
 | `/ops/schedules`      | owner schedule status                   | 4/4 passed |
 | `/ops/audit`          | owner audit trail                       | 4/4 passed |
+| `/ops/model-usage`    | two limits, one reached, and the table  | 4/4 passed |
 | `/sites/blog/sign-in` | owner consent to a site sign-in         | 4/4 passed |
 | `/sessions`           | site sessions grouped by site           | 4/4 passed |
 | `/devices`            | two paired devices, no code shown       | 4/4 passed |

@@ -45,6 +45,7 @@ export interface RouteModules {
   operationAdminDetail?: FeatureModuleLoader
   schedulesAdmin?: FeatureModuleLoader
   auditAdmin?: FeatureModuleLoader
+  modelUsageAdmin?: FeatureModuleLoader
 }
 
 /**
@@ -87,6 +88,8 @@ const defaultOperationAdminDetail = () =>
 const defaultSchedulesAdmin = () =>
   import("@/features/operations-admin/schedules-page")
 const defaultAuditAdmin = () => import("@/features/operations-admin/audit-page")
+const defaultModelUsageAdmin = () =>
+  import("@/features/operations-admin/model-usage-page")
 
 // eslint-disable-next-line complexity -- this mirrors the fixed lazy-route registry.
 function resolveRouteModules(seams: RouterSeams): Required<RouteModules> {
@@ -118,6 +121,8 @@ function resolveRouteModules(seams: RouterSeams): Required<RouteModules> {
       seams.routeModules?.operationAdminDetail ?? defaultOperationAdminDetail,
     schedulesAdmin: seams.routeModules?.schedulesAdmin ?? defaultSchedulesAdmin,
     auditAdmin: seams.routeModules?.auditAdmin ?? defaultAuditAdmin,
+    modelUsageAdmin:
+      seams.routeModules?.modelUsageAdmin ?? defaultModelUsageAdmin,
   }
 }
 
@@ -164,6 +169,7 @@ export function createAppRouter(
   const OperationAdminDetailRoute = lazy(modules.operationAdminDetail)
   const SchedulesAdminRoute = lazy(modules.schedulesAdmin)
   const AuditAdminRoute = lazy(modules.auditAdmin)
+  const ModelUsageAdminRoute = lazy(modules.modelUsageAdmin)
 
   return createBrowserRouter([
     { path: "/login", element: <LoginPage /> },
@@ -359,6 +365,15 @@ export function createAppRouter(
             <FeatureRoute
               entry={navEntries.find((entry) => entry.id === "ops-audit")}
               view={AuditAdminRoute}
+            />
+          ),
+        },
+        {
+          path: "ops/model-usage",
+          element: (
+            <FeatureRoute
+              entry={navEntries.find((entry) => entry.id === "ops-model-usage")}
+              view={ModelUsageAdminRoute}
             />
           ),
         },
