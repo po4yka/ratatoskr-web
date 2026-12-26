@@ -972,6 +972,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/feeds/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import the subscriptions of another reader
+         * @description Takes an OPML document as other feed readers export it, in UTF-8, as the raw body with any `Content-Type`, and subscribes the caller to each `xmlUrl` in the order of the document while there is room. Titles and folders are not kept. Nothing of the entries that are there already is captured. The new subscriptions are `pending`, and Platform reads them one after another. The same document again adds nothing.
+         */
+        post: operations["importFeeds"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/feeds/{feed_id}": {
         parameters: {
             query?: never;
@@ -4103,6 +4123,29 @@ export interface components {
         };
         /** @description What happened to an entry. */
         FeedEntryState: "known" | "waiting" | "skipped" | "captured";
+        /** @description What the import did with each feed of the document. */
+        FeedImport: {
+            /**
+             * Format: uint
+             * @description New subscriptions.
+             */
+            added: number;
+            /**
+             * Format: uint
+             * @description Feeds that the caller has already, and those that the document repeats.
+             */
+            existing: number;
+            /**
+             * Format: uint
+             * @description Feeds without a place, because the caller has 200 subscriptions.
+             */
+            over_limit: number;
+            /**
+             * Format: uint
+             * @description Feeds whose address `POST /v1/feeds` would refuse.
+             */
+            refused: number;
+        };
         /** @description A bounded page of subscriptions, the newest first. */
         FeedPage: {
             /**
@@ -10872,6 +10915,86 @@ export interface operations {
             };
             /** @description `platform.feed.limit_reached`: the caller has 200 subscriptions. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller has spent its request allowance. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description This deployment reads no feeds. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The database did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    importFeeds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description What became of the feeds of the document. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedImport"];
+                };
+            };
+            /** @description The document is no complete OPML in UTF-8. No feed was added. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The document is above the limit of a request body, 1 MiB by default. */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };
