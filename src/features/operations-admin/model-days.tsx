@@ -1,5 +1,5 @@
 import type { components } from "@/api/generated/schema"
-import { money, purposeWord } from "./model-usage-words"
+import { columnMoney, purposeWord } from "./model-usage-words"
 import type { ModelUsage } from "./inspection-source"
 
 type Day = components["schemas"]["ModelDay"]
@@ -13,7 +13,7 @@ const amounts = (day: Omit<Day, "date" | "purpose" | "provider" | "model">) => [
   day.calls.toLocaleString(),
   day.input_tokens.toLocaleString(),
   day.output_tokens.toLocaleString(),
-  money(day.cost_micro_usd),
+  columnMoney(day.cost_micro_usd),
 ]
 
 function Amounts({ of }: { readonly of: Parameters<typeof amounts>[0] }) {

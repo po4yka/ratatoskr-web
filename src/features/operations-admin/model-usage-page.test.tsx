@@ -89,6 +89,14 @@ describe("the cost of the models", () => {
     ).toHaveAttribute("tabindex", "0")
   })
 
+  it("lines up the digits of the costs under one dollar", async () => {
+    open({ ...usage, days: [{ ...call, cost_micro_usd: 214_000 }] })
+    // The row and the total.
+    expect(
+      await screen.findAllByRole("cell", { name: "$0.2140" })
+    ).toHaveLength(2)
+  })
+
   it("says that no paid model is configured, and shows no zeros", async () => {
     open({ ...usage, limits: [], days: [], recorded_since: null })
     expect(await screen.findByText(/No paid model is configured/)).toBeVisible()
