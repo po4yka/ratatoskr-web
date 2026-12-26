@@ -132,6 +132,9 @@ describe("a deployment and its GitHub Catalog", () => {
       "GET /v1/capabilities": () => capabilitiesWith("claude"),
     })
     await screen.findByText(/not available in this deployment/i)
+    // The archive is the only source, so it needs no menu.
+    expect(screen.getByRole("link", { name: "Claude Archive" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Sources" })).toBeNull()
     expect(screen.queryByRole("link", { name: "GitHub" })).toBeNull()
     expect(queries(calls)).toEqual([])
   })

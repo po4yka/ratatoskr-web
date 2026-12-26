@@ -19,14 +19,16 @@ test("owner reads bounded operational views without private diagnostics", async 
   await expect(page.getByText("content.extraction.failed")).toBeVisible()
   await expect(page.getByText(/stack|payload|diagnostic/i)).toHaveCount(0)
 
-  await page.getByRole("link", { name: "Schedules" }).click()
+  await page.getByRole("button", { name: "Operations" }).click()
+  await page.getByRole("menuitem", { name: "Schedules" }).click()
   await expect(
     page.getByRole("heading", { name: /schedule status/i })
   ).toBeVisible()
   await expect(page.getByText(/^disabled$/i)).toBeVisible()
   await expect(page.getByText(/^failed$/i)).toBeVisible()
 
-  await page.getByRole("link", { name: "Audit" }).click()
+  await page.getByRole("button", { name: "Operations" }).click()
+  await page.getByRole("menuitem", { name: "Audit" }).click()
   await expect(
     page.getByRole("heading", { name: /audit trail/i })
   ).toBeVisible()
@@ -46,12 +48,14 @@ test("member cannot discover or deep-link to owner operations", async ({
     })
   ).toBeVisible()
   await expect(page.getByRole("link", { name: /^operations$/i })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Operations" })).toHaveCount(0)
 })
 
 test("owner reads the model costs with the keyboard", async ({ page }) => {
   await holdSession(page.context(), "owner-credential")
   await page.goto("/ops")
-  await page.getByRole("link", { name: "Model costs" }).press("Enter")
+  await page.getByRole("button", { name: "Operations" }).press("Enter")
+  await page.getByRole("menuitem", { name: "Model costs" }).press("Enter")
 
   await expect(
     page.getByRole("heading", { level: 1, name: "Model costs" })

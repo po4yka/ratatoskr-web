@@ -1,5 +1,11 @@
 import type { FeatureGate } from "@/capabilities/gating"
 
+/** The menus of the navigation, in display order after the links. */
+export const NAV_GROUPS = [
+  { id: "sources", label: "Sources" },
+  { id: "operations", label: "Operations" },
+] as const
+
 /**
  * One primary-navigation destination. A feature that needs something this
  * deployment may not have declares it here, once, beside its label and
@@ -10,7 +16,8 @@ export interface NavEntry extends FeatureGate {
   readonly id: string
   readonly label: string
   readonly path: string
-  readonly group?: "operations"
+  /** The menu that holds the entry. Without one it is a link of its own. */
+  readonly group?: (typeof NAV_GROUPS)[number]["id"]
 }
 
 /** The page of the passkeys. The account menu links to it, not the navigation. */
@@ -47,62 +54,78 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     id: "github",
     label: "GitHub",
     path: "/github",
+    group: "sources",
     service: "github",
   },
   {
     id: "vault",
     label: "Git Vault",
     path: "/vault",
+    group: "sources",
     service: "vault",
   },
   {
     id: "notes",
     label: "Notes",
     path: "/notes",
+    group: "sources",
     requires: "notes.vaults",
   },
   {
     id: "sites",
     label: "Sites",
     path: "/sites",
+    group: "sources",
     requires: "sites.manage",
   },
-  { id: "x", label: "X", path: "/social/x", service: "x" },
+  { id: "x", label: "X", path: "/social/x", group: "sources", service: "x" },
   {
     id: "instagram",
     label: "Instagram",
     path: "/social/instagram",
+    group: "sources",
     service: "instagram",
   },
   {
     id: "threads",
     label: "Threads",
     path: "/social/threads",
+    group: "sources",
     service: "threads",
   },
   {
     id: "digests",
     label: "Channel digests",
     path: "/digests",
+    group: "sources",
     requires: "channel_digests.manage",
   },
-  { id: "feeds", label: "Feeds", path: "/feeds", requires: "feeds.manage" },
+  {
+    id: "feeds",
+    label: "Feeds",
+    path: "/feeds",
+    group: "sources",
+    requires: "feeds.manage",
+  },
   {
     id: "chatgpt-archive",
     label: "ChatGPT Archive",
     path: "/archives/chatgpt",
+    group: "sources",
     service: "chatgpt",
   },
   {
     id: "claude-archive",
     label: "Claude Archive",
     path: "/archives/claude",
+    group: "sources",
     service: "claude",
   },
   {
     id: "connections",
     label: "Connections",
     path: "/connections",
+    group: "sources",
     service: "github",
   },
   {

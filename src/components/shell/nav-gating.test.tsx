@@ -107,6 +107,7 @@ describe("capability-gated navigation", () => {
     expect(
       screen.queryByRole("link", { name: /^git vault$/i })
     ).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Sources" })).toBeNull()
   })
 
   it("hides social and AI archive providers when their capabilities are absent", async () => {
@@ -129,6 +130,7 @@ describe("capability-gated navigation", () => {
     expect(
       screen.queryByRole("link", { name: /^claude archive$/i })
     ).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Sources" })).toBeNull()
   })
 
   it("declares independent owner inspection destinations", () => {

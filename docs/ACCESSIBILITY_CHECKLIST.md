@@ -86,6 +86,7 @@ Each combination asserts:
 | A theme update does not steal focus.                        | Passed                                              | `src/app/route-focus.test.tsx`          |
 | Links activate with Enter; buttons activate with Space.     | Passed                                              | operational navigation and theme checks |
 | Account disclosure opens with Enter and closes with Escape. | Passed                                              | Chromium keyboard test                  |
+| Navigation menus: Enter, arrow keys, Escape back to the menu button. | Passed                                     | `e2e/keyboard-navigation.spec.ts`       |
 | Closing the sign-out dialog returns focus to Account.       | Passed                                              | Chromium keyboard test                  |
 | Focus has a theme-token ring in both themes.                | Passed by authored CSS and browser focus assertions | `src/index.css`; route-focus tests      |
 

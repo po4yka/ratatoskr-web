@@ -3,6 +3,7 @@ import { useLayoutEffect } from "react"
 import { MemoryRouter } from "react-router"
 import { describe, expect, it } from "vitest"
 import { RouteFocusManager } from "@/app/route-focus"
+import { menuEntry } from "@/test/navigation-menu"
 import { renderOwnerView } from "@/test/owner-view-harness"
 
 const pages = {
@@ -25,7 +26,7 @@ describe("route focus", () => {
     })
     await waitFor(() => expect(operationsHeading).toHaveFocus())
 
-    fireEvent.click(screen.getByRole("link", { name: "Schedules" }))
+    fireEvent.click(await menuEntry("Operations", "Schedules"))
     const scheduleHeading = await screen.findByRole("heading", {
       name: /schedule status/i,
     })

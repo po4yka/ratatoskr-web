@@ -29,6 +29,9 @@ How the client learns what a deployment offers, and what it shows for a feature 
 
 - The navigation shows an entry only when its verdict is available. No disabled control takes the place of a missing entry.
 - Entries without a requirement show in every state.
+- Search, Ask, Capture, Collections and Tags are links. The pages of the sources, with the archives and Connections, are in the menu "Sources", and the pages of the owner in the menu "Operations".
+- A menu holds only the available entries. A menu without an entry is not there, and one entry alone is a link beside the others.
+- An entry of a menu is a real link, so the browser can open it in a new tab.
 - Operations, schedules, audit and model costs each have their own capability: `platform.operations.inspect`, `platform.schedules.inspect`, `platform.audit.inspect` and `platform.model_usage.inspect`. There is no shared owner flag.
 
 ## Direct links
