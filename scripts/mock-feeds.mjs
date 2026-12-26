@@ -123,6 +123,22 @@ function add({ address }) {
   return [201, { ...feeds[0] }]
 }
 
+/** Counts the feeds as Platform does. Only an `https` address is taken. */
+async function importFile(request) {
+  const parts = []
+  for await (const part of request) parts.push(part)
+  const text = Buffer.concat(parts).toString("utf8")
+  if (!text.includes("</opml>"))
+    return [400, { code: "platform.request.invalid", retryable: false }]
+  const counts = { added: 0, existing: 0, refused: 0, over_limit: 0 }
+  for (const [, address] of text.matchAll(/xmlUrl="([^"]*)"/g)) {
+    if (!address.startsWith("https://")) counts.refused += 1
+    else if (add({ address: address.slice(8) })[0] === 201) counts.added += 1
+    else counts.existing += 1
+  }
+  return [200, counts]
+}
+
 function change(found, { feed_url, paused, ...rest }) {
   Object.assign(found, rest)
   if (feed_url !== undefined || (paused === false && found.state !== "active"))
@@ -180,6 +196,7 @@ async function answer(request, { pathname, searchParams }, readJson) {
     return request.method === "POST"
       ? add(await readJson(request))
       : [200, listOf()]
+  if (feedId === "import") return importFile(request)
   const found = feeds.find((one) => one.feed_id === feedId)
   if (found === undefined)
     return [404, { code: "platform.resource.not_found", retryable: false }]

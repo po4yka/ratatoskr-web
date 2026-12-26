@@ -93,3 +93,46 @@ test("an entry is saved by the keyboard", async ({ page }) => {
     .selectOption({ label: "Older entries" })
   await expect(page.getByText("Frost in the beds")).toHaveCount(0)
 })
+
+for (const theme of ["light", "dark"] as const)
+  test(`an OPML file is imported by the keyboard in ${theme}`, async ({
+    page,
+  }) => {
+    await page.addInitScript(
+      (value) => localStorage.setItem("theme", value),
+      theme
+    )
+    await page.goto("/feeds")
+    const file = page.getByLabel("OPML file")
+    const send = page.getByRole("button", { name: "Import the feeds" })
+    const opml = (body: string) => ({
+      name: "feeds.opml",
+      mimeType: "text/x-opml",
+      buffer: Buffer.from(body),
+    })
+
+    await file.setInputFiles(opml("<opml><body>"))
+    await send.focus()
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("alert")).toContainText("no complete OPML file")
+    await expect(file).toHaveValue(/feeds\.opml$/)
+    await isSound(page)
+
+    await file.setInputFiles(
+      opml(`<opml version="2.0"><body><outline text="Beds">
+        <outline text="New" xmlUrl="https://example.net/a.xml"/>
+        <outline text="Known" xmlUrl="https://example.org/feed.xml"/>
+        <outline text="Other" xmlUrl="ftp://example.net/b.xml"/>
+      </outline></body></opml>`)
+    )
+    await send.focus()
+    await page.keyboard.press("Enter")
+    const outcome = page.getByText(/^1 feed was added\. 1 feed was there/)
+    await expect(outcome).toBeFocused()
+    await expect(outcome).toContainText("1 feed has an address")
+    await expect(file).toHaveValue("")
+    await expect(
+      page.getByRole("list", { name: "Feeds" }).getByRole("link")
+    ).toHaveCount(5)
+    await isSound(page)
+  })

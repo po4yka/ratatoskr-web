@@ -54,7 +54,7 @@ pixels. All 164 combinations passed after the fixes below.
 | `/digests/<id>`       | a partial digest with its sources       | 4/4 passed |
 | `/ask`                | the form and three questions            | 4/4 passed |
 | `/ask/<id>`           | an answer with its passages             | 4/4 passed |
-| `/feeds`              | four feeds in four states, the form     | 4/4 passed |
+| `/feeds`              | four feeds in four states, both forms   | 4/4 passed |
 | `/feeds/<id>`         | three entries, settings, the end        | 4/4 passed |
 | `/feeds/<id>`         | the choice between two feeds            | 4/4 passed |
 

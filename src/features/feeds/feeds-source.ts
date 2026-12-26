@@ -50,6 +50,15 @@ export function feedsSource(gateway: Gateway) {
       )
       return { feed, isNew }
     },
+    /** The file goes as it is. */
+    importFile: (bytes: Uint8Array<ArrayBuffer>) =>
+      answered(
+        gateway.request<Schemas["FeedImport"]>({
+          path: `${API}/import`,
+          method: "POST",
+          bytes,
+        })
+      ),
     change: (id: string, body: FeedChange) =>
       answered(
         gateway.request<Feed>({ path: pathOf(id), method: "PATCH", body })
