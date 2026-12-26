@@ -24,7 +24,9 @@
           "unreadable_times": 0
         },
         "status": "structurally_partial",
-        "warnings": ["missing_file"]
+        "warnings": [
+          "missing_file"
+        ]
       },
       "finished_at": "2026-12-24T12:00:00Z",
       "import_id": "01991000-0000-7000-8000-000000000012",
@@ -45,7 +47,9 @@
           "messages": 1
         },
         "status": "structurally_partial",
-        "warnings": ["unrecognized_record"]
+        "warnings": [
+          "unrecognized_record"
+        ]
       },
       "finished_at": "2026-12-24T12:00:00Z",
       "import_id": "01991000-0000-7000-8000-000000000014",

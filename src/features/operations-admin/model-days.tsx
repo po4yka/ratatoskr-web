@@ -56,16 +56,16 @@ function totalOf(days: readonly Day[]) {
 /** The calls by day, the newest first. */
 export function ModelDays({ usage }: { readonly usage: ModelUsage }) {
   const { days, from, to, recorded_since: since } = usage
-  if (!since && days.length === 0)
+  const rows = days.toSorted((a, b) => b.date.localeCompare(a.date))
+  if (!since && rows.length === 0)
     return <p className="text-body">No paid call was ever recorded.</p>
   const first = since ? ` The first recorded call was on ${since}.` : ""
-  if (days.length === 0)
+  if (rows.length === 0)
     return (
       <p className="text-body">
         No paid call was recorded in this time, {from} to {to}.{first}
       </p>
     )
-  const rows = days.toSorted((a, b) => b.date.localeCompare(a.date))
   return (
     <div className="flex flex-col gap-3">
       <div
