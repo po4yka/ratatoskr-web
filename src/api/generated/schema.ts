@@ -14443,7 +14443,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description Knowledge or the service of the source is unavailable. Send the same request again. */
+            /** @description Knowledge is unavailable. Nothing was stored. Send the same request again. */
             503: {
                 headers: {
                     [name: string]: unknown;
