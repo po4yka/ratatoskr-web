@@ -8,6 +8,7 @@ import {
 
 const base = {
   cancellable: false,
+  item_removed: false,
   accepted_at: "2026-08-27T00:00:00Z",
   correlation_id: "operation:1",
   kind: "content.capture.submit",
