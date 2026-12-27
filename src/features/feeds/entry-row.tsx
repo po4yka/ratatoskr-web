@@ -31,6 +31,7 @@ function useSaving(feedId: string, listed: FeedEntry) {
         operation_id,
         operation_status: status,
         analysis_id: null,
+        item_removed: false,
       })
     } catch (failure) {
       setProblem(

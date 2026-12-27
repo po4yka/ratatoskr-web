@@ -24,6 +24,7 @@ Both need the capability `library.search`, because the routes of one analysis ha
 - **Citations:** a control for each cited block moves the focus to it. While the block is not loaded, a text says so.
 - **Tags:** each tag leads to the search for it, and can be taken off. A name in "Add a tag" creates the tag, or takes the one that has the name, and gives it to the analysis. A document with 100 tags gets no more.
 - **Collections:** the reader puts the analysis at the end of the chosen collection. It offers the 100 collections that changed last. No route says which collections hold the analysis, so the page does not say it.
+- **This item:** the deletion of the item and a new analysis, as in [library-items.md](library-items.md).
 - The API gives no extraction warnings and no extraction path, so the page shows none.
 
 ## The text

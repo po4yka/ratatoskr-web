@@ -172,9 +172,11 @@ export default function CapturePage() {
                     {operation.stage ?? operation.kind}
                   </Link>
                   <p className="text-caption text-muted-foreground">
-                    {operation.origin === "feed"
-                      ? `${operation.status} · from a feed`
-                      : operation.status}
+                    {operation.status}
+                    {operation.origin === "feed" ? " · from a feed" : ""}
+                    {operation.item_removed
+                      ? " · deleted from the library"
+                      : ""}
                   </p>
                 </div>
               </li>

@@ -6001,7 +6001,7 @@ export interface components {
             conflict_id: components["schemas"]["NotesConflictId"];
         };
         /** @description What the service of the source said about it. */
-        ReturnState: "requested" | "not_available" | "source_gone" | "when_changed";
+        ReturnState: "requested" | "not_available" | "source_gone" | "waiting" | "when_changed";
         /** @description What `POST /v1/sessions/revoke-site` takes. */
         RevokeSiteSessions: {
             /** @description The site whose owner sessions end. */
