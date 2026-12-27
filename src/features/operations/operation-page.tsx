@@ -10,6 +10,7 @@ import {
 import { AnalysisNote } from "./analysis-note"
 import { DigestNote } from "./digest-note"
 import { ImportNote } from "./import-note"
+import { ItemNote } from "./item-note"
 import { isTerminal } from "./operation-state"
 import { workOf } from "./operation-work"
 import { StopOperation } from "./stop-operation"
@@ -28,7 +29,10 @@ export default function OperationPage() {
     (result) => result.result_kind === "knowledge.analysis"
   )
   const readerPath =
-    snapshot !== null && isTerminal(snapshot.status) && analysis !== undefined
+    snapshot !== null &&
+    !snapshot.item_removed &&
+    isTerminal(snapshot.status) &&
+    analysis !== undefined
       ? `/documents/${analysis.target.replace(/^analysis:/, "")}`
       : null
   const autoReaderPath = snapshot?.status === "succeeded" ? readerPath : null
@@ -91,9 +95,10 @@ export default function OperationPage() {
           {failure.message}
         </p>
       ))}
-      <AnalysisNote operation={snapshot} />
+      {snapshot.item_removed ? null : <AnalysisNote operation={snapshot} />}
       <ImportNote operation={snapshot} />
       <DigestNote operation={snapshot} />
+      <ItemNote operation={snapshot} />
       <StopOperation
         key={snapshot.operation_id}
         gateway={gateway}

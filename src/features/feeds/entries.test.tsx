@@ -24,6 +24,16 @@ const accepted = () => ({ operation_id: OPERATION, status: "accepted" })
 const saveName = (entry: FeedEntry) => `Save this entry: ${entry.title}`
 
 describe("the entries of a feed", () => {
+  it("offers to save an entry again whose item was deleted", async () => {
+    const gone = { ...saved, analysis_id: null, item_removed: true }
+    renderFeed(active, {
+      [feeds.entries]: () => ({ items: [gone], next_cursor: null }),
+    })
+    const row = await rowOf("Clay and cold")
+    expect(row.getByText("Deleted from the library")).toBeVisible()
+    expect(row.getByRole("button", { name: saveName(saved) })).toBeVisible()
+  })
+
   it("leads to the page, the analysis or the operation of each", async () => {
     renderFeed()
     const first = await rowOf("Frost in the beds")
@@ -47,7 +57,10 @@ describe("the entries of a feed", () => {
 
   it.each<[Partial<FeedEntry>, string]>([
     [{ state: "known" }, "Not saved: it is an older entry"],
-    [{ state: "skipped" }, "Not saved: it waited too long"],
+    [
+      { state: "skipped" },
+      "Not saved: it waited too long, or you deleted its page",
+    ],
     [{ state: "captured", operation_status: "running" }, "Being saved"],
     [
       { state: "captured", operation_status: "partially_succeeded" },

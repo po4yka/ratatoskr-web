@@ -1,4 +1,6 @@
 import { useState } from "react"
+import { Card } from "@/components/card"
+import { SourceAnalysis } from "@/features/source-analysis/source-analysis"
 import { Failure, IndexSections } from "./index-sections"
 import { NoteText } from "./note-editor"
 import { useRead } from "./notes-read"
@@ -9,10 +11,13 @@ export function FilePanel({
   source,
   connectionId,
   path,
+  fileId,
 }: {
   readonly source: NotesSource
   readonly connectionId: string
   readonly path: string
+  /** The identity of the note in the library. */
+  readonly fileId: string
 }) {
   const [loads] = useState(() => ({
     text: () => source.file(connectionId, path),
@@ -46,6 +51,9 @@ export function FilePanel({
         />
       ) : null}
       <IndexSections index={index} />
+      <Card title="Analysis">
+        <SourceAnalysis family="note" sourceId={fileId} />
+      </Card>
     </article>
   )
 }

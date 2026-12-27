@@ -2,6 +2,8 @@ import type { OperationSnapshot } from "./operation-state"
 
 const DIGEST_KIND = "channel_digest.run"
 const CHANNEL_KIND = "channel_digest.subscription.set"
+export const DELETION_KIND = "library.item.delete"
+export const REANALYSIS_KIND = "library.item.reanalyze"
 
 const CAPTURE = {
   title: "Capture operation",
@@ -45,6 +47,21 @@ const CHANNEL: typeof CAPTURE = {
   consequence: "The channel stays as it is.",
 }
 
+const REANALYSIS: typeof CAPTURE = {
+  title: "New analysis of an item",
+  tooLate:
+    "This analysis can no longer be stopped. Its result appears on this page.",
+  unknown: "the analysis stops",
+  question: "Stop this analysis?",
+  confirm: "Stop the analysis",
+  consequence: "The library keeps the analysis that it has.",
+}
+
+const DELETION: typeof CAPTURE = {
+  ...CAPTURE,
+  title: "Deletion from the library",
+}
+
 const IMPORTS = new Map([
   ["social_export.import", IMPORT],
   ["ai_archive.import", { ...IMPORT, title: "Import of an AI archive" }],
@@ -53,6 +70,8 @@ const WORKS = new Map([
   ...IMPORTS,
   [DIGEST_KIND, DIGEST],
   [CHANNEL_KIND, CHANNEL],
+  [DELETION_KIND, DELETION],
+  [REANALYSIS_KIND, REANALYSIS],
 ])
 
 export const isImport = ({ kind }: OperationSnapshot) => IMPORTS.has(kind ?? "")

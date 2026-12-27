@@ -14,6 +14,7 @@ const operation: Schemas["OperationSummary"] = {
   correlation_id: `operation:${OPERATION}`,
   retryable: false,
   cancellable: false,
+  item_removed: false,
   accepted_at: "2026-12-26T09:00:00Z",
   status_changed_at: "2026-12-26T09:00:00Z",
 }

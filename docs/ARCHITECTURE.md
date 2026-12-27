@@ -74,6 +74,7 @@ ratatoskr-web/
 │   │   ├── git-vault
 │   │   ├── connections
 │   │   ├── source-analysis
+│   │   ├── library-item
 │   │   ├── ai-archive
 │   │   ├── archive-upload
 │   │   ├── chatgpt

@@ -14,6 +14,7 @@ function snapshot(over: Partial<Snapshot>): Snapshot {
   return {
     accepted_at: "2026-08-27T00:00:00Z",
     cancellable: false,
+    item_removed: false,
     correlation_id: "operation:1",
     kind: "content.capture.submit",
     operation_id: "operation-1",

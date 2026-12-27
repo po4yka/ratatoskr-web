@@ -45,6 +45,29 @@ describe("one file of a vault", () => {
     expect(properties).toHaveTextContent(/draft/i)
   })
 
+  it("a file leads to its analysis by the identity of the file", async () => {
+    const calls = renderNotes({
+      path: PLAN,
+      capabilities: ["notes.vaults", "library.search"],
+      respond: (request) =>
+        request.path === "/v1/library/sources/note/file-1/analysis"
+          ? {
+              analysis_id: "analysis-1",
+              analyzed_at: "2026-12-25T00:00:00Z",
+              title: "Plan",
+            }
+          : browse(request),
+      stream: fileBytes,
+    })
+
+    expect(
+      await screen.findByRole("link", { name: "Open the analysis" })
+    ).toHaveAttribute("href", "/documents/analysis-1")
+    expect(calls.map(({ path }) => path)).toContain(
+      "/v1/library/sources/note/file-1/analysis"
+    )
+  })
+
   it("a file that is not text says so", async () => {
     renderNotes({
       path: PLAN,

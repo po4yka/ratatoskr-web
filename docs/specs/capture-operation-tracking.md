@@ -51,6 +51,7 @@ How a user submits a URL or a PDF file on `/capture` and follows the result on `
 - An operation that succeeded and names a `knowledge.analysis` opens it in the reader automatically.
 - An operation that partly succeeded shows its warnings and offers its analysis as a button.
 - An operation that ended with a document and no analysis says that the archive does not show it. With the warning `knowledge.analysis.deferred` it says that the archive shows the document after the analysis.
+- What an operation says about the deletion of its item is in [library-items.md](library-items.md).
 - A failed or cancelled operation shows its errors.
 - Retry appears on an ended operation only when the snapshot says `retryable` and this browser tab knows the submitted URL. Each click submits a new operation with a new key.
 

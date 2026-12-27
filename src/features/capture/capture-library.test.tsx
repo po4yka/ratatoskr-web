@@ -43,6 +43,25 @@ function captureList(request: GatewayRequest) {
 }
 
 describe("capture library", () => {
+  it("says which capture lost its item", async () => {
+    renderLibrary(async (request) => {
+      if (request.path === "/v1/capabilities")
+        return { capabilities: ["content.submit"], services: [] }
+      const page = captureList(request)
+      return {
+        ...page,
+        operations: page.operations.map((operation) => ({
+          ...operation,
+          status: "succeeded",
+          item_removed: true,
+        })),
+      }
+    })
+    expect(
+      await screen.findByText("succeeded · deleted from the library")
+    ).toBeVisible()
+  })
+
   it("renders one bounded page of recent captures", async () => {
     renderLibrary(async (request) =>
       request.path === "/v1/capabilities"
