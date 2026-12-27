@@ -1,8 +1,12 @@
-import { fireEvent, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
+import { GatewayProvider } from "@/api/gateway/context"
+import { gatewayOf } from "@/test/app-harness"
 import { github, renderGithub, repository } from "@/test/github-fixtures"
 import { failing, type Answers } from "@/test/library-fixtures"
+import { SourceReturn } from "./source-return"
 
+const ID = "018f0000-0000-7000-8000-00000000e001"
 const RETURN = `POST /v1/library/sources/repository/${repository.source_id}/return`
 const removed = failing({
   kind: "not-found",
@@ -52,5 +56,22 @@ describe("a source that was deleted from the library", () => {
     await bringBack()
     expect(await screen.findByRole("alert")).toHaveTextContent(/not known/i)
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible()
+  })
+
+  it.each([
+    ["note", /login of the vault.+folder.+smaller/i],
+    ["social", /connect the account.+text of the post is not here yet/i],
+    ["ai_archive_conversation", /archive gives no text for it.+too large/i],
+    ["ai_archive_project", /archive gives no text for it.+too large/i],
+  ] as const)("says what keeps a %s away", async (family, text) => {
+    render(
+      <GatewayProvider
+        gateway={gatewayOf(() => Promise.resolve({ state: "not_available" }))}
+      >
+        <SourceReturn family={family} sourceId={ID} />
+      </GatewayProvider>
+    )
+    await bringBack()
+    expect(await screen.findByRole("status")).toHaveTextContent(text)
   })
 })

@@ -10,13 +10,17 @@ import type { SourceFamily } from "./source-analysis"
 
 type State = components["schemas"]["ReturnState"]
 
+const ARCHIVE =
+  "The archive gives no text for it: it was not offered for an analysis, cannot be read, or is too large."
+
 /** What the user can change when the service does not hand the source over. */
 const WAYS: Readonly<Record<SourceFamily, string>> = {
   repository: "Track the repository, and its analysis follows.",
-  note: "Include its folder in the analysis, or give the note a text.",
-  social: "It has no text that can be analysed.",
-  ai_archive_conversation: "It has no text that can be analysed.",
-  ai_archive_project: "It has no text that can be analysed.",
+  note: "Renew the login of the vault if it expired, include the folder of the note in the analysis, or make the file smaller if it is too large.",
+  social:
+    "Connect the account again if it is disconnected. If it is connected, the text of the post is not here yet.",
+  ai_archive_conversation: ARCHIVE,
+  ai_archive_project: ARCHIVE,
 }
 
 const OUTCOMES: Readonly<Record<State, (family: SourceFamily) => string>> = {

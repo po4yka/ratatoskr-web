@@ -4,9 +4,9 @@ What a user can do with a whole item of the library. The server side is `docs/sp
 
 ## Deletion
 
-- "Delete from the library…" stands at the end of the reader. The question names the title, what goes, what stays for this kind of source, that there is no undo, and that encrypted backups can keep the text for about 90 days. The button that keeps the item has the focus.
+- "Delete from the library…" stands at the end of the reader. The question names the title, what goes, what stays for this kind of source, that answers which used the item are withdrawn, that there is no undo, and that encrypted backups can keep the text for about 90 days. The button that keeps the item has the focus.
 - "Delete the item" sends `DELETE /v1/library/items/{analysis_id}` with an `Idempotency-Key`. Then the page of the operation opens. It says that the item is deleted only when the operation has succeeded. The stage `erasing_files` means that the item has left the library and that its files still go, which can take hours.
-- An operation of a capture that ended with a document or a post and without an analysis has "Delete what is saved…". It sends `DELETE /v1/library/captures/{operation_id}`. A capture that runs or that saved nothing has no such button.
+- An operation of a capture that ended with a document or a post and without an analysis has "Delete what is saved…". The newest result with `document:` or `social_source:` decides what the question says. The request is `DELETE /v1/library/captures/{operation_id}`. A capture that runs or that saved nothing has no such button.
 - A capture with `item_removed` says that its item was deleted, and opens no analysis. The recent captures say so too.
 - An entry of a feed with `item_removed` says that it was deleted and offers to save it again. An entry that is `skipped` waited too long, or the user deleted its page.
 

@@ -13,12 +13,26 @@ function deletionText({ stage, status }: OperationSnapshot): string | null {
   return "The server deletes the item. It tries again until nothing is left, and you can leave this page."
 }
 
-/** A document or a post that the library does not show, because it has no analysis. */
-const isUnshown = ({ kind, status, results = [] }: OperationSnapshot) =>
-  kind === "content.capture.submit" &&
-  isTerminal(status) &&
-  results.some(({ target }) => /^(document|social_source):/.test(target)) &&
-  !results.some(({ result_kind }) => result_kind === "knowledge.analysis")
+const FAMILIES = new Map([
+  ["document", "article"],
+  ["social_source", "social"],
+])
+
+/**
+ * The family of a document or a post that the library does not show, because it has no analysis.
+ * The newest result decides, as it does at the server.
+ */
+function unshownFamily({ kind, status, results = [] }: OperationSnapshot) {
+  if (
+    kind !== "content.capture.submit" ||
+    !isTerminal(status) ||
+    results.some(({ result_kind }) => result_kind === "knowledge.analysis")
+  )
+    return undefined
+  return results
+    .map(({ target }) => FAMILIES.get(target.split(":", 1)[0]))
+    .findLast((family) => family !== undefined)
+}
 
 /** What the operation means for an item of the library. */
 export function ItemNote({
@@ -44,14 +58,15 @@ export function ItemNote({
         or the file again to have it back.
       </p>
     )
-  return isUnshown(operation) ? (
+  const family = unshownFamily(operation)
+  return family === undefined ? null : (
     <div>
       <ItemDeletion
         button="Delete what is saved…"
-        family={null}
+        family={family}
         name="what this capture saved"
         path={`/v1/library/captures/${encodeURIComponent(operation.operation_id)}`}
       />
     </div>
-  ) : null
+  )
 }

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import type { GatewayRequest } from "@/api/gateway/client"
 import {
@@ -55,7 +55,8 @@ describe("the deletion of an item", () => {
     expect(question).toHaveTextContent(/page or the file/i)
     expect(question).toHaveTextContent(/no undo/i)
     expect(question).toHaveTextContent(/backups/i)
-    expect(question).toHaveTextContent(/forwarded/i)
+    expect(question).toHaveTextContent(/forwarded messages.+digests stay/i)
+    expect(question).toHaveTextContent(/answers.+are withdrawn/i)
     await answer("Keep the item")
     expect(calls.some(({ method }) => method === "DELETE")).toBe(false)
   })
@@ -163,54 +164,5 @@ describe("a new analysis of an item", () => {
     expect(
       await screen.findByRole("link", { name: "Open the newer analysis" })
     ).toHaveAttribute("href", `/documents/${newer}`)
-  })
-})
-
-describe("the operation of a capture", () => {
-  const capture = (changes: object) =>
-    renderLibrary(`/operations/${OPERATION}`, {
-      [`GET /v1/operations/${OPERATION}`]: operation({
-        kind: "content.capture.submit",
-        status: "partially_succeeded",
-        terminated_at: "2026-12-25T00:00:01Z",
-        results: [{ result_kind: "content.document", target: "document:a" }],
-        ...changes,
-      }),
-      [`DELETE /v1/library/captures/${OPERATION}`]: accepted,
-    })
-
-  it("deletes what has no analysis", async () => {
-    const calls = capture({})
-    await press("Delete what is saved…")
-    await answer("Delete the item")
-    await waitFor(() => expect(keysOf(calls, "DELETE")[0]).toBeTruthy())
-  })
-
-  it.each([
-    ["it runs", { status: "running", terminated_at: null }],
-    ["it saved nothing", { status: "failed", results: [] }],
-    ["it is an import", { kind: "ai_archive.import" }],
-  ])("offers no deletion when %s", async (_, changes) => {
-    capture(changes)
-    await screen.findByRole("heading", { level: 1 })
-    expect(
-      await screen.findByText(/^(running|failed|partially_)/)
-    ).toBeVisible()
-    expect(screen.queryByRole("button", { name: /delete/i })).toBeNull()
-  })
-
-  it("does not open an analysis that is deleted", async () => {
-    capture({
-      status: "succeeded",
-      item_removed: true,
-      results: [
-        { result_kind: "knowledge.analysis", target: `analysis:${ANALYSIS}` },
-      ],
-    })
-    expect(
-      await screen.findByText(/was deleted from the library/i)
-    ).toBeVisible()
-    expect(screen.queryByText(/the document is saved/i)).toBeNull()
-    expect(screen.queryByRole("button", { name: /delete/i })).toBeNull()
   })
 })

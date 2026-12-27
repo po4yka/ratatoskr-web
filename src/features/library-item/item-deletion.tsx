@@ -1,9 +1,8 @@
 import { ConfirmedRequest } from "./confirmed-request"
 
-const FILES = "The page or the file that was saved goes too."
 /** What the deletion leaves, by the kind of the source. */
 const STAYS = new Map([
-  ["article", FILES],
+  ["article", "The page or the file that was saved goes too."],
   ["repository", "The repository stays in your catalog and at GitHub."],
   ["social", "The post stays with its service, and so does your copy of it."],
   ["ai_archive_conversation", "The imported archive keeps its copy."],
@@ -21,10 +20,9 @@ export function ItemDeletion({
   /** The route of the item, or of the capture that saved it. */
   readonly path: string
   readonly name: string
-  readonly family: string | null
+  readonly family: string
   readonly button?: string
 }) {
-  const stays = family === null ? FILES : STAYS.get(family)
   return (
     <ConfirmedRequest
       button={button}
@@ -42,8 +40,9 @@ export function ItemDeletion({
       variant="destructive"
     >
       Its analyses, tags, highlights and places in collections go for good.
-      There is no undo. {stays} Forwarded messages, digests and answers that
-      were sent stay. Encrypted backups can keep the text for about 90 days.
+      There is no undo. {STAYS.get(family)} Answers to questions that used the
+      item are withdrawn. Forwarded messages and sent digests stay. Encrypted
+      backups can keep the text for about 90 days.
     </ConfirmedRequest>
   )
 }
