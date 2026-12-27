@@ -118,3 +118,32 @@ describe("adding a feed", () => {
     expect(writes(calls)).toHaveLength(1)
   })
 })
+
+it("keeps a new address typed while a subscription is being added", async () => {
+  let finish: (feed: Feed) => void = () => undefined
+  const first = new Promise<Feed>((resolve) => {
+    finish = resolve
+  })
+  const calls = renderFeeds({
+    [feeds.add](request) {
+      request.onStatus?.(201)
+      return writes(calls).length === 1 ? first : active
+    },
+  })
+  await add("example.com")
+  expect(await screen.findByText("Sending the address")).toBeVisible()
+  fireEvent.change(screen.getByLabelText("Address of a feed or a site"), {
+    target: { value: "example.org/feed.xml" },
+  })
+  finish(pending)
+  expect(await screen.findByText(/^You follow example\.com now/)).toBeVisible()
+  expect(screen.getByLabelText("Address of a feed or a site")).toHaveValue(
+    "example.org/feed.xml"
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Follow the feed" }))
+  await waitFor(() => expect(writes(calls)).toHaveLength(2))
+  expect(writes(calls)[1].body).toEqual({
+    address: "example.org/feed.xml",
+    capture_newest: 0,
+  })
+})

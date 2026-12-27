@@ -89,7 +89,8 @@ export function AddFeed({
           event.preventDefault()
           void add(address.trim(), isSaving ? Number(newest) : 0).then(
             (isThere) => {
-              if (isThere) setAddress("")
+              if (isThere)
+                setAddress((current) => (current === address ? "" : current))
             }
           )
         }}
