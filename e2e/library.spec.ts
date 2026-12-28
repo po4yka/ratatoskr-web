@@ -61,3 +61,44 @@ test("the address that the bot sends opens after a sign-in", async ({
   ).toBeVisible()
   await expect(page).toHaveURL(new RegExp(`${address}$`))
 })
+
+test("a deleted item leaves the search, after a question on the keyboard", async ({
+  context,
+  page,
+}) => {
+  await holdSession(context, "owner-credential")
+  await page.goto(address)
+  await page
+    .getByRole("button", { name: "Delete from the library…" })
+    .press("Enter")
+
+  const question = page.getByRole("alertdialog", { name: `Delete ${title}?` })
+  await expect(
+    question.getByRole("button", { name: "Keep the item" })
+  ).toBeFocused()
+  await question.getByRole("button", { name: "Delete the item" }).press("Enter")
+
+  await expect(page.getByText("The item is deleted.")).toBeVisible()
+  await page.goto(address)
+  await expect(
+    page.getByRole("heading", { name: "No such document" })
+  ).toBeVisible()
+})
+
+test("a refused new analysis says why and leads back", async ({
+  context,
+  page,
+}) => {
+  await holdSession(context, "owner-credential")
+  await page.goto(address)
+  await page.getByRole("button", { name: "Analyse again…" }).click()
+  await page.getByRole("button", { name: "Analyse again", exact: true }).click()
+
+  await expect(
+    page.getByText("The limit for new analyses is used up.")
+  ).toBeVisible()
+  await page.getByRole("link", { name: "Back to the item" }).click()
+  await expect(
+    page.getByRole("heading", { level: 1, name: title })
+  ).toBeVisible()
+})

@@ -28,6 +28,7 @@ How the owner connects an Obsidian vault on `/notes`, follows the connect operat
 - The list shows each connection with its channel and its state. A connection opens the list of its files.
 - A file shows its text, links, tags, properties and backlinks. There is no editable field until the owner opens the editor. See [notes-write-back.md](notes-write-back.md).
 - The bytes come from `GET /v1/notes/connections/{id}/files/{*path}` and the rest from `GET /v1/notes/connections/{id}/index/{*path}`. The path is sent as path segments.
+- A file links to its analysis in the library, or offers to bring it back, as in [library-items.md](library-items.md#return-of-a-source).
 - A link to a file of the vault opens it. A link without a target is marked as not in the vault.
 - A file that is not UTF-8 text is named as not text. `notes.file.not_found` says that the file is not in the vault now.
 

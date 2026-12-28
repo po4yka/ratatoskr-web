@@ -18,6 +18,7 @@ type Operation = components["schemas"]["OperationView"]
 const running: Operation = {
   accepted_at: "2026-08-27T00:00:00Z",
   cancellable: true,
+  item_removed: false,
   correlation_id: "operation:1",
   kind: "content.capture.submit",
   operation_id: "operation-1",

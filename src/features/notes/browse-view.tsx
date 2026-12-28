@@ -52,10 +52,11 @@ function ListedFile({
 }: {
   readonly files: Read<readonly NotesFile[]>
   readonly path: string
-  readonly children: ReactNode
+  readonly children: (file: NotesFile) => ReactNode
 }) {
   if (files.kind !== "ready") return null
-  if (files.value.some((file) => file.path === path)) return children
+  const listed = files.value.find((file) => file.path === path)
+  if (listed !== undefined) return children(listed)
   return (
     <Failure
       message={describeNotesFailure(
@@ -98,12 +99,15 @@ export function BrowseView({
           </p>
         ) : (
           <ListedFile files={files} path={path}>
-            <FilePanel
-              connectionId={connectionId}
-              key={path}
-              path={path}
-              source={source}
-            />
+            {({ file_id }) => (
+              <FilePanel
+                connectionId={connectionId}
+                fileId={file_id}
+                key={path}
+                path={path}
+                source={source}
+              />
+            )}
           </ListedFile>
         )}
       </div>

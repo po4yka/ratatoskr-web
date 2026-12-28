@@ -62,11 +62,12 @@ The pages under `/feeds`: the RSS and Atom feeds that a user follows, and the en
 |---|---|
 | `known` | Not saved: it is an older entry |
 | `waiting` | It waits for its turn |
-| `skipped` | Not saved: it waited too long |
+| `skipped` | Not saved: it waited too long, or you deleted its page |
 | `captured` | Being saved, saved, saved with something missing, failed or stopped, from `operation_status` |
 
 - An entry with an `analysis_id` leads to the analysis, and one with only an operation leads to that.
-- "Save this entry" is there unless a capture runs or succeeded. After the answer, the row shows the operation, and the focus goes to its state. "Refresh the entries" shows how it went on.
+- An entry with `item_removed` says that it was deleted.
+- "Save this entry" is there unless a capture runs or succeeded. It is there again after a deletion. After the answer, the row shows the operation, and the focus goes to its state. "Refresh the entries" shows how it went on.
 
 The page of an operation and the recent captures say when an operation came from a feed.
 

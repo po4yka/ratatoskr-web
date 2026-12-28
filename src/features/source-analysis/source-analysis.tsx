@@ -1,6 +1,7 @@
 import { useCallback } from "react"
 import { Link } from "react-router"
 import { useGateway } from "@/api/gateway/context"
+import type { EnvelopeDetail } from "@/api/gateway/errors"
 import type { components } from "@/api/generated/schema"
 import { useCapabilities } from "@/capabilities/capabilities-context"
 import { evaluateGate } from "@/capabilities/gating"
@@ -9,15 +10,25 @@ import { When } from "@/features/sessions/site-session-group"
 import { describeLibraryFailure } from "@/lib/library-failure"
 import { isNotFound } from "@/lib/request-failure"
 import { useList } from "@/lib/use-list"
+import { SourceReturn } from "./source-return"
 
 type Analysis = components["schemas"]["LibrarySourceAnalysis"]
 
+/** What an id names, in the words of the library. */
+export type SourceFamily =
+  | "repository"
+  | "ai_archive_conversation"
+  | "ai_archive_project"
+  | "social"
+  | "note"
+
 interface Source {
-  /** What `sourceId` names, in the words of the library. */
-  readonly family:
-    "repository" | "ai_archive_conversation" | "ai_archive_project" | "social"
+  readonly family: SourceFamily
   readonly sourceId: string
 }
+
+const isRemoved = (failure: unknown) =>
+  (failure as EnvelopeDetail | null)?.code === "platform.library.source_removed"
 
 function useSourceAnalysis({ family, sourceId }: Source) {
   const gateway = useGateway()
@@ -40,6 +51,7 @@ function Lookup(source: Source) {
   const { value, failure, hasFailed, pending, refresh } =
     useSourceAnalysis(source)
   if (pending) return <p role="status">Looking for the analysis</p>
+  if (isRemoved(failure)) return <SourceReturn {...source} />
   if (isNotFound(failure))
     return (
       <p className="text-body">The library has no analysis of this source.</p>

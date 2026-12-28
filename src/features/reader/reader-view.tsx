@@ -1,4 +1,8 @@
 import { Button } from "@/components/ui/button"
+import {
+  ItemActions,
+  NewerAnalysis,
+} from "@/features/library-item/item-actions"
 import { AnalysisSection } from "./analysis-section"
 import { CollectSection } from "./collect-section"
 import { DocumentSection } from "./document-section"
@@ -32,6 +36,7 @@ export function ReaderView({
 
   return (
     <>
+      <NewerAnalysis analysis={analysis} />
       <div className="flex flex-wrap items-center gap-3">
         <ReaderSettings onChange={onPreferences} preferences={preferences} />
         <ReadStateControl initial={analysis.read_state} source={source} />
@@ -54,6 +59,7 @@ export function ReaderView({
       </div>
       <AnalysisSection analysis={analysis} blocks={document.blocks} />
       <DocumentSection document={document} preferences={preferences} />
+      <ItemActions analysis={analysis} />
     </>
   )
 }

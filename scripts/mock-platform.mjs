@@ -3,6 +3,7 @@ import { createServer } from "node:http"
 import { digestRoutes, digestSchedule, resetDigests } from "./mock-digests.mjs"
 import { exportRoutes, resetExports } from "./mock-exports.mjs"
 import { feedRoutes, resetFeeds } from "./mock-feeds.mjs"
+import { itemAnswer, resetItems } from "./mock-items.mjs"
 import { modelUsage } from "./mock-model-usage.mjs"
 import { questionRoutes, resetQuestions } from "./mock-questions.mjs"
 import { fileCapture, resetFiles } from "./mock-files.mjs"
@@ -245,6 +246,7 @@ function captureRoutes(request, response, url) {
     correlation_id: `operation:${ids.capture}`,
     retryable: false,
     cancellable: captureStatus === "running",
+    item_removed: false,
     accepted_at: now,
     status_changed_at: now,
     results: [
@@ -742,6 +744,7 @@ async function control(request, response, pathname) {
     readState = "unread"
     favorite = false
     resetLibrary()
+    resetItems()
     captureStatus = "running"
     resetFiles()
     resetExports()
@@ -871,6 +874,13 @@ async function route(request, response) {
     })
   if (url.pathname === "/v1/operations" && isOwner(request))
     return send(response, 200, { operations: [], next_cursor: null })
+  const answer = isOwner(request)
+    ? itemAnswer({ method: request.method, path: url.pathname, analysisId })
+    : null
+  if (answer !== null)
+    return answer[1] === null
+      ? found(response, null)
+      : send(response, ...answer)
   if (url.pathname.startsWith("/v1/operations/") && isOwner(request))
     return captureRoutes(request, response, url)
   if (url.pathname.startsWith("/v1/library/sources/") && isOwner(request))

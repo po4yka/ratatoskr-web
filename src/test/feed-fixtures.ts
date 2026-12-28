@@ -71,6 +71,7 @@ const entry = (tail: string, rest: Partial<FeedEntry>): FeedEntry => ({
   url: `https://example.org/${tail}`,
   first_seen_at: "2026-12-26T09:00:00Z",
   state: "known",
+  item_removed: false,
   ...rest,
 })
 export const waiting = entry("e101", {

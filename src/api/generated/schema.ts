@@ -1298,6 +1298,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/library/captures/{operation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete the item of a capture
+         * @description Deletes what a capture stored, also when it has no analysis. It is the same deletion as the one of an item, for a capture that ended with a document or a post.
+         */
+        delete: operations["deleteLibraryCapture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/library/collections": {
         parameters: {
             query?: never;
@@ -1388,7 +1408,11 @@ export interface paths {
         get: operations["readLibraryAnalysis"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete an item from the library
+         * @description Deletes the source of the analysis from the library, with every analysis of it, the tags, the highlights and the places in collections. For an article, the page or the file goes too. Nothing is kept for an undo, and the operation cannot be cancelled. The item leaves the library at once in most cases. The operation has the stage `erasing_files` while the files of an article wait for other work of the extractor. What the source service has stays there.
+         */
+        delete: operations["deleteLibraryItem"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1448,6 +1472,26 @@ export interface paths {
          */
         put: operations["replaceLibraryReadState"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/library/items/{analysis_id}/reanalysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyse an item again
+         * @description Makes a new analysis from the text that the library has. Each one is a paid call of a model. The old analysis stays until the new one is accepted, and the new one takes its tags, highlights, places in collections, read state and favorite. The operation ends with the result `knowledge.analysis`, or fails with one `knowledge.reanalysis.*` code, for example `limit_reached`. While a new analysis of the source is on its way, the answer is its operation.
+         */
+        post: operations["reanalyzeLibraryItem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1526,6 +1570,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/library/removals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the captures whose item was deleted
+         * @description Returns the captures of the caller whose item left the library, in the order in which the items left. A client that shows captures keeps `next_cursor` and asks with it for what is new. No entry comes before a cursor that was given out.
+         */
+        get: operations["listLibraryRemovals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/library/search": {
         parameters: {
             query?: never;
@@ -1560,6 +1624,26 @@ export interface paths {
         get: operations["findLibrarySourceAnalysis"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/library/sources/{family}/{source_id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring a deleted source back
+         * @description Lets a source into the library again that the caller deleted, and asks its service to state it again. The analysis is a new paid call, and the tags and highlights of the old one do not come back. The same request again is safe. An article comes back when its page or file is sent again.
+         */
+        post: operations["returnLibrarySource"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4088,6 +4172,8 @@ export interface components {
             entry_id: string;
             /** @description When Platform saw it first. */
             first_seen_at: components["schemas"]["WireTimestamp"];
+            /** @description Whether the item that the capture led to was deleted from the library. */
+            item_removed: boolean;
             /**
              * Format: uuid
              * @description The operation of its capture, for `GET /v1/operations/{operation_id}`.
@@ -4608,6 +4694,11 @@ export interface components {
             favorite: boolean;
             /** @description The model of the accepted answer. */
             model: string;
+            /**
+             * Format: uuid
+             * @description The analysis that the library shows for the source now, when it is another one.
+             */
+            newer_analysis_id?: string | null;
             /** @description The provider of the accepted answer. */
             provider: string;
             /** @description The read state of the caller. */
@@ -4928,6 +5019,26 @@ export interface components {
             /** @description The `cursor` of the next page, absent on the last one. */
             next_cursor?: string | null;
         };
+        /** @description A capture of the caller whose item left the library. */
+        LibraryRemoval: {
+            /**
+             * Format: uuid
+             * @description The operation of the capture.
+             */
+            operation_id: string;
+            /** @description When the item left the library. */
+            removed_at: components["schemas"]["WireTimestamp"];
+        };
+        /** @description One page of the captures whose item left the library, in the order in which the items left. */
+        LibraryRemovalPage: {
+            /** @description The captures, empty when none came after the cursor. */
+            items: components["schemas"]["LibraryRemoval"][];
+            /**
+             * @description The place after the last entry, or the cursor of the request when the page is empty. It asks for
+             *     what comes later, also on another day. Null before the first removal.
+             */
+            next_cursor?: string | null;
+        };
         /** @description The analysis that the library shows for a source. */
         LibrarySourceAnalysis: {
             /**
@@ -4939,6 +5050,11 @@ export interface components {
             analyzed_at: components["schemas"]["WireTimestamp"];
             /** @description The title that search shows. */
             title?: string | null;
+        };
+        /** @description The answer after a source may come back. */
+        LibrarySourceReturn: {
+            /** @description When the item appears. */
+            state: components["schemas"]["ReturnState"];
         };
         /** @description One statement of a model. Nothing proves that its passages say it, so a client shows them with it. */
         LibraryStatement: {
@@ -5412,6 +5528,8 @@ export interface components {
             cancellable: boolean;
             /** @description The correlation identifier that ties this operation to its acceptance request. */
             correlation_id: string;
+            /** @description Whether the item that the capture led to was deleted from the library. */
+            item_removed: boolean;
             /** @description What work it performs. */
             kind: string;
             /**
@@ -5459,6 +5577,8 @@ export interface components {
              *     `partially_succeeded` and `cancelled`; forbidden on `succeeded`.
              */
             errors?: components["schemas"]["ErrorEnvelope"][];
+            /** @description Whether the item that the capture led to was deleted from the library. */
+            item_removed: boolean;
             /** @description What work this operation performs. */
             kind: components["schemas"]["OperationKind"];
             /**
@@ -5880,6 +6000,8 @@ export interface components {
             choice: "custom";
             conflict_id: components["schemas"]["NotesConflictId"];
         };
+        /** @description What the service of the source said about it. */
+        ReturnState: "requested" | "not_available" | "source_gone" | "waiting" | "when_changed";
         /** @description What `POST /v1/sessions/revoke-site` takes. */
         RevokeSiteSessions: {
             /** @description The site whose owner sessions end. */
@@ -12389,6 +12511,88 @@ export interface operations {
             };
         };
     };
+    deleteLibraryCapture: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A key that the client makes for each click, 1 to 255 characters. The same request again gets the same operation. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description The operation of the capture. */
+                operation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The operation of the deletion. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureAccepted"];
+                };
+            };
+            /** @description No `Idempotency-Key`, the identifier is not a UUID, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The capture is absent, stored nothing, was deleted or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.library.capture_running`: the capture did not end yet. `platform.request.idempotency_conflict`: this key belongs to another request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many requests. `Retry-After` says when to come back. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The capture stored a document, and no extractor is configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     listLibraryCollections: {
         parameters: {
             query?: {
@@ -13017,6 +13221,106 @@ export interface operations {
             };
         };
     };
+    deleteLibraryItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A key that the client makes for each click, 1 to 255 characters. The same request again gets the same operation. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description The `analysis_id` of a library item. */
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The operation of the deletion. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureAccepted"];
+                };
+            };
+            /** @description No `Idempotency-Key`, the identifier is not a UUID, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The analysis is absent, was deleted or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.request.idempotency_conflict`: this key belongs to another request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many requests. `Retry-After` says when to come back. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable, or the item is an article and no extractor is configured. Nothing was stored. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. Nothing was stored. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     readLibraryDocument: {
         parameters: {
             query?: {
@@ -13249,6 +13553,106 @@ export interface operations {
                 };
             };
             /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reanalyzeLibraryItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A key that the client makes for each click, 1 to 255 characters. The same request again gets the same operation. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description The `analysis_id` of a library item. */
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The operation that ends with the new analysis. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureAccepted"];
+                };
+            };
+            /** @description No `Idempotency-Key`, the identifier is not a UUID, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The analysis is absent, was deleted or belongs to another principal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `platform.request.idempotency_conflict`: this key belongs to another request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many requests. `Retry-After` says when to come back. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. Send the same request again with the same key. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable or makes no analyses now. Nothing was started. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. Send the same request again with the same key. */
             504: {
                 headers: {
                     [name: string]: unknown;
@@ -13760,6 +14164,60 @@ export interface operations {
             };
         };
     };
+    listLibraryRemovals: {
+        parameters: {
+            query?: {
+                /** @description The `next_cursor` of the last answer, unchanged. Absent for the first page. */
+                cursor?: string;
+                /** @description Page size from 1 through 100; defaults to 50. */
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. An empty one says that nothing is new. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryRemovalPage"];
+                };
+            };
+            /** @description A parameter is wrong or unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many requests. `Retry-After` says when to come back. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     searchLibrary: {
         parameters: {
             query?: {
@@ -13877,7 +14335,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
-            /** @description The source has no analysis yet or never gets one, is absent, or belongs to another principal. */
+            /** @description `platform.library.source_removed`: the caller deleted the source from the library, and it stays out. `platform.resource.not_found`: the source has no analysis yet or never gets one, is absent, or belongs to another principal. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -13905,6 +14363,96 @@ export interface operations {
                 };
             };
             /** @description Knowledge exceeded its response budget. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    returnLibrarySource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description What `source_id` names: `repository`, `social`, `ai_archive_conversation`, `ai_archive_project` or `note`. */
+                family: string;
+                /** @description The identity of the source at its service. */
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The source may come back, and `state` says when it does. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibrarySourceReturn"];
+                };
+            };
+            /** @description The family is unknown or `article`, the identifier is not a UUID, or a parameter is unknown. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The session does not authenticate here. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The caller never deleted this source. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many requests. `Retry-After` says when to come back. */
+            429: {
+                headers: {
+                    /** @description The whole seconds after which the same request passes. Absent when Edge does not know the time. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge returned an invalid response. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge is unavailable. Nothing was stored. Send the same request again. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Knowledge exceeded its response budget. Send the same request again. */
             504: {
                 headers: {
                     [name: string]: unknown;

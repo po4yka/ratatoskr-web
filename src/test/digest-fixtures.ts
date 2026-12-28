@@ -126,6 +126,7 @@ export const operation = (
   stage: "applied",
   retryable: false,
   cancellable: false,
+  item_removed: false,
   accepted_at: "2026-12-25T00:00:00Z",
   status_changed_at: "2026-12-25T00:00:01Z",
   ...changes,
