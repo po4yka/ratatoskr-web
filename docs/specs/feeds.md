@@ -35,7 +35,7 @@ The pages under `/feeds`: the RSS and Atom feeds that a user follows, and the en
 
 - The form takes the address of a feed or of a site and how many of the newest entries, 0 to 5, are saved too. The server checks the address.
 - A `201` says that the user follows the feed now. A `200` says that the subscription was there already and that nothing changed. Both link to the feed.
-- After a failure the address stays in the field. A `400`, the limit of 200 feeds and a `503` have their own sentences. Without a clear answer the page says that the feed can be added again, because Platform never adds it twice.
+- A successful response clears the submitted address only if it has not been edited while the request was pending. After a failure the address stays in the field. A `400`, the limit of 200 feeds and a `503` have their own sentences. Without a clear answer the page says that the feed can be added again, because Platform never adds it twice.
 
 ## The feeds of another reader
 
@@ -51,7 +51,7 @@ The pages under `/feeds`: the RSS and Atom feeds that a user follows, and the en
 - In the state `choosing` the page shows the candidates with title, format and address instead of the entries. The user takes one, or lets Platform look at the address again. Then the focus goes to the state.
 - "Pause the feed" and "Read the feed again" are one control and need no confirmation, because each undoes the other. There is no pause before the choice of a feed.
 - The settings are the title and the bound of a day, 1 to 50. Only what changed is sent. An empty title brings the one of the feed back.
-- A change shows what the server answered. After an answer that leaves the result open, the page says that it is not known whether the feed changed.
+- A change shows what the server answered. It clears submitted settings drafts only when they have not changed while the request was pending. After an answer that leaves the result open, the page says that it is not known whether the feed changed.
 - The end asks first. It says that the list of entries is forgotten and that what was saved stays. A feed that another tab ended counts as ended.
 
 ## Entries

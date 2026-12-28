@@ -89,3 +89,36 @@ describe("the end of a subscription", () => {
     )
   })
 })
+
+it("keeps edits made while settings are being saved", async () => {
+  let finish: (feed: Feed) => void = () => undefined
+  const first = new Promise<Feed>((resolve) => {
+    finish = resolve
+  })
+  const calls = renderFeed(active, {
+    [feeds.change(active)]: (request) =>
+      changes(calls).length === 1 ? first : changing(active)(request),
+  })
+  fireEvent.change(await screen.findByLabelText("Title"), {
+    target: { value: "First title" },
+  })
+  await press("Save the settings")
+  expect(
+    await screen.findByRole("button", { name: "Saving the settings…" })
+  ).toBeVisible()
+  fireEvent.change(screen.getByLabelText("Title"), {
+    target: { value: "Next title" },
+  })
+  fireEvent.change(screen.getByLabelText("Entries to save on a day"), {
+    target: { value: "5" },
+  })
+  finish({ ...active, title: "First title" })
+  expect(await screen.findByText("The settings are saved.")).toBeVisible()
+  expect(screen.getByLabelText("Title")).toHaveValue("Next title")
+  expect(screen.getByLabelText("Entries to save on a day")).toHaveValue(5)
+  await press("Save the settings")
+  expect(changes(calls)).toEqual([
+    { title: "First title" },
+    { title: "Next title", daily_captures: 5 },
+  ])
+})

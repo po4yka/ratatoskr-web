@@ -56,8 +56,8 @@ export function FeedSettings({
     setOutcome(null)
     if (Object.keys(body).length === 0) return setOutcome("Nothing changed.")
     if (!(await change.change(body))) return
-    setTitle(null)
-    setBound(null)
+    setTitle((current) => (current === title ? null : current))
+    setBound((current) => (current === bound ? null : current))
     setOutcome("The settings are saved.")
   }
 
